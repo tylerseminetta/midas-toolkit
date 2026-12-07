@@ -1005,7 +1005,7 @@ def _report(rows, notes, written, pages, stopped, hit_limit, max_pages):
     if stopped:
         print(f"stopped: {stopped}")
     if hit_limit:
-        print(f"limit: got the {max_pages} pages you set. The site has more, raise max_pages if you want them.")
+        print(f"note: got the {max_pages} pages you set, and the site has more. Raise max_pages for the rest.")
     if rows:
         print("first row: " + json.dumps(rows[0], ensure_ascii=False)[:400])
 

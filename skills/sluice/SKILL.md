@@ -119,7 +119,7 @@ python3 /path/to/sluice/scripts/scrape.py run scrapes/products.spec.json --out p
 
 To change a spec, write the whole file again rather than editing it in place with a tool like sed, which behaves differently on Mac and Linux.
 
-Show the user the first few rows. If a column is empty or messy, fix the selector and run again (the page is cached, so this costs the site nothing). The test run will say it stopped at 1 page with more left. That's expected. When it looks right, raise `max_pages` and run the whole job. If the full run prints no `limit:` line, it reached the last page on its own. If it does, and the user asked for exactly that many pages, the line is just a note that the site has more.
+Show the user the first few rows. If a column is empty or messy, fix the selector and run again (the page is cached, so this costs the site nothing). The test run will print a `note:` that the site has more pages. That's expected. When it looks right, raise `max_pages` and run the whole job. If the full run prints no `note:` about more pages, it reached the last page on its own. If it does, and the user asked for exactly that many pages, it's just letting you know the site has more.
 
 **Items mode**, for repeated blocks:
 
@@ -139,7 +139,7 @@ Show the user the first few rows. If a column is empty or messy, fix the selecto
 }
 ```
 
-A field is a CSS selector inside the item, then `@attribute` if you want an attribute instead of the text, then optional `|steps` to clean it. So `a@href` is the first link's address, `h3 a@title` is a title attribute, and `@href` on its own reads the item itself. Links come out as full URLs. Add `[]` at the end, after any attribute, to keep every match joined with semicolons: `a.tag[]` for all tag names, `a.tag@href[]` for all their links. The steps are `number` (pulls out the number), `first` and `last` (first or last word), `lower` and `strip`. Selectors can use tags, `.class`, `#id`, `[attr]`, `[attr=value]`, spaces for "anywhere inside" and `>` for "directly inside".
+A field is a CSS selector inside the item, then `@attribute` if you want an attribute instead of the text, then optional `|steps` to clean it. So `a@href` is the first link's address, `h3 a@title` is a title attribute, and `@href` on its own reads the item itself. Links come out as full URLs. Add `[]` at the end, after any attribute, to keep every match joined with semicolons: `a.tag[]` for all tag names, `a.tag@href[]` for all their links. The steps are `number` (pulls out the number), `first` and `last` (first or last word), `lower` and `strip`. `number` drops currency signs and units, so put them in the column name, like `price_gbp`. Selectors can use tags, `.class`, `#id`, `[attr]`, `[attr=value]`, spaces for "anywhere inside" and `>` for "directly inside".
 
 **Table mode:**
 
