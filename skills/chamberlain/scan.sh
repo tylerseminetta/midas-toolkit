@@ -1,11 +1,12 @@
 #!/bin/bash
-# Chamberlain scanner. Read only: never writes in a project, never fetches.
+# Chamberlain scanner. Read only: it never writes anything and never runs git fetch.
+# Its only network call is an optional `gh pr list`, when the GitHub CLI is installed.
 export GIT_OPTIONAL_LOCKS=0 GIT_TERMINAL_PROMPT=0 GIT_PAGER=cat LC_ALL=C
 now=$(date +%s)
 to_epoch() { date -j -f %Y-%m-%d "$1" +%s 2>/dev/null || date -d "$1" +%s; }
 if [ "$1" = "--days-until" ]; then
   today=$(to_epoch "$(date +%Y-%m-%d)")
-  echo "$2: $(( ( $(to_epoch "$2") - today ) / 86400 )) days from today"
+  echo "$2: $(( ( $(to_epoch "$2") - today + 43200 ) / 86400 )) days from today"
   exit 0
 fi
 echo "today: $(date '+%Y-%m-%d %A %H:%M')"
@@ -28,7 +29,13 @@ for p in "$@"; do
   echo "remote: ${remote:-NONE, so every branch lives only on this computer}"
   if [ -n "$remote" ]; then
     git -C "$top" for-each-ref --format='%(refname:short)|%(upstream:short)|%(upstream:track)' refs/heads |
-      awk -F'|' '$2=="" {print "not pushed: " $1 " (never pushed)"} $3 ~ /ahead/ {print "not pushed: " $1 " " $3}'
+      while IFS='|' read -r b up track; do
+        if [ -z "$up" ]; then
+          git -C "$top" show-ref --verify --quiet "refs/remotes/$remote/$b" || echo "not pushed: $b (never pushed)"
+        else
+          case "$track" in *ahead*) echo "not pushed: $b $track" ;; esac
+        fi
+      done
   fi
   echo "commits in the last 7 days: $(git -C "$top" rev-list --count --since='7 days ago' --branches)"
   echo "last commit: $(git -C "$top" log -1 --format='%cr: %s' 2>/dev/null || echo none)"
