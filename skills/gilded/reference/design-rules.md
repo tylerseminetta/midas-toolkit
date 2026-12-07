@@ -29,7 +29,7 @@ These are what make a deck look like a designer made it. The script takes care o
 | The content is... | Use |
 |---|---|
 | one big number or result | `big_number`, or `stats` for two to four |
-| a percent or share | `stats` with `percent` (a ring), or `"style": "bars"` for heavy numbers over bars |
+| a percent or share | `stats` with `percent` (a ring), or `"style": "bars"` for heavy numbers on floating cards |
 | three to five features or benefits | `icon_tiles` |
 | several parts of one thing, up to ten | `hub` |
 | a headline figure with a few supporting facts | `bento` |

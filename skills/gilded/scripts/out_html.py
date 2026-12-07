@@ -121,7 +121,9 @@ class HtmlOut:
                     f"{css_color(b['gradient'][1])})")
         elif b.get("fill"):
             fill = css_color(b["fill"], b.get("alpha"))
-        shadow = "filter:drop-shadow(0 6px 12px rgba(26,31,54,.10));" if b.get("shadow") else ""
+        lift = b.get("shadow") == "lift"
+        shadow = ("filter:drop-shadow(0 14px 18px rgba(17,19,23,.16));" if lift else
+                  "filter:drop-shadow(0 6px 12px rgba(26,31,54,.10));") if b.get("shadow") else ""
         line = f"box-shadow:inset 0 0 0 {pt(b.get('line_w', 1))} {css_color(b['line'])};" if b.get("line") else ""
         if shape == "arc":
             a0, a1, t = b["arc"]
@@ -169,7 +171,8 @@ class HtmlOut:
             inner = f'<div style="position:absolute;inset:0;background:{fill};{clip}"></div>'
             self._add(f'<div class="e" style="{base}{shadow}">{inner}</div>')
         else:
-            sh = "box-shadow:0 6px 18px rgba(26,31,54,.10);" if b.get("shadow") else ""
+            sh = ("box-shadow:0 2px 4px rgba(17,19,23,.06),0 18px 40px rgba(17,19,23,.15);" if lift else
+                  "box-shadow:0 6px 18px rgba(26,31,54,.10);") if b.get("shadow") else ""
             if line and sh:
                 sh = sh[:-1] + "," + line[len("box-shadow:"):]
                 line = ""

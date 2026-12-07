@@ -74,7 +74,7 @@ The short version:
 python3 scripts/gilded.py build deck.json --sheet
 ```
 
-This writes `deck.html` (the preview) and, when headless Chrome is available, `deck-sheet.png`, a contact sheet of every slide. Read the warnings it prints: text that may overflow, missing images, unknown icons or layouts. Fix them in `deck.json` and build again.
+This writes `deck.html` (the preview) and, when headless Chrome is available, `deck-sheet.png`, a contact sheet of every slide. Read the warnings it prints: text that may overflow, missing images, unknown icons or layouts. Fix them in `deck.json` and build again. It also checks every text and icon color against what sits behind it, fixes any that would be hard to read, and lists what it changed. If you set brand colors, read that list: a long one means the colors fight each other, so pick a deeper or lighter accent.
 
 Then look at the slides, either the contact sheet or the HTML, and check:
 

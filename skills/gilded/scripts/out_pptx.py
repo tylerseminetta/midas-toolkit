@@ -93,10 +93,12 @@ class PptxOut:
             shp.line.fill.background()
         if b.get("shadow"):
             eff = etree.SubElement(shp._element.spPr, qn("a:effectLst"))
-            sh = etree.SubElement(eff, qn("a:outerShdw"), blurRad=str(int(Inches(0.3))),
-                                  dist=str(int(Inches(0.08))), dir="5400000", algn="t", rotWithShape="0")
-            clr = etree.SubElement(sh, qn("a:srgbClr"), val="1A1F36")
-            etree.SubElement(clr, qn("a:alpha"), val="10000")
+            lift = b["shadow"] == "lift"
+            sh = etree.SubElement(eff, qn("a:outerShdw"), blurRad=str(int(Inches(0.5 if lift else 0.3))),
+                                  dist=str(int(Inches(0.17 if lift else 0.08))), dir="5400000", algn="t",
+                                  rotWithShape="0")
+            clr = etree.SubElement(sh, qn("a:srgbClr"), val="111317" if lift else "1A1F36")
+            etree.SubElement(clr, qn("a:alpha"), val="17000" if lift else "10000")
         if b.get("rotation"):
             shp.rotation = b["rotation"]
         return shp

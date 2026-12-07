@@ -16,6 +16,6 @@
     "dark_muted": "9CA3AF",
     "ramp": ["A6DDF7", "6CC7F1", "3BB3EC", "1AA3E8", "0F80BD", "0A5682"]
   },
-  "style": {"corners": "square", "shadow": true, "background": "plain", "chrome": "rail", "tile_shape": "square",
+  "style": {"corners": "square", "shadow": "lift", "background": "plain", "chrome": "rail", "tile_shape": "square",
             "title_case": "upper", "title_stop": true, "title_bar": true, "cover": "dark"}
 }

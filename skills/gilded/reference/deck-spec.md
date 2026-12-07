@@ -56,7 +56,7 @@ Paths to images are relative to the plan file. A missing image shows as a tinted
 
 **two_column**: two cards side by side. `columns`: two of `{"heading", "icon", "bullets" or "text"}`. `highlight`: 0 or 1 fills that card with the accent color. Good for before and after, problem and solution, us and them.
 
-**stats**: up to four big numbers. `stats`: `{"value": "68%", "percent": 68, "label", "text"}`. With `percent`, the number sits in a progress ring. `highlight` picks the hero number. Add `"style": "bars"` for a bolder look: heavy numbers in columns, each over a thin bar that fills to its `percent` (or a short accent line without one), with an optional `icon` in a small square above.
+**stats**: up to four big numbers. `stats`: `{"value": "68%", "percent": 68, "label", "text"}`. With `percent`, the number sits in a progress ring. `highlight` picks the hero number. Add `"style": "bars"` for a bolder look: each number sits on its own floating card over a thin bar that fills to its `percent` (or a short accent line without one), with an optional `icon` chip beside the label. The `highlight` card is lifted and filled with the accent gradient.
 
 **big_number**: one big number in a circle, like the ask or the headline result. `value`, `caption`, and up to three `items` (`{"title", "text"}`) underneath, like where the money goes.
 
@@ -115,4 +115,6 @@ The icons are from Lucide (ISC license, see `icons/LICENSE-lucide.txt`).
 
 ## Making your own theme
 
-Copy a file from `themes/`, rename it, and change the colors. `ramp` is six shades from light to deep, used for steps, charts and pyramids. Keep `text` readable on `bg` and `dark_text` readable on `dark_bg`; the script darkens the accent for text automatically when it is too light to read.
+Copy a file from `themes/`, rename it, and change the colors. `ramp` is six shades from light to deep, used for steps, charts and pyramids. Keep `text` readable on `bg` and `dark_text` readable on `dark_bg`. `style.shadow` can be `true` for soft shadows, `"lift"` for cards that look like they float, or `false` for a flat look with tinted cards.
+
+You don't have to get every color pairing right by hand. Every build checks each piece of text and each icon against whatever is really behind it (the slide, a card, a gradient, a pill), and nudges the color just enough to read: 4.5 to 1 for body text, 3 to 1 for large titles and icons. When a light color can't get there, it switches to white or near black instead of a muddy gray. The build lists what it changed, so you can pick better theme colors if the list is long.
