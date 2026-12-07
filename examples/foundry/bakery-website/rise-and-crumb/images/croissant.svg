@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Croissant">
+  <ellipse cx="80" cy="104" rx="60" ry="8" fill="#e9d6bb"/>
+  <path d="M14 82c6-10 16-14 26-12l-6 22c-10 2-18-2-20-10z" fill="#d48a3c"/>
+  <path d="M146 82c-6-10-16-14-26-12l6 22c10 2 18-2 20-10z" fill="#d48a3c"/>
+  <path d="M36 66c6-8 16-12 26-10l-4 36c-12 2-22-4-26-12z" fill="#c97a30"/>
+  <path d="M124 66c-6-8-16-12-26-10l4 36c12 2 22-4 26-12z" fill="#c97a30"/>
+  <path d="M58 52c14-10 30-10 44 0l-4 44c-12 4-24 4-36 0z" fill="#b8692f"/>
+  <path d="M66 60c8-4 20-4 28 0" stroke="#f0c98d" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M44 72c4-2 8-2 12 0M104 72c4-2 8-2 12 0" stroke="#f0c98d" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>
