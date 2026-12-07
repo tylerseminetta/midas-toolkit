@@ -106,7 +106,15 @@ def item_title(it):
 
 
 def ramp_from(accent):
-    """Six steps from light to deep around one accent color."""
+    """Six steps from light to deep around one accent color. Warm accents turn brown when simply darkened,
+    so their deep steps lean toward red instead."""
+    import colorsys
+    h, l, sat = colorsys.rgb_to_hls(*_to_rgb(accent))
+    if 15 <= h * 360 <= 75 and sat > 0.4:
+        def deeper(dh, k):
+            return _to_hex(colorsys.hls_to_rgb(((h * 360 - dh) % 360) / 360, l * k, sat))
+        return [mix(accent, "FFFFFF", 0.62), mix(accent, "FFFFFF", 0.4), mix(accent, "FFFFFF", 0.2),
+                hex_clean(accent), deeper(10, 0.88), deeper(20, 0.72)]
     return [mix(accent, "FFFFFF", 0.62), mix(accent, "FFFFFF", 0.4), mix(accent, "FFFFFF", 0.2),
             hex_clean(accent), mix(accent, "000000", 0.25), mix(accent, "000000", 0.45)]
 
@@ -291,6 +299,10 @@ class Deck:
         self.contrast_fixes = []
         self.contrast_checked = 0
         self.slide_bg = hex_clean(self.c["bg"])
+        import colorsys
+        hue = colorsys.rgb_to_hls(*_to_rgb(self.c["accent"]))[0] * 360
+        # light orange, amber and yellow accents go brown when blended with dark colors or darkened
+        self.warm = 15 <= hue <= 75 and contrast("FFFFFF", self.c["accent"]) < 3.5
 
     # ---- primitives
 
@@ -517,6 +529,13 @@ class Deck:
             return [r[round(start + i * (len(r) - 1 - start) / (n - 1))] for i in range(n)]
         return [r[i % len(r)] for i in range(n)]
 
+    def on_dark(self, t):
+        """The accent blended into the dark color by t. Warm accents would turn brown, so they get a lighter
+        shade of the dark color instead."""
+        if self.warm:
+            return mix(self.c["dark_bg"], "FFFFFF", t * 0.4)
+        return mix(self.c["dark_bg"], self.c["accent"], t)
+
     def card(self, x, y, w, h, **kw):
         """A floating tile: the lighter of the slide and surface colors with a shadow in themes that have
         shadows, a tinted card in flat ones."""
@@ -636,7 +655,8 @@ class Deck:
             size = round(size * 0.92)
         self.text(x, y, width, 1.15, t, size, color, font=self.hfont, bold=True, accent=acc, minimum=22, spacing=1.0)
         lines = min(2, count_lines(strip_marks(t), self.hfont, size, width, True))
-        bottom = y + lines * size * 1.25 / 72
+        # Arial Black has tall line spacing that PowerPoint and Keynote honor, so leave room for it
+        bottom = y + lines * size * (1.4 if self.hfont == "Arial Black" else 1.25) / 72
         bottom += self.title_bar(x, bottom + 0.1, dark)
         if s.get("subtitle"):
             self.text(x, bottom + 0.12, width, 0.6, s["subtitle"], 16,
@@ -734,7 +754,7 @@ class Deck:
     def _decor(self, image=None, light=False):
         """Big rotated pills on the right edge, for covers and closers."""
         a, r = self.c["accent"], self.c["ramp"]
-        soft = mix(a, self.c["bg"] if light else self.c["dark_bg"], 0.55)
+        soft = mix(a, self.c["bg"], 0.55) if light else self.on_dark(0.45)
         self.box(8.6, -1.6, 2.4, 9.5, soft, shape="pill", rotation=35)
         if image and self.resolve(image):
             self.picture(image, 9.35, 1.0, 3.3, 5.6, shape="pill")
@@ -773,7 +793,7 @@ class Deck:
 
     def l_section(self, s):
         self.new_slide(s, True)
-        self.box(W - 4.6, 0, 4.6, H, mix(self.c["dark_bg"], self.c["accent"], 0.18))
+        self.box(W - 4.6, 0, 4.6, H, self.on_dark(0.18))
         if s.get("image") and self.resolve(s["image"]):
             self.picture(s["image"], W - 4.6, 0, 4.6, H)
         else:
@@ -1021,14 +1041,22 @@ class Deck:
 
     def _glow(self, cx, cy, d, dark=False, strength=1.0):
         """Soft rings of the accent color, for depth behind a hero element."""
+        # a warm accent glowing on a dark color reads as brown, so warm themes glow in white there
+        white = dark and self.warm
         for k, a in ((1.0, 6), (0.72, 9), (0.48, 13)):
-            self.box(cx - d * k / 2, cy - d * k / 2, d * k, d * k, self.c["accent"], shape="circle",
-                     alpha=a * strength * (1.6 if dark else 1))
+            self.box(cx - d * k / 2, cy - d * k / 2, d * k, d * k, "FFFFFF" if white else self.c["accent"],
+                     shape="circle", alpha=a * strength * (0.7 if white else (1.6 if dark else 1)))
 
     def _hero_fill(self):
-        """A diagonal accent gradient, deep enough at its light end for white text."""
+        """A diagonal accent gradient, deep enough at its light end for white text. Warm accents (orange,
+        amber, yellow) turn brown when darkened, so those get a dark card tinted with the accent instead."""
+        import colorsys
         deep = self.c["ramp"][-1]
         start = self.c["accent"]
+        hue = colorsys.rgb_to_hls(*_to_rgb(start))[0] * 360
+        if 15 <= hue <= 75 and contrast("FFFFFF", start) < 4.5:
+            dark = self.c["dark_bg"]
+            return dict(gradient=(mix(dark, "FFFFFF", 0.1), dark), grad_angle=135)
         k = 0
         while contrast("FFFFFF", start) < 4.5 and k < 12:
             start = mix(start, deep, 0.15)
@@ -1142,7 +1170,7 @@ class Deck:
                      line=None if dk else self.surface_line())
             yy = y + 0.3
             if cd.get("icon"):
-                chip = mix(self.c["accent"], bg, 0.82 if not dk else 0.7)
+                chip = mix(self.c["accent"], bg, 0.82) if not dk else self.on_dark(0.3)
                 self.box(x + 0.3, yy, 0.55, 0.55, chip, shape="rounded")
                 self.icon(cd["icon"], x + 0.42, yy + 0.12, 0.31, acc)
                 if cd.get("value"):
