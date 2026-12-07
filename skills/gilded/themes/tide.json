@@ -1,0 +1,20 @@
+{
+  "name": "tide",
+  "label": "Tide",
+  "good_for": "Reports, operations, finance and anything with tables and numbers. Calm navy fading into teal.",
+  "fonts": {"heading": "Verdana", "body": "Verdana"},
+  "colors": {
+    "bg": "FFFFFF",
+    "surface": "F2F6F9",
+    "text": "0F2A4A",
+    "muted": "5B6B7E",
+    "line": "DCE4EC",
+    "accent": "1565C0",
+    "on_accent": "FFFFFF",
+    "dark_bg": "0F2A4A",
+    "dark_text": "FFFFFF",
+    "dark_muted": "9FB3C8",
+    "ramp": ["2EC4B6", "25A9C9", "1E88C9", "1565C0", "134B84", "0F2A4A"]
+  },
+  "style": {"corners": "soft", "shadow": false, "background": "plain", "chrome": "footer", "tile_shape": "rounded"}
+}

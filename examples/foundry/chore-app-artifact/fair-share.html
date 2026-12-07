@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fair Share: chores for roommates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #1f5f4a;
+    --green-dark: #164536;
+    --green-soft: #e3efe8;
+    --paper: #faf7f0;
+    --card: #ffffff;
+    --ink: #1d2521;
+    --muted: #5b6660;
+    --line: #e4ded0;
+    --coral: #d9480f;
+    --coral-soft: #fde8de;
+    --ahead: #1f7a52;
+    --radius: 14px;
+    --head: "Bricolage Grotesque", ui-rounded, "Segoe UI", system-ui, sans-serif;
+    --body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.5 var(--body);
+    padding-bottom: 84px;
+  }
+  h1, h2, h3 { font-family: var(--head); line-height: 1.15; margin: 0 0 .4em; letter-spacing: -.01em; }
+  h1 { font-size: 1.85rem; font-weight: 800; }
+  h2 { font-size: 1.35rem; font-weight: 800; }
+  h3 { font-size: 1.05rem; font-weight: 600; }
+  p { margin: 0 0 .8em; }
+  a { color: var(--green); }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 16px; }
+
+  /* Header */
+  .top { background: var(--green); color: #fff; }
+  .top .wrap { display: flex; align-items: center; gap: 12px; min-height: 60px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--head); font-weight: 800; font-size: 1.25rem; color: #fff; text-decoration: none; }
+  .brand svg { flex: none; }
+  .save-badge { margin-left: auto; font-size: .8rem; background: rgba(255,255,255,.14); border-radius: 999px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 6px; }
+  .save-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #9be3bd; }
+  .save-badge.local .dot { background: #ffd27a; }
+
+  /* Nav: bottom bar on phones, inline on wider screens */
+  nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--line); display: flex; z-index: 20; padding-bottom: env(safe-area-inset-bottom); }
+  nav.tabs a { flex: 1; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: .78rem; font-weight: 600; color: var(--muted); text-decoration: none; }
+  nav.tabs a svg { width: 22px; height: 22px; }
+  nav.tabs a[aria-current="page"] { color: var(--green); }
+  nav.tabs a[aria-current="page"] svg { stroke-width: 2.4; }
+  @media (min-width: 820px) {
+    body { padding-bottom: 32px; }
+    nav.tabs { position: static; background: transparent; border: 0; gap: 4px; order: 2; }
+    nav.tabs a { flex: none; flex-direction: row; min-height: 44px; padding: 0 14px; font-size: .95rem; color: rgba(255,255,255,.8); border-radius: 10px; }
+    nav.tabs a svg { width: 18px; height: 18px; }
+    nav.tabs a[aria-current="page"] { color: #fff; background: rgba(255,255,255,.16); }
+    .save-badge { order: 3; }
+  }
+
+  /* Cards and layout */
+  main { padding: 20px 0 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+  .lede { color: var(--muted); }
+  .muted { color: var(--muted); }
+  .small { font-size: .88rem; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .spread { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .grid { display: grid; gap: 16px; }
+  .grid > * { min-width: 0; }
+  @media (min-width: 900px) {
+    .grid.two { grid-template-columns: 1.6fr 1fr; align-items: start; }
+    .grid.two > aside { position: sticky; top: 16px; }
+  }
+
+  /* Buttons and inputs */
+  button, .btn { font: inherit; cursor: pointer; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1.5px solid var(--green); background: var(--green); color: #fff; font-weight: 700; text-decoration: none; }
+  .btn:hover { background: var(--green-dark); }
+  .btn.ghost { background: transparent; color: var(--green); }
+  .btn.ghost:hover { background: var(--green-soft); }
+  .btn.danger { background: var(--coral); border-color: var(--coral); }
+  .btn.danger.ghost { background: transparent; color: var(--coral); }
+  .btn.small { min-height: 40px; padding: 0 12px; font-size: .9rem; }
+  .btn.block { width: 100%; }
+  .linkish { background: none; border: 0; color: var(--green); font-weight: 600; text-decoration: underline; padding: 8px 4px; min-height: 44px; }
+  :focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
+  label { font-weight: 600; display: block; margin-bottom: 4px; }
+  input[type=text], input[type=number], select, textarea {
+    font: inherit; width: 100%; min-height: 44px; padding: 8px 12px; border: 1.5px solid #cfc7b5; border-radius: 10px; background: #fff; color: var(--ink);
+  }
+  textarea { min-height: 120px; font-size: .9rem; }
+  .field { margin-bottom: 12px; }
+  .error { color: var(--coral); font-weight: 600; margin-top: 8px; }
+
+  /* People */
+  .pdot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; color: #fff; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex: none; font-family: var(--head); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink); }
+  .chip[aria-pressed="true"] { border-color: var(--green); background: var(--green-soft); }
+
+  /* Chore rows */
+  .person-block { margin-bottom: 18px; }
+  .person-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .person-head h3 { margin: 0; }
+  .person-head .muted { margin-left: auto; font-size: .9rem; }
+  .task { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--pc, var(--green)); border-radius: 12px; padding: 8px 8px 8px 10px; margin-bottom: 8px; }
+  .tick { width: 44px; height: 44px; border-radius: 12px; border: 2px solid #b9b19f; background: #fff; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+  .tick svg { opacity: 0; }
+  .task.done .tick { background: var(--green); border-color: var(--green); }
+  .task.done .tick svg { opacity: 1; }
+  .task .t-main { flex: 1; min-width: 0; }
+  .task .t-name { font-weight: 600; }
+  .task.done .t-name { text-decoration: line-through; color: var(--muted); }
+  .task .t-meta { font-size: .85rem; color: var(--muted); }
+  .more { width: 44px; height: 44px; border: 0; background: transparent; border-radius: 10px; color: var(--muted); flex: none; }
+  .more:hover { background: var(--paper); }
+  .tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--muted); }
+  .covered { color: var(--green); font-weight: 600; }
+
+  /* Bars */
+  .bar-row { margin-bottom: 12px; }
+  .bar-row .spread { font-size: .92rem; margin-bottom: 4px; }
+  .bar { height: 12px; background: #eee8da; border-radius: 999px; overflow: hidden; position: relative; }
+  .bar > span { display: block; height: 100%; border-radius: 999px; }
+  .bar .goal { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); opacity: .45; }
+
+  /* Balance */
+  .bal { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .bal:last-child { border-bottom: 0; }
+  .bal .b-main { flex: 1; min-width: 0; }
+  .bal .b-num { font-weight: 800; font-family: var(--head); font-size: 1.1rem; white-space: nowrap; }
+  .ahead { color: var(--ahead); }
+  .behind { color: var(--coral); }
+  .even { color: var(--muted); }
+  .dbar { height: 10px; background: #eee8da; border-radius: 999px; position: relative; margin-top: 6px; }
+  .dbar .mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--ink); opacity: .35; }
+  .dbar span { position: absolute; top: 0; bottom: 0; border-radius: 999px; }
+  .headline { font-family: var(--head); font-size: 1.4rem; font-weight: 800; margin: 0 0 4px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 700; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .table-scroll { overflow-x: auto; }
+
+  /* Setup */
+  .hero { padding: 8px 0 4px; }
+  .hero h1 { font-size: 2rem; }
+  @media (min-width: 820px) { .hero h1 { font-size: 2.6rem; } }
+  .steps-mini { display: grid; gap: 10px; margin: 16px 0; }
+  @media (min-width: 820px) { .steps-mini { grid-template-columns: repeat(3, 1fr); } }
+  .step-mini { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; gap: 10px; align-items: flex-start; }
+  .step-mini b { display: block; }
+  .num-badge { width: 28px; height: 28px; border-radius: 50%; background: var(--green); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; flex: none; }
+  .name-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .starter { display: grid; grid-template-columns: 44px 1fr 112px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .min-in { display: flex; align-items: center; gap: 6px; }
+  .min-in span { color: var(--muted); font-size: .85rem; }
+  .starter input[type=checkbox] { width: 24px; height: 24px; margin: 10px; accent-color: var(--green); }
+  .starter .s-name { font-weight: 600; }
+  .starter .s-freq { font-size: .82rem; color: var(--muted); }
+  .starter input[type=number] { text-align: right; padding-right: 8px; }
+
+  .banner { background: #fff4d6; border: 1px solid #f0d58c; border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; font-size: .92rem; }
+  .empty { text-align: center; padding: 28px 16px; color: var(--muted); }
+  .empty svg { margin-bottom: 8px; }
+
+  /* Dialog and toast */
+  .scrim { position: fixed; inset: 0; background: rgba(20,30,25,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+  @media (min-width: 640px) { .scrim { align-items: center; } }
+  .dialog { background: #fff; width: 100%; max-width: 440px; border-radius: 18px 18px 0 0; padding: 20px; max-height: 90vh; overflow: auto; }
+  @media (min-width: 640px) { .dialog { border-radius: 18px; } }
+  .dialog .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+  .pick-list { display: grid; gap: 8px; }
+  .pick-list .chip { width: 100%; border-radius: 12px; }
+  .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 600; z-index: 60; max-width: 92vw; }
+  @media (min-width: 820px) { .toast { bottom: 28px; } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#week" aria-label="Fair Share, this week">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#fff"/><path d="M16 1a15 15 0 0 1 0 30z" fill="#9be3bd"/><path d="M9 16.5l4.5 4.5L23 11.5" fill="none" stroke="#1f5f4a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Fair Share
+    </a>
+    <nav class="tabs" id="tabs" aria-label="Screens" hidden>
+      <a href="#week" data-route="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>This week</a>
+      <a href="#fair" data-route="fair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z"/></svg>Fair share</a>
+      <a href="#chores" data-route="chores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Chores</a>
+      <a href="#house" data-route="house"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>House</a>
+    </nav>
+    <span class="save-badge" id="saveBadge" hidden><span class="dot"></span><span id="saveText">Saving…</span></span>
+  </div>
+</header>
+
+<main class="wrap" id="app" tabindex="-1" aria-live="polite"></main>
+<div id="layer"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Small helpers ---------- */
+  var COLORS = ["#2563eb", "#b45309", "#7c3aed", "#db2777", "#0e7490", "#4d7c0f", "#475569", "#b91c1c"];
+  var DAY = 864e5;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function uid() { return Math.random().toString(36).slice(2, 9); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function keyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function parseKey(k) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function mondayOf(date) { var d = new Date(date.getFullYear(), date.getMonth(), date.getDate()); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+  function addWeeks(k, n) { var d = parseKey(k); d.setDate(d.getDate() + 7 * n); return keyOf(d); }
+  function weeksBetween(a, b) { return Math.round((parseKey(b) - parseKey(a)) / (7 * DAY)); }
+  function thisWeekKey() { return keyOf(mondayOf(new Date())); }
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function weekLabel(k) {
+    var a = parseKey(k), b = parseKey(addWeeks(k, 1)); b.setDate(b.getDate() - 1);
+    if (a.getMonth() === b.getMonth()) return a.getDate() + "–" + b.getDate() + " " + MONTHS[a.getMonth()];
+    return a.getDate() + " " + MONTHS[a.getMonth()] + " – " + b.getDate() + " " + MONTHS[b.getMonth()];
+  }
+  function shortDate(k) { var d = parseKey(k); return d.getDate() + " " + MONTHS[d.getMonth()]; }
+  function fmtMin(m) {
+    m = Math.round(Math.abs(m));
+    if (m < 60) return m + " min";
+    var h = Math.floor(m / 60), r = m % 60;
+    return h + " h" + (r ? " " + r + " min" : "");
+  }
+  function freqLabel(n) { return n === 1 ? "Every week" : "Every " + n + " weeks"; }
+  function initial(name) { return esc((name || "?").trim().charAt(0).toUpperCase() || "?"); }
+
+  /* ---------- Starter chores (suggested times are guesses: SAMPLE) ---------- */
+  var STARTERS = [
+    { name: "Dishes duty (the whole week)", minutes: 90, every: 1, on: true },
+    { name: "Clean the bathroom", minutes: 40, every: 1, on: true },
+    { name: "Kitchen counters, hob and floor", minutes: 35, every: 1, on: true },
+    { name: "Vacuum the shared rooms", minutes: 30, every: 1, on: true },
+    { name: "Bins and recycling out", minutes: 15, every: 1, on: true },
+    { name: "Clear out the fridge", minutes: 25, every: 2, on: true },
+    { name: "Mop the floors", minutes: 30, every: 2, on: true },
+    { name: "Restock loo roll, soap, sponges", minutes: 30, every: 2, on: false },
+    { name: "Wash towels and bath mats", minutes: 20, every: 4, on: false },
+    { name: "Dust and wipe surfaces", minutes: 20, every: 4, on: false }
+  ];
+
+  /* ---------- Storage: shared artifact storage if offered, else this browser, else memory ---------- */
+  var KEY = "fairshare-house-v1";
+  var ME_KEY = "fairshare-me-v1";
+  var memory = {};
+  var Store = {
+    mode: "memory",
+    detect: function () {
+      if (window.storage && typeof window.storage.get === "function" && typeof window.storage.set === "function") { this.mode = "shared"; return; }
+      try { localStorage.setItem("__fs_test", "1"); localStorage.removeItem("__fs_test"); this.mode = "local"; }
+      catch (e) { this.mode = "memory"; }
+    },
+    load: function () {
+      var self = this;
+      if (self.mode === "shared") {
+        return Promise.resolve().then(function () { return window.storage.get(KEY, true); })
+          .then(function (r) { return r && r.value ? JSON.parse(r.value) : null; })
+          .catch(function () { return null; });
+      }
+      try {
+        var raw = self.mode === "local" ? localStorage.getItem(KEY) : memory[KEY];
+        return Promise.resolve(raw ? JSON.parse(raw) : null);
+      } catch (e) { return Promise.resolve(null); }
+    },
+    save: function (state) {
+      var raw = JSON.stringify(state), self = this;
+      if (self.mode === "shared") {
+        return Promise.resolve().then(function () { return window.storage.set(KEY, raw, true); })
+          .then(function () { return true; })
+          .catch(function () { memory[KEY] = raw; return false; });
+      }
+      try { if (self.mode === "local") localStorage.setItem(KEY, raw); else memory[KEY] = raw; return Promise.resolve(true); }
+      catch (e) { memory[KEY] = raw; return Promise.resolve(false); }
+    },
+    getMe: function () { try { return localStorage.getItem(ME_KEY) || memory[ME_KEY] || ""; } catch (e) { return memory[ME_KEY] || ""; } },
+    setMe: function (id) { memory[ME_KEY] = id; try { localStorage.setItem(ME_KEY, id); } catch (e) { /* stays in memory */ } }
+  };
+
+  /* ---------- State ---------- */
+  var state = null;   // { people, chores, weeks, sample }
+  var me = "";
+  var lastSaveOk = true;
+
+  function person(id) { for (var i = 0; i < state.people.length; i++) if (state.people[i].id === id) return state.people[i]; return null; }
+  function chore(id) { for (var i = 0; i < state.chores.length; i++) if (state.chores[i].id === id) return state.chores[i]; return null; }
+  function nextColor() {
+    var used = state.people.map(function (p) { return p.color; });
+    for (var i = 0; i < COLORS.length; i++) if (used.indexOf(COLORS[i]) < 0) return COLORS[i];
+    return COLORS[state.people.length % COLORS.length];
+  }
+  function isDue(c, wk) { var n = weeksBetween(c.startWeek, wk); return n >= 0 && n % c.every === 0; }
+  function sortedWeekKeys() { return Object.keys(state.weeks).sort(); }
+
+  function lastAssignee(choreId, beforeKey) {
+    var keys = sortedWeekKeys().reverse();
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i] >= beforeKey) continue;
+      var t = state.weeks[keys[i]].tasks.filter(function (t) { return t.choreId === choreId; })[0];
+      if (t) return t.assignee;
+    }
+    return null;
+  }
+
+  // Give each chore to whoever has the fewest minutes so far this week,
+  // avoiding the person who had the same chore last time.
+  function assign(tasks, wk, peopleIds, seed, startLoad) {
+    var load = {}; peopleIds.forEach(function (id) { load[id] = (startLoad && startLoad[id]) || 0; });
+    var order = tasks.slice().sort(function (a, b) { return b.minutes - a.minutes; });
+    order.forEach(function (t, idx) {
+      var prev = lastAssignee(t.choreId, wk);
+      var best = null, bestScore = Infinity;
+      peopleIds.forEach(function (id, i) {
+        var score = load[id] + (id === prev ? t.minutes * 0.6 + 10 : 0) + (id === t.avoid ? 25 : 0)
+          + (((i + seed + idx) % peopleIds.length) * 0.01);
+        if (score < bestScore) { bestScore = score; best = id; }
+      });
+      t.assignee = best; delete t.avoid;
+      load[best] += t.minutes;
+    });
+  }
+
+  function buildWeek(wk) {
+    var ids = state.people.map(function (p) { return p.id; });
+    var tasks = state.chores.filter(function (c) { return isDue(c, wk); }).map(function (c) {
+      return { id: uid(), choreId: c.id, name: c.name, minutes: c.minutes, every: c.every, assignee: null, doneBy: null };
+    });
+    if (ids.length) assign(tasks, wk, ids, weeksBetween("2024-01-01", wk), null);
+    return { start: wk, people: ids, tasks: tasks };
+  }
+
+  // buildWeek reads the global state, so ensureWeek always works on it.
+  function ensureWeek() {
+    var wk = thisWeekKey();
+    if (state.weeks[wk]) return false;
+    state.weeks[wk] = buildWeek(wk);
+    return true;
+  }
+
+  /* ---------- Fairness maths ---------- */
+  // For each week: everyone's fair share is (minutes done that week) / (people in the house that week).
+  // Balance = minutes you did minus your fair share, added up over every week.
+  function weekDone(w) {
+    var done = {}; w.people.forEach(function (id) { done[id] = 0; });
+    w.tasks.forEach(function (t) { if (t.doneBy) done[t.doneBy] = (done[t.doneBy] || 0) + t.minutes; });
+    return done;
+  }
+  function balances() {
+    var bal = {}; state.people.forEach(function (p) { bal[p.id] = 0; });
+    sortedWeekKeys().forEach(function (k) {
+      var w = state.weeks[k], done = weekDone(w), total = 0;
+      Object.keys(done).forEach(function (id) { total += done[id]; });
+      var share = w.people.length ? total / w.people.length : 0;
+      w.people.forEach(function (id) { if (id in bal) bal[id] += (done[id] || 0) - share; });
+      Object.keys(done).forEach(function (id) { if (w.people.indexOf(id) < 0 && id in bal) bal[id] += done[id]; });
+    });
+    return bal;
+  }
+  function balWord(m) {
+    if (Math.abs(m) < 5) return { cls: "even", text: "Even" };
+    return m > 0 ? { cls: "ahead", text: fmtMin(m) + " ahead" } : { cls: "behind", text: fmtMin(m) + " behind" };
+  }
+
+  /* ---------- Saving ---------- */
+  function persist() {
+    return Store.save(state).then(function (ok) { lastSaveOk = ok; paintBadge(); });
+  }
+  // Load the newest copy first (another roommate may have changed it), apply the change, save.
+  function mutate(fn) {
+    var p = Store.mode === "shared" ? Store.load() : Promise.resolve(null);
+    return p.then(function (fresh) {
+      if (fresh && fresh.people) { state = fresh; ensureWeek(); }
+      fn(state);
+      return persist();
+    }).then(render);
+  }
+  function paintBadge() {
+    var b = document.getElementById("saveBadge"), t = document.getElementById("saveText");
+    if (!state) { b.hidden = true; return; }
+    b.hidden = false;
+    b.className = "save-badge" + (Store.mode === "shared" && lastSaveOk ? "" : " local");
+    t.textContent = Store.mode === "shared" && lastSaveOk ? "Shared with the house" : (Store.mode === "local" ? "Saved on this device" : "Not saved: storage blocked");
+  }
+
+  /* ---------- Toast and dialog (no alert/confirm/prompt) ---------- */
+  var toastTimer;
+  function toast(msg) {
+    var old = document.querySelector(".toast"); if (old) old.remove();
+    var el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = msg;
+    document.body.appendChild(el);
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.remove(); }, 2600);
+  }
+  var lastFocus = null;
+  function openDialog(html, onMount) {
+    lastFocus = document.activeElement;
+    var layer = document.getElementById("layer");
+    layer.innerHTML = '<div class="scrim" data-action="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">' + html + "</div></div>";
+    var first = layer.querySelector("input, select, button:not([data-action=close])") || layer.querySelector("button");
+    if (first) first.focus();
+    if (onMount) onMount(layer.querySelector(".dialog"));
+  }
+  function closeDialog() {
+    document.getElementById("layer").innerHTML = "";
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  }
+  function confirmBox(title, body, yesLabel, danger, onYes) {
+    openDialog('<h2 id="dlgTitle">' + esc(title) + "</h2><p>" + body + '</p><div class="actions"><button class="btn ghost" data-action="close">Cancel</button><button class="btn' + (danger ? " danger" : "") + '" id="dlgYes">' + esc(yesLabel) + "</button></div>",
+      function (d) { var y = d.querySelector("#dlgYes"); y.focus(); y.addEventListener("click", function () { closeDialog(); onYes(); }); });
+  }
+
+  /* ---------- Routing ---------- */
+  var ROUTES = ["setup", "week", "fair", "chores", "house"];
+  function route() {
+    var h = (location.hash || "").replace(/^#/, "").replace(/[^a-z0-9-]/gi, "");
+    if (!state) return "setup";
+    return ROUTES.indexOf(h) >= 0 ? h : "week";
+  }
+
+  function render() {
+    var r = route(), app = document.getElementById("app");
+    var tabs = document.getElementById("tabs");
+    tabs.hidden = !state;
+    Array.prototype.forEach.call(tabs.querySelectorAll("a"), function (a) {
+      if (a.getAttribute("data-route") === r) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    paintBadge();
+    var html = (state && state.sample ? sampleBanner() : "") + VIEWS[r]();
+    app.innerHTML = html;
+    document.title = { setup: "Set up", week: "This week", fair: "Fair share", chores: "Chores", house: "House" }[r] + " · Fair Share";
+    if (VIEWS_AFTER[r]) VIEWS_AFTER[r]();
+  }
+  function sampleBanner() {
+    return '<div class="banner"><b>You are looking at sample data.</b> The names, chores and history are made up so you can try it. When you are ready, go to <a href="#house">House</a> and choose <b>Start over</b> to set up your own.</div>';
+  }
+
+  /* ---------- Views ---------- */
+  var VIEWS = {}, VIEWS_AFTER = {};
+
+  VIEWS.setup = function () {
+    if (state) {
+      return '<div class="card"><h1>Your house is already set up</h1><p class="lede">To start again with new names and chores, use <b>Start over</b> on the House screen.</p><div class="row"><a class="btn" href="#week">Go to this week</a><a class="btn ghost" href="#house">House</a></div></div>';
+    }
+    var names = ["", "", "", ""].map(function (v, i) {
+      return '<div><label for="nm' + i + '">Roommate ' + (i + 1) + '</label><input type="text" id="nm' + i + '" name="name" maxlength="24" autocomplete="off" placeholder="' + ["e.g. Sam", "e.g. Priya", "e.g. Jordan", "e.g. Lee"][i] + '"></div>';
+    }).join("");
+    var starters = STARTERS.map(function (s, i) {
+      return '<div class="starter"><input type="checkbox" id="st' + i + '" ' + (s.on ? "checked" : "") + ' aria-label="Include ' + esc(s.name) + '">' +
+        '<label for="st' + i + '" style="margin:0;font-weight:400"><span class="s-name">' + esc(s.name) + '</span><br><span class="s-freq">' + freqLabel(s.every) + "</span></label>" +
+        '<div class="min-in"><label class="sr" for="sm' + i + '">Minutes for ' + esc(s.name) + '</label><input type="number" id="sm' + i + '" min="5" max="600" step="5" value="' + s.minutes + '"><span aria-hidden="true">min</span></div></div>';
+    }).join("");
+    return '<section class="hero"><h1>Split the chores fairly.<br>See who’s doing their part.</h1>' +
+      '<p class="lede">Fair Share splits your house’s chores by how long they really take, rotates them every Monday, and keeps a running balance of who’s ahead and who’s behind. No sign-up, no ads.</p>' +
+      '<div class="steps-mini">' +
+      '<div class="step-mini"><span class="num-badge">1</span><div><b>Add your roommates</b><span class="muted small">Just first names.</span></div></div>' +
+      '<div class="step-mini"><span class="num-badge">2</span><div><b>Pick your chores</b><span class="muted small">Set roughly how many minutes each takes.</span></div></div>' +
+      '<div class="step-mini"><span class="num-badge">3</span><div><b>Tick them off</b><span class="muted small">Everyone gets about the same minutes each week.</span></div></div>' +
+      "</div></section>" +
+      '<form id="setupForm" class="grid two" novalidate>' +
+      '<div class="card"><h2>Who lives here?</h2><div class="name-grid">' + names + '</div>' +
+      '<button type="button" class="linkish" data-action="add-name-field">+ Add another roommate</button>' +
+      '<h2 style="margin-top:16px">What needs doing?</h2><p class="muted small">Untick anything you don’t do. Minutes are our guesses; change them to what’s honest for your place. Longer chores count for more.</p>' +
+      starters + '<p class="muted small" style="margin-top:10px">You can add your own chores after this.</p></div>' +
+      '<aside><div class="card"><h3>Ready?</h3><p class="muted small">This week’s chores will be split so everyone gets about the same number of minutes.</p>' +
+      '<button class="btn block" type="submit">Start this week</button><div class="error" id="setupErr" role="alert"></div>' +
+      '<p class="small" style="margin:14px 0 6px">Just looking?</p><button type="button" class="btn ghost block" data-action="load-sample">Try it with sample data</button>' +
+      '<p class="muted small" style="margin-top:14px">' + storageNote() + "</p></div></aside></form>";
+  };
+  VIEWS_AFTER.setup = function () {
+    var f = document.getElementById("setupForm"); if (!f) return;
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var names = Array.prototype.map.call(f.querySelectorAll("input[name=name]"), function (i) { return i.value.trim(); }).filter(Boolean);
+      var err = document.getElementById("setupErr");
+      var lower = names.map(function (n) { return n.toLowerCase(); });
+      if (names.length < 2) { err.textContent = "Add at least two roommates to split chores between."; return; }
+      if (lower.some(function (n, i) { return lower.indexOf(n) !== i; })) { err.textContent = "Two roommates have the same name. Add an initial so you can tell them apart."; return; }
+      var picked = [];
+      STARTERS.forEach(function (s, i) {
+        if (document.getElementById("st" + i).checked) {
+          var m = Math.max(5, Math.min(600, parseInt(document.getElementById("sm" + i).value, 10) || s.minutes));
+          picked.push({ name: s.name, minutes: m, every: s.every });
+        }
+      });
+      if (!picked.length) { err.textContent = "Pick at least one chore. You can add your own later."; return; }
+      var wk = thisWeekKey();
+      var s = { version: 1, sample: false, created: wk, people: [], chores: [], weeks: {} };
+      state = s;
+      names.forEach(function (n) { s.people.push({ id: uid(), name: n, color: nextColor() }); });
+      picked.forEach(function (c) { s.chores.push({ id: uid(), name: c.name, minutes: c.minutes, every: c.every, startWeek: wk }); });
+      ensureWeek();
+      persist().then(function () { location.hash = "#week"; render(); toast("All set. This week’s chores are split."); });
+    });
+  };
+
+  function storageNote() {
+    if (Store.mode === "shared") return "Everything is saved in this artifact’s shared storage, so anyone you share this artifact with sees and changes the same board. Who you are is remembered on this device only.";
+    if (Store.mode === "local") return "Everything is saved in this browser on this device only. Your roommates won’t see your ticks unless you all use this same device, or you copy the summary into your group chat.";
+    return "Saving is blocked in this browser, so changes will be lost when you close it.";
+  }
+
+  function taskRow(t) {
+    var p = person(t.assignee), by = t.doneBy ? person(t.doneBy) : null;
+    var col = p ? p.color : "#999";
+    var meta = fmtMin(t.minutes) + (t.every > 1 ? ' · <span class="tag">' + freqLabel(t.every).toLowerCase() + "</span>" : "");
+    if (by && t.doneBy !== t.assignee) meta += ' · <span class="covered">Covered by ' + esc(by.name) + "</span>";
+    return '<div class="task' + (t.doneBy ? " done" : "") + '" style="--pc:' + col + '">' +
+      '<button class="tick" role="checkbox" aria-checked="' + (t.doneBy ? "true" : "false") + '" data-action="toggle" data-id="' + t.id + '" aria-label="' + esc(t.name) + (t.doneBy ? ", done" : ", not done") + '">' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>' +
+      '<div class="t-main"><div class="t-name">' + esc(t.name) + '</div><div class="t-meta">' + meta + "</div></div>" +
+      '<button class="more" data-action="task-menu" data-id="' + t.id + '" aria-label="More for ' + esc(t.name) + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>';
+  }
+
+  function weekProgressCard(w) {
+    var planned = 0; w.tasks.forEach(function (t) { planned += t.minutes; });
+    var share = w.people.length ? planned / w.people.length : 0;
+    var done = weekDone(w);
+    var rows = state.people.filter(function (p) { return w.people.indexOf(p.id) >= 0 || done[p.id]; }).map(function (p) {
+      var d = done[p.id] || 0, max = Math.max(share * 1.5, 1);
+      var pct = Math.min(100, d / max * 100), goal = Math.min(100, share / max * 100);
+      return '<div class="bar-row"><div class="spread"><span class="row"><span class="pdot" style="background:' + p.color + '"></span><b>' + esc(p.name) + "</b></span><span class=\"muted\">" + fmtMin(d) + " of ~" + fmtMin(share) + "</span></div>" +
+        '<div class="bar" role="img" aria-label="' + esc(p.name) + " has done " + fmtMin(d) + " of a fair share of about " + fmtMin(share) + '"><span style="width:' + pct + "%;background:" + p.color + '"></span><i class="goal" style="left:' + goal + '%"></i></div></div>';
+    }).join("");
+    return '<div class="card"><h3>This week so far</h3><p class="muted small">Each person’s fair share is about <b>' + fmtMin(share) + "</b>. The line marks it.</p>" + rows +
+      '<a class="btn ghost small block" href="#fair">See the running balance</a></div>';
+  }
+
+  VIEWS.week = function () {
+    var wk = thisWeekKey(), w = state.weeks[wk];
+    if (!w) return "";
+    var total = w.tasks.length, doneN = w.tasks.filter(function (t) { return t.doneBy; }).length;
+    var left = 0; w.tasks.forEach(function (t) { if (!t.doneBy) left += t.minutes; });
+    var mePerson = person(me);
+    var chips = state.people.map(function (p) {
+      return '<button class="chip" data-action="set-me" data-id="' + p.id + '" aria-pressed="' + (p.id === me) + '"><span class="pdot" style="background:' + p.color + '"></span>' + esc(p.name) + "</button>";
+    }).join("");
+    var who = mePerson
+      ? '<div class="spread" style="margin-bottom:14px"><span class="muted small">Showing <b>' + esc(mePerson.name) + '</b>’s chores first. <button class="linkish" data-action="clear-me">Not ' + esc(mePerson.name) + "?</button></span></div>"
+      : '<div class="card"><h3>Who’s this?</h3><p class="muted small">Tap your name so your chores come first. It’s remembered on this device only.</p><div class="chips">' + chips + "</div></div>";
+
+    var body;
+    if (!total) {
+      body = '<div class="card empty"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#1f5f4a" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><h3>Nothing due this week</h3><p>No chores are scheduled. Add some on the Chores screen and they’ll be split straight away.</p><a class="btn" href="#chores">Add chores</a></div>';
+    } else {
+      var order = state.people.slice();
+      if (mePerson) order.sort(function (a, b) { return (b.id === me) - (a.id === me); });
+      body = order.map(function (p) {
+        var mine = w.tasks.filter(function (t) { return t.assignee === p.id; });
+        var mins = 0, dm = 0; mine.forEach(function (t) { mins += t.minutes; if (t.doneBy) dm += t.minutes; });
+        var title = p.id === me ? "Your chores" : esc(p.name);
+        var list = mine.length ? mine.map(taskRow).join("") : '<p class="muted small">Nothing for ' + esc(p.name) + " this week.</p>";
+        var allDone = mine.length && mine.every(function (t) { return t.doneBy; });
+        return '<section class="person-block" aria-label="' + esc(p.name) + '’s chores"><div class="person-head"><span class="avatar" style="background:' + p.color + '">' + initial(p.name) + "</span><h3>" + title + (allDone ? ' <span class="tag" style="color:var(--green)">All done</span>' : "") + '</h3><span class="muted">' + fmtMin(dm) + " / " + fmtMin(mins) + "</span></div>" + list + "</section>";
+      }).join("");
+      var unassigned = w.tasks.filter(function (t) { return !person(t.assignee); });
+      if (unassigned.length) body += '<section class="person-block"><div class="person-head"><h3>Nobody yet</h3></div>' + unassigned.map(taskRow).join("") + "</section>";
+    }
+    var lead = total ? (doneN === total ? "Every chore is done this week. Nice work, house." : doneN + " of " + total + " chores done · " + fmtMin(left) + " left") : "";
+    return '<div class="spread" style="margin-bottom:12px"><div><h1 style="margin:0">This week</h1><p class="lede" style="margin:0">' + weekLabel(wk) + (lead ? " · " + lead : "") + "</p></div>" +
+      (total ? '<button class="btn ghost small" data-action="reshuffle">Reshuffle</button>' : "") + "</div>" +
+      '<div class="grid two"><div>' + who + body + '<p class="muted small">Tap the box when a chore is done. If someone else did it for you, use the ••• button so they get the credit. Chores rotate every Monday.</p></div><aside>' + weekProgressCard(w) + "</aside></div>";
+  };
+
+  VIEWS.fair = function () {
+    var bal = balances();
+    var ppl = state.people.slice().sort(function (a, b) { return bal[b.id] - bal[a.id]; });
+    var maxAbs = 30; ppl.forEach(function (p) { maxAbs = Math.max(maxAbs, Math.abs(bal[p.id])); });
+    var keys = sortedWeekKeys();
+    var anyDone = keys.some(function (k) { return state.weeks[k].tasks.some(function (t) { return t.doneBy; }); });
+    var behindMost = ppl[ppl.length - 1], aheadMost = ppl[0];
+    var headline;
+    if (!anyDone) headline = '<p class="headline">No chores ticked off yet</p><p class="muted">Once people start ticking chores off, you’ll see who’s ahead and who’s behind here.</p>';
+    else if (Math.abs(bal[aheadMost.id]) < 5 && Math.abs(bal[behindMost.id]) < 5) headline = '<p class="headline">Everyone’s even</p><p class="muted">Nobody is more than a few minutes off their fair share.</p>';
+    else headline = '<p class="headline"><span class="ahead">' + esc(aheadMost.name) + "</span> is carrying the most" + (bal[behindMost.id] <= -5 ? ', <span class="behind">' + esc(behindMost.name) + "</span> is furthest behind" : "") + "</p>" +
+      '<p class="muted">To even it out, ' + esc(behindMost.name) + " could take on about " + fmtMin(Math.min(-bal[behindMost.id], bal[aheadMost.id])) + " of chores that would have been " + esc(aheadMost.name) + "’s.</p>";
+    var rows = ppl.map(function (p) {
+      var b = bal[p.id], w = balWord(b), pct = Math.min(50, Math.abs(b) / maxAbs * 50);
+      var bar = b >= 0 ? '<span style="left:50%;width:' + pct + "%;background:var(--ahead)\"></span>" : '<span style="right:50%;width:' + pct + "%;background:var(--coral)\"></span>";
+      return '<div class="bal"><span class="avatar" style="background:' + p.color + '">' + initial(p.name) + '</span><div class="b-main"><div class="spread"><b>' + esc(p.name) + '</b><span class="b-num ' + w.cls + '">' + w.text + '</span></div><div class="dbar" role="img" aria-label="' + esc(p.name) + ": " + w.text + '"><i class="mid"></i>' + bar + "</div></div></div>";
+    }).join("");
+
+    var head = state.people.map(function (p) { return '<th class="num">' + esc(p.name) + "</th>"; }).join("");
+    var hist = keys.slice().reverse().map(function (k) {
+      var w = state.weeks[k], d = weekDone(w), tot = 0;
+      Object.keys(d).forEach(function (id) { tot += d[id]; });
+      return "<tr><td style=\"white-space:nowrap\">" + shortDate(k) + (k === thisWeekKey() ? ' <span class="tag">now</span>' : "") + "</td>" + state.people.map(function (p) {
+        return '<td class="num">' + (w.people.indexOf(p.id) < 0 && !d[p.id] ? "–" : fmtMin(d[p.id] || 0)) + "</td>";
+      }).join("") + '<td class="num"><b>' + fmtMin(tot) + "</b></td></tr>";
+    }).join("");
+
+    return '<h1>Fair share</h1><p class="lede">Who’s doing their part, counted in real minutes since you started.</p>' +
+      '<div class="grid two"><div><div class="card">' + headline + rows + '<p class="muted small" style="margin-top:12px">How it works: each week, everything the house got done is split evenly into a fair share. Doing more than your share puts you ahead; doing less puts you behind. It carries over from week to week.</p></div>' +
+      '<div class="card"><h2>Week by week</h2><p class="muted small">Minutes of chores each person actually did.</p><div class="table-scroll"><table><thead><tr><th>Week of</th>' + head + '<th class="num">House</th></tr></thead><tbody>' + hist + "</tbody></table></div></div></div>" +
+      "<aside>" + weekProgressCard(state.weeks[thisWeekKey()]).replace('<a class="btn ghost small block" href="#fair">See the running balance</a>', '<a class="btn ghost small block" href="#week">Go to this week’s chores</a>') +
+      '<div class="card"><h3>Share it with the house</h3><p class="muted small">Copy a short summary to paste into your group chat.</p><label for="summary" class="sr">Summary</label><textarea id="summary" readonly>' + esc(summaryText()) + '</textarea><button class="btn block" style="margin-top:10px" data-action="copy-summary">Copy summary</button></div></aside></div>';
+  };
+
+  function summaryText() {
+    var wk = thisWeekKey(), w = state.weeks[wk], bal = balances(), lines = ["Fair Share, week of " + weekLabel(wk)];
+    var done = weekDone(w);
+    state.people.forEach(function (p) {
+      var mine = w.tasks.filter(function (t) { return t.assignee === p.id; });
+      var left = mine.filter(function (t) { return !t.doneBy; }).map(function (t) { return t.name; });
+      lines.push(p.name + ": " + fmtMin(done[p.id] || 0) + " done this week, " + balWord(bal[p.id]).text.toLowerCase() + " overall" + (left.length ? ". Still to do: " + left.join(", ") : ". All done"));
+    });
+    return lines.join("\n");
+  }
+
+  VIEWS.chores = function () {
+    var weekly = 0; state.chores.forEach(function (c) { weekly += c.minutes / c.every; });
+    var each = state.people.length ? weekly / state.people.length : 0;
+    var list = state.chores.length ? state.chores.slice().sort(function (a, b) { return a.every - b.every || b.minutes - a.minutes; }).map(function (c) {
+      return '<div class="task" style="--pc:var(--green)"><div class="t-main"><div class="t-name">' + esc(c.name) + '</div><div class="t-meta">' + fmtMin(c.minutes) + " · " + freqLabel(c.every) + '</div></div><button class="btn ghost small" data-action="edit-chore" data-id="' + c.id + '" aria-label="Edit ' + esc(c.name) + '">Edit</button></div>';
+    }).join("") : '<div class="empty"><h3>No chores yet</h3><p>Add the jobs your house shares. Be honest about the minutes: that’s what makes the split fair.</p></div>';
+    return '<h1>Chores</h1><p class="lede">' + (state.chores.length ? "About <b>" + fmtMin(weekly) + "</b> of chores a week on average, so roughly <b>" + fmtMin(each) + "</b> each." : "Your house’s shared jobs.") + "</p>" +
+      '<div class="grid two"><div>' + list + '</div><aside><form class="card" id="addChore" novalidate><h3>Add a chore</h3>' + choreFields({ name: "", minutes: 20, every: 1 }, "new") +
+      '<button class="btn block" type="submit">Add chore</button><div class="error" id="addErr" role="alert"></div><p class="muted small" style="margin-top:10px">New chores are added to this week’s split straight away.</p></form></aside></div>';
+  };
+  function choreFields(c, pre) {
+    return '<div class="field"><label for="' + pre + 'Name">What needs doing</label><input type="text" id="' + pre + 'Name" maxlength="60" value="' + esc(c.name) + '" placeholder="e.g. Water the plants"></div>' +
+      '<div class="field"><label for="' + pre + 'Min">Minutes it usually takes</label><input type="number" id="' + pre + 'Min" min="5" max="600" step="5" value="' + c.minutes + '"></div>' +
+      '<div class="field"><label for="' + pre + 'Every">How often</label><select id="' + pre + 'Every">' + [1, 2, 4].map(function (n) { return '<option value="' + n + '"' + (c.every === n ? " selected" : "") + ">" + freqLabel(n) + "</option>"; }).join("") + "</select></div>";
+  }
+  function readChore(pre, errEl) {
+    var name = document.getElementById(pre + "Name").value.trim();
+    var min = parseInt(document.getElementById(pre + "Min").value, 10);
+    var every = parseInt(document.getElementById(pre + "Every").value, 10) || 1;
+    if (!name) { errEl.textContent = "Give the chore a name."; return null; }
+    if (!(min >= 1 && min <= 600)) { errEl.textContent = "Minutes should be between 1 and 600."; return null; }
+    return { name: name, minutes: min, every: every };
+  }
+  VIEWS_AFTER.chores = function () {
+    var f = document.getElementById("addChore");
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var c = readChore("new", document.getElementById("addErr")); if (!c) return;
+      mutate(function (s) {
+        var wk = thisWeekKey(), nc = { id: uid(), name: c.name, minutes: c.minutes, every: c.every, startWeek: wk };
+        s.chores.push(nc);
+        var w = s.weeks[wk], load = {};
+        w.people.forEach(function (id) { load[id] = 0; });
+        w.tasks.forEach(function (t) { if (t.assignee in load) load[t.assignee] += t.minutes; });
+        var t = { id: uid(), choreId: nc.id, name: nc.name, minutes: nc.minutes, every: nc.every, assignee: null, doneBy: null };
+        assign([t], wk, w.people, 0, load);
+        w.tasks.push(t);
+      }).then(function () { var p = person(lastTaskAssignee()); toast("Added. " + (p ? p.name + " has it this week." : "")); });
+    });
+  };
+  function lastTaskAssignee() { var w = state.weeks[thisWeekKey()]; var t = w.tasks[w.tasks.length - 1]; return t && t.assignee; }
+
+  VIEWS.house = function () {
+    var people = state.people.map(function (p) {
+      return '<div class="task" style="--pc:' + p.color + '"><span class="avatar" style="background:' + p.color + '">' + initial(p.name) + '</span><div class="t-main"><label class="sr" for="pn-' + p.id + '">Name</label><input type="text" id="pn-' + p.id + '" data-person="' + p.id + '" value="' + esc(p.name) + '" maxlength="24"></div>' +
+        '<button class="btn danger ghost small" data-action="remove-person" data-id="' + p.id + '" aria-label="Remove ' + esc(p.name) + '">Remove</button></div>';
+    }).join("");
+    var label = Store.mode === "shared" ? "Shared with everyone who has this artifact" : Store.mode === "local" ? "On this device only" : "Not saved";
+    return '<h1>House</h1><p class="lede">Who lives here, and where your board is kept.</p><div class="grid two"><div>' +
+      '<form class="card" id="peopleForm" novalidate><h2>Roommates</h2>' + people +
+      '<div class="row" style="flex-wrap:wrap;margin-top:6px"><button class="btn" type="submit">Save names</button><button type="button" class="btn ghost" data-action="add-person"' + (state.people.length >= 8 ? " disabled" : "") + '>+ Add roommate</button></div><div class="error" id="peopleErr" role="alert"></div>' +
+      '<p class="muted small" style="margin-top:10px">New roommates join the split from next Monday. Removing someone keeps their past chores in the history.</p></form></div>' +
+      '<aside><div class="card"><h3>Where your data lives</h3><p><b>' + label + "</b></p><p class=\"muted small\">" + storageNote() + "</p></div>" +
+      '<div class="card"><h3>Start over</h3><p class="muted small">Clears every roommate, chore and week of history' + (Store.mode === "shared" ? " for everyone in the house" : "") + '. This can’t be undone.</p><button class="btn danger ghost block" data-action="reset">Start over</button></div></aside></div>';
+  };
+  VIEWS_AFTER.house = function () {
+    var f = document.getElementById("peopleForm");
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = document.getElementById("peopleErr"), edits = {}, bad = false, seen = {};
+      Array.prototype.forEach.call(f.querySelectorAll("input[data-person]"), function (i) {
+        var v = i.value.trim(); if (!v) bad = "Every roommate needs a name.";
+        if (seen[v.toLowerCase()]) bad = "Two roommates have the same name."; seen[v.toLowerCase()] = 1;
+        edits[i.getAttribute("data-person")] = v;
+      });
+      if (bad) { err.textContent = bad; return; }
+      mutate(function (s) { s.people.forEach(function (p) { if (edits[p.id]) p.name = edits[p.id]; }); }).then(function () { toast("Names saved."); });
+    });
+  };
+
+  /* ---------- Actions ---------- */
+  function findTask(id) { var w = state.weeks[thisWeekKey()]; for (var i = 0; i < w.tasks.length; i++) if (w.tasks[i].id === id) return w.tasks[i]; return null; }
+  function withTask(s, id, fn) { var w = s.weeks[thisWeekKey()]; w.tasks.forEach(function (t) { if (t.id === id) fn(t); }); }
+
+  var ACTIONS = {
+    "toggle": function (el) {
+      var id = el.getAttribute("data-id"), t = findTask(id); if (!t) return;
+      var nowDone = !t.doneBy;
+      mutate(function (s) { withTask(s, id, function (t) { t.doneBy = t.doneBy ? null : (t.assignee || me || null); }); })
+        .then(function () { toast(nowDone ? "Done. " + fmtMin(t.minutes) + " added." : "Unticked."); var b = document.querySelector('[data-action=toggle][data-id="' + id + '"]'); if (b) b.focus(); });
+    },
+    "task-menu": function (el) {
+      var id = el.getAttribute("data-id"), t = findTask(id); if (!t) return;
+      var owner = person(t.assignee);
+      var picks = state.people.map(function (p) {
+        return '<button class="chip" data-action="done-by" data-id="' + id + '" data-person="' + p.id + '" aria-pressed="' + (t.doneBy === p.id) + '"><span class="pdot" style="background:' + p.color + '"></span>' + esc(p.name) + (p.id === t.assignee ? ' <span class="muted small">(their chore)</span>' : "") + "</button>";
+      }).join("");
+      var swaps = state.people.filter(function (p) { return p.id !== t.assignee; }).map(function (p) {
+        return '<button class="chip" data-action="hand-to" data-id="' + id + '" data-person="' + p.id + '"><span class="pdot" style="background:' + p.color + '"></span>' + esc(p.name) + "</button>";
+      }).join("");
+      openDialog('<h2 id="dlgTitle">' + esc(t.name) + '</h2><p class="muted small">' + fmtMin(t.minutes) + (owner ? " · " + esc(owner.name) + "’s this week" : "") + "</p>" +
+        '<h3>Who did it?</h3><p class="muted small">Pick whoever actually did it. They get the minutes.</p><div class="pick-list">' + picks + "</div>" +
+        (t.doneBy ? '<button class="btn ghost block" style="margin-top:8px" data-action="undo-task" data-id="' + id + '">Mark as not done</button>' : "") +
+        (!t.doneBy && swaps ? '<h3 style="margin-top:16px">Hand it to someone else</h3><p class="muted small">Swapping for the week? Move it to their list.</p><div class="chips">' + swaps + "</div>" : "") +
+        '<div class="actions"><button class="btn ghost" data-action="close">Close</button></div>');
+    },
+    "done-by": function (el) {
+      var id = el.getAttribute("data-id"), pid = el.getAttribute("data-person"); closeDialog();
+      mutate(function (s) { withTask(s, id, function (t) { t.doneBy = pid; }); }).then(function () { var p = person(pid); toast("Credited to " + (p ? p.name : "them") + "."); });
+    },
+    "undo-task": function (el) {
+      var id = el.getAttribute("data-id"); closeDialog();
+      mutate(function (s) { withTask(s, id, function (t) { t.doneBy = null; }); }).then(function () { toast("Marked as not done."); });
+    },
+    "hand-to": function (el) {
+      var id = el.getAttribute("data-id"), pid = el.getAttribute("data-person"); closeDialog();
+      mutate(function (s) { withTask(s, id, function (t) { t.assignee = pid; }); }).then(function () { var p = person(pid); toast("Moved to " + (p ? p.name : "them") + "’s list."); });
+    },
+    "reshuffle": function () {
+      confirmBox("Reshuffle this week?", "Chores nobody has ticked yet will be split again, still evenly by minutes. Ticked chores stay as they are.", "Reshuffle", false, function () {
+        mutate(function (s) {
+          var wk = thisWeekKey(), w = s.weeks[wk], load = {};
+          w.people.forEach(function (id) { load[id] = 0; });
+          w.tasks.forEach(function (t) { if (t.doneBy && t.assignee in load) load[t.assignee] += t.minutes; });
+          var open = w.tasks.filter(function (t) { return !t.doneBy; });
+          open.forEach(function (t) { t.avoid = t.assignee; });
+          assign(open, wk, w.people, Math.floor(Math.random() * 97), load);
+        }).then(function () { toast("Reshuffled. Check your new list."); });
+      });
+    },
+    "set-me": function (el) { me = el.getAttribute("data-id"); Store.setMe(me); render(); },
+    "clear-me": function () { me = ""; Store.setMe(""); render(); },
+    "copy-summary": function () {
+      var ta = document.getElementById("summary"), text = ta.value;
+      function fallback() { ta.focus(); ta.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; } toast(ok ? "Copied. Paste it in your group chat." : "Selected. Press copy on your keyboard."); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast("Copied. Paste it in your group chat."); }, fallback);
+      else fallback();
+    },
+    "edit-chore": function (el) {
+      var c = chore(el.getAttribute("data-id")); if (!c) return;
+      openDialog('<form id="editChore" novalidate><h2 id="dlgTitle">Edit chore</h2>' + choreFields(c, "ed") + '<div class="error" id="edErr" role="alert"></div>' +
+        '<div class="actions" style="justify-content:space-between"><button type="button" class="btn danger ghost" data-action="delete-chore" data-id="' + c.id + '">Delete</button><span class="row"><button type="button" class="btn ghost" data-action="close">Cancel</button><button class="btn" type="submit">Save</button></span></div></form>',
+        function (d) {
+          d.querySelector("#editChore").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var v = readChore("ed", d.querySelector("#edErr")); if (!v) return;
+            closeDialog();
+            mutate(function (s) {
+              s.chores.forEach(function (x) { if (x.id === c.id) { x.name = v.name; x.minutes = v.minutes; x.every = v.every; } });
+              withTaskByChore(s, c.id, function (t) { t.name = v.name; t.minutes = v.minutes; t.every = v.every; });
+            }).then(function () { toast("Chore saved."); });
+          });
+        });
+    },
+    "delete-chore": function (el) {
+      var c = chore(el.getAttribute("data-id")); if (!c) return; closeDialog();
+      confirmBox("Delete “" + c.name + "”?", "It comes off the list and out of this week if nobody has ticked it yet. Past weeks keep their record.", "Delete chore", true, function () {
+        mutate(function (s) {
+          s.chores = s.chores.filter(function (x) { return x.id !== c.id; });
+          var w = s.weeks[thisWeekKey()];
+          w.tasks = w.tasks.filter(function (t) { return !(t.choreId === c.id && !t.doneBy); });
+        }).then(function () { toast("Chore deleted."); });
+      });
+    },
+    "add-person": function () {
+      if (state.people.length >= 8) return;
+      openDialog('<form id="addPerson" novalidate><h2 id="dlgTitle">Add a roommate</h2><div class="field"><label for="apName">Name</label><input type="text" id="apName" maxlength="24"></div><div class="error" id="apErr" role="alert"></div><p class="muted small">They join the split from next Monday.</p><div class="actions"><button type="button" class="btn ghost" data-action="close">Cancel</button><button class="btn" type="submit">Add</button></div></form>',
+        function (d) {
+          d.querySelector("#addPerson").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var n = d.querySelector("#apName").value.trim(), err = d.querySelector("#apErr");
+            if (!n) { err.textContent = "Add a name."; return; }
+            if (state.people.some(function (p) { return p.name.toLowerCase() === n.toLowerCase(); })) { err.textContent = "Someone already has that name."; return; }
+            closeDialog();
+            mutate(function (s) { s.people.push({ id: uid(), name: n, color: nextColor() }); }).then(function () { toast(n + " added."); });
+          });
+        });
+    },
+    "remove-person": function (el) {
+      var p = person(el.getAttribute("data-id")); if (!p) return;
+      if (state.people.length <= 2) { toast("You need at least two roommates to share chores."); return; }
+      confirmBox("Remove " + p.name + "?", "Their unticked chores this week go back into the split for everyone else. Their past chores stay in the history.", "Remove " + p.name, true, function () {
+        mutate(function (s) {
+          s.people = s.people.filter(function (x) { return x.id !== p.id; });
+          var wk = thisWeekKey(), w = s.weeks[wk];
+          w.people = w.people.filter(function (id) { return id !== p.id; });
+          var load = {}; w.people.forEach(function (id) { load[id] = 0; });
+          w.tasks.forEach(function (t) { if (t.assignee in load) load[t.assignee] += t.minutes; });
+          var orphans = w.tasks.filter(function (t) { return t.assignee === p.id && !t.doneBy; });
+          assign(orphans, wk, w.people, 0, load);
+        }).then(function () { if (me === p.id) { me = ""; Store.setMe(""); render(); } toast(p.name + " removed."); });
+      });
+    },
+    "reset": function () {
+      confirmBox("Start over?", "This clears every roommate, chore and week of history" + (Store.mode === "shared" ? " for everyone in the house" : "") + ". It can’t be undone.", "Clear everything", true, function () {
+        state = null;
+        Store.save(null).then(function () {
+          if (Store.mode === "local") { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } }
+          memory[KEY] = null; me = ""; Store.setMe("");
+          location.hash = "#setup"; render(); toast("Cleared. Set up your house.");
+        });
+      });
+    },
+    "load-sample": function () {
+      state = sampleState(); me = "";
+      persist().then(function () { location.hash = "#week"; render(); toast("Sample house loaded. Have a look around."); });
+    },
+    "add-name-field": function (el) {
+      var grid = document.querySelector(".name-grid"), n = grid.querySelectorAll("input").length;
+      if (n >= 8) { el.hidden = true; return; }
+      var div = document.createElement("div");
+      div.innerHTML = '<label for="nm' + n + '">Roommate ' + (n + 1) + '</label><input type="text" id="nm' + n + '" name="name" maxlength="24" autocomplete="off">';
+      grid.appendChild(div); div.querySelector("input").focus();
+      if (n + 1 >= 8) el.hidden = true;
+    },
+    "close": closeDialog,
+    "scrim": function (el, e) { if (e.target === el) closeDialog(); }
+  };
+  function withTaskByChore(s, cid, fn) { var w = s.weeks[thisWeekKey()]; w.tasks.forEach(function (t) { if (t.choreId === cid && !t.doneBy) fn(t); }); }
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-action]"); if (!el) return;
+    var a = el.getAttribute("data-action"); if (!ACTIONS[a]) return;
+    if (a !== "scrim") e.preventDefault();
+    ACTIONS[a](el, e);
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.getElementById("layer").innerHTML) closeDialog(); });
+  window.addEventListener("hashchange", function () { closeDialog(); render(); window.scrollTo(0, 0); });
+
+  /* ---------- Sample house (all made up) ---------- */
+  function sampleState() {
+    var wk = thisWeekKey(), start = addWeeks(wk, -3);
+    var s = { version: 1, sample: true, created: start, people: [], chores: [], weeks: {} };
+    var prev = state; state = s;
+    ["Sam", "Priya", "Jordan", "Lee"].forEach(function (n) { s.people.push({ id: "p-" + n.toLowerCase(), name: n, color: nextColor() }); });
+    STARTERS.slice(0, 8).forEach(function (c, i) { s.chores.push({ id: "c" + i, name: c.name, minutes: c.minutes, every: c.every, startWeek: start }); });
+    // Story: Priya does a bit extra, Jordan skips a few, Lee sometimes covers for Jordan.
+    for (var i = 0; i < 4; i++) {
+      var k = addWeeks(start, i), w = buildWeek(k); s.weeks[k] = w;
+      w.tasks.forEach(function (t, j) {
+        var current = i === 3;
+        if (t.assignee === "p-jordan") {
+          if (j % 3 === 0 && !current) t.doneBy = "p-lee";
+          else if (j % 3 === 1 && !current) t.doneBy = "p-jordan";
+        } else if (current) {
+          if (t.assignee === "p-priya" || (t.assignee === "p-sam" && j % 2 === 0) || (t.assignee === "p-lee" && j % 2 === 1)) t.doneBy = t.assignee;
+        } else {
+          t.doneBy = t.assignee;
+        }
+        if (!current && i === 1 && t.assignee === "p-sam" && j % 2 === 1) t.doneBy = "p-priya";
+      });
+    }
+    state = prev;
+    return s;
+  }
+
+  /* ---------- Start ---------- */
+  var poll;
+  function start() {
+    Store.detect();
+    me = Store.getMe();
+    Store.load().then(function (s) {
+      var wantDemo = /(?:^|[?&])demo(?:=|&|$)/.test(location.search.slice(1));
+      if (!s && wantDemo) s = sampleState();
+      if (s && s.people && s.people.length) {
+        state = s;
+        if (ensureWeek() || wantDemo) return persist();
+      }
+    }).then(function () {
+      if (me && state && !person(me)) me = "";
+      render();
+      if (Store.mode === "shared") {
+        poll = setInterval(function () {
+          if (document.getElementById("layer").innerHTML || document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+          Store.load().then(function (fresh) {
+            if (!fresh || !fresh.people) return;
+            if (JSON.stringify(fresh) !== JSON.stringify(state)) { state = fresh; ensureWeek(); render(); }
+          });
+        }, 30000);
+      }
+    });
+  }
+  start();
+})();
+</script>
+</body>
+</html>
