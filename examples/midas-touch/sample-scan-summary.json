@@ -1,0 +1,385 @@
+{
+ "window_days": 30,
+ "sources": [
+  "claude",
+  "existing",
+  "git",
+  "insights",
+  "shell"
+ ],
+ "claude_code": {
+  "sessions": 48,
+  "typed_asks": 53,
+  "repeated_asks": [
+   {
+    "count": 9,
+    "example": "Run the tests and fix anything that fails",
+    "projects": [
+     "bakery-site",
+     "invoice-app"
+    ],
+    "distinct_days": 9,
+    "first": "2026-11-10",
+    "last": "2026-12-04",
+    "median_minutes_until_next_ask": 11.0
+   },
+   {
+    "count": 5,
+    "example": "resize the new product photos in photos/incoming to 1200 px wide and compress them for the shop",
+    "projects": [
+     "bakery-site"
+    ],
+    "distinct_days": 5,
+    "first": "2026-11-12",
+    "last": "2026-12-03",
+    "usual_day": "Thu",
+    "usual_hour": 16,
+    "median_minutes_until_next_ask": 7.0
+   },
+   {
+    "count": 5,
+    "example": "Summarize what changed in bakery-site last week and draft a short status update for the team",
+    "projects": [
+     "bakery-site"
+    ],
+    "distinct_days": 5,
+    "first": "2026-11-09",
+    "last": "2026-12-07",
+    "usual_day": "Mon",
+    "usual_hour": 9,
+    "median_minutes_until_next_ask": 12.0
+   },
+   {
+    "count": 4,
+    "example": "pull this weeks orders from exports/orders.csv and total them by product, biggest first",
+    "projects": [
+     "invoice-app"
+    ],
+    "distinct_days": 4,
+    "first": "2026-11-13",
+    "last": "2026-12-04",
+    "usual_day": "Fri",
+    "usual_hour": 15,
+    "median_minutes_until_next_ask": 15.0
+   },
+   {
+    "count": 3,
+    "example": "Write release notes from the commits since the last tag",
+    "projects": [
+     "invoice-app"
+    ],
+    "distinct_days": 3,
+    "first": "2026-11-10",
+    "last": "2026-11-26",
+    "usual_hour": 17,
+    "median_minutes_until_next_ask": 8.0
+   },
+   {
+    "count": 3,
+    "example": "Don't add a comment to every line, only where the code is not obvious",
+    "projects": [
+     "invoice-app"
+    ],
+    "distinct_days": 3,
+    "first": "2026-11-20",
+    "last": "2026-12-03",
+    "usual_hour": 13,
+    "median_minutes_until_next_ask": 3.0
+   },
+   {
+    "count": 3,
+    "example": "deploy the site",
+    "projects": [
+     "bakery-site"
+    ],
+    "distinct_days": 3,
+    "first": "2026-11-24",
+    "last": "2026-12-03",
+    "usual_hour": 11,
+    "median_minutes_until_next_ask": 5.0
+   }
+  ],
+  "repeated_corrections": [
+   {
+    "count": 3,
+    "example": "Don't add a comment to every line, only where the code is not obvious",
+    "projects": [
+     "invoice-app"
+    ],
+    "distinct_days": 3,
+    "first": "2026-11-20",
+    "last": "2026-12-03",
+    "usual_hour": 13,
+    "median_minutes_until_next_ask": 3.0
+   },
+   {
+    "count": 2,
+    "example": "No, use pnpm not npm. We never use npm in this repo",
+    "projects": [
+     "bakery-site"
+    ],
+    "distinct_days": 2,
+    "first": "2026-11-12",
+    "last": "2026-12-03",
+    "median_minutes_until_next_ask": 2.0
+   }
+  ],
+  "slash_commands_used": {},
+  "quick_replies": [
+   {
+    "count": 11,
+    "reply": "yes"
+   },
+   {
+    "count": 5,
+    "reply": "looks good thanks"
+   }
+  ],
+  "repeated_commands_claude_ran": [
+   {
+    "count": 12,
+    "example": "pnpm test",
+    "projects": [
+     "bakery-site",
+     "invoice-app"
+    ],
+    "distinct_days": 11,
+    "first": "2026-11-10",
+    "last": "2026-12-04"
+   },
+   {
+    "count": 9,
+    "example": "pnpm test -- --run",
+    "projects": [
+     "bakery-site",
+     "invoice-app"
+    ],
+    "distinct_days": 9,
+    "first": "2026-11-10",
+    "last": "2026-12-04"
+   },
+   {
+    "count": 6,
+    "example": "pnpm build",
+    "projects": [
+     "bakery-site"
+    ],
+    "distinct_days": 6,
+    "first": "2026-11-23",
+    "last": "2026-12-04",
+    "usual_hour": 11
+   },
+   {
+    "count": 6,
+    "example": "npx wrangler deploy",
+    "projects": [
+     "bakery-site"
+    ],
+    "distinct_days": 6,
+    "first": "2026-11-23",
+    "last": "2026-12-04",
+    "usual_hour": 11
+   },
+   {
+    "count": 6,
+    "example": "curl -sI https://bakery.example.com",
+    "projects": [
+     "bakery-site"
+    ],
+    "distinct_days": 6,
+    "first": "2026-11-23",
+    "last": "2026-12-04",
+    "usual_hour": 11
+   },
+   {
+    "count": 5,
+    "example": "git log --since='1 week ago' --oneline",
+    "projects": [
+     "bakery-site"
+    ],
+    "distinct_days": 5,
+    "first": "2026-11-09",
+    "last": "2026-12-07",
+    "usual_day": "Mon",
+    "usual_hour": 9
+   },
+   {
+    "count": 5,
+    "example": "magick mogrify -resize 1200x -quality 82 -path public/products photos/incoming/*.jpg",
+    "projects": [
+     "bakery-site"
+    ],
+    "distinct_days": 5,
+    "first": "2026-11-12",
+    "last": "2026-12-03",
+    "usual_day": "Thu",
+    "usual_hour": 16
+   }
+  ],
+  "repeated_command_chains": [
+   {
+    "count": 6,
+    "chain": [
+     "pnpm build",
+     "npx wrangler deploy",
+     "curl -si <url>"
+    ]
+   }
+  ]
+ },
+ "insights": {
+  "skipped": "no /insights summary found (it only exists if you've run /insights in Claude Code)"
+ },
+ "already_automated": {
+  "skills": {
+   "commit-message": "Writes commit messages."
+  },
+  "agents": {},
+  "commands": [],
+  "scheduled_tasks": [
+   "wholesale-inbox"
+  ],
+  "hooks": {
+   "PostToolUse": [
+    "pnpm prettier --write"
+   ]
+  },
+  "cron_and_launch_agents": "not checked, because a different Claude home was given"
+ },
+ "shell": {
+  "commands_seen": 163,
+  "timestamps": true,
+  "repeated_commands": [
+   {
+    "count": 23,
+    "example": "code .",
+    "distinct_days": 13,
+    "first": "2026-11-09",
+    "last": "2026-12-07"
+   },
+   {
+    "count": 21,
+    "example": "cd ~/code/bakery-site",
+    "distinct_days": 21,
+    "first": "2026-11-09",
+    "last": "2026-12-07",
+    "usual_hour": 8
+   },
+   {
+    "count": 21,
+    "example": "git pull",
+    "distinct_days": 21,
+    "first": "2026-11-09",
+    "last": "2026-12-07",
+    "usual_hour": 8
+   },
+   {
+    "count": 21,
+    "example": "pnpm install",
+    "distinct_days": 21,
+    "first": "2026-11-09",
+    "last": "2026-12-07",
+    "usual_hour": 8
+   },
+   {
+    "count": 21,
+    "example": "pnpm dev",
+    "distinct_days": 21,
+    "first": "2026-11-09",
+    "last": "2026-12-07",
+    "usual_hour": 8
+   },
+   {
+    "count": 20,
+    "example": "git status",
+    "distinct_days": 13,
+    "first": "2026-11-09",
+    "last": "2026-12-04"
+   },
+   {
+    "count": 17,
+    "example": "docker compose up -d",
+    "distinct_days": 14,
+    "first": "2026-11-09",
+    "last": "2026-12-07"
+   },
+   {
+    "count": 12,
+    "example": "open http://localhost:3000",
+    "distinct_days": 11,
+    "first": "2026-11-11",
+    "last": "2026-12-04"
+   },
+   {
+    "count": 5,
+    "example": "pnpm lint",
+    "distinct_days": 5,
+    "first": "2026-11-10",
+    "last": "2026-12-07"
+   }
+  ],
+  "repeated_chains": [
+   {
+    "count": 21,
+    "chain": [
+     "cd <path>",
+     "git pull",
+     "pnpm install"
+    ]
+   },
+   {
+    "count": 21,
+    "chain": [
+     "git pull",
+     "pnpm install",
+     "pnpm dev"
+    ]
+   }
+  ]
+ },
+ "git": {
+  "repos": 2,
+  "commits": 25,
+  "repeated_commit_subjects": [
+   {
+    "count": 10,
+    "example": "Update changelog",
+    "repos": [
+     "bakery-site",
+     "invoice-app"
+    ],
+    "distinct_days": 10,
+    "first": "2026-11-09",
+    "last": "2026-12-04",
+    "usual_hour": 17
+   },
+   {
+    "count": 10,
+    "example": "Bump version to 1.4.4",
+    "repos": [
+     "bakery-site",
+     "invoice-app"
+    ],
+    "distinct_days": 10,
+    "first": "2026-11-09",
+    "last": "2026-12-04",
+    "usual_hour": 17
+   }
+  ]
+ },
+ "secrets_hidden": {
+  "Claude Code: things you typed": {
+   "count": 1,
+   "where": [
+    "a session in invoice-app on 2026-11-13"
+   ]
+  },
+  "shell history": {
+   "count": 2,
+   "where": [
+    "/tmp/sam/zsh_history line 28",
+    "/tmp/sam/zsh_history line 54"
+   ]
+  }
+ }
+}
