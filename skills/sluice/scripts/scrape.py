@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Polite web scraper for the web-scraper skill.
+"""Sluice: the polite web scraper script from the Midas Toolkit.
 
-Standard library only, so it runs anywhere Python 3.8+ does.
+Standard library only, so it runs anywhere Python 3.8 or newer does.
+It reads only the pages you point it at, writes only inside its output
+folder (scrapes/ by default), and sends nothing anywhere else.
 
 Commands:
+  check [URL]              Check Python, the output folder and, with a URL,
+                           whether this machine can reach that site.
   look URL                 Check robots.txt, fetch one page, and describe it:
                            tables, embedded data, repeated blocks, next links,
                            and signs of JavaScript, logins or CAPTCHAs.
@@ -34,7 +38,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
 
 VERSION = "1.0"
-BOT_NAME = "midas-web-scraper"
+BOT_NAME = "Sluice"
 HOME = "https://github.com/tylerseminetta/midas-toolkit"
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETTINGS_PATH = os.path.join(SKILL_DIR, "settings.json")
@@ -44,7 +48,7 @@ DEFAULTS = {
     "delay_seconds": 2,     # wait between requests to the same site
     "max_pages": 10,        # pages per run unless the spec says otherwise
     "formats": ["csv", "json"],
-    "out_dir": "scrapes",
+    "out_dir": "scrapes",   # everything the script writes goes in here
 }
 
 # Signs that the page is a bot check, not content. These look for the widget
@@ -82,7 +86,7 @@ def user_agent(settings):
 # ---------------------------------------------------------------- fetching
 
 class Fetcher:
-    def __init__(self, settings, cache_dir=".scrape_cache", own_site=False):
+    def __init__(self, settings, cache_dir="", own_site=False):
         self.settings = settings
         self.ua = user_agent(settings)
         self.cache_dir = cache_dir
@@ -740,6 +744,40 @@ def save(rows, out, meta, settings):
 
 # ---------------------------------------------------------------- commands
 
+def cmd_check(args, settings):
+    """Say plainly what's ready and what's missing. Sends nothing unless given a URL."""
+    good = True
+    print(f"python: {sys.version.split()[0]} (needs 3.8 or newer) ok")
+    out = os.path.abspath(settings["out_dir"])
+    try:
+        os.makedirs(out, exist_ok=True)
+        probe = os.path.join(out, ".write_test")
+        with open(probe, "w") as fh:
+            fh.write("ok")
+        os.remove(probe)
+        print(f"output folder: {out} ok")
+    except OSError as e:
+        good = False
+        print(f"output folder: can't write to {out} ({e}). Run from a folder you can write to, "
+              "or set out_dir in settings.json")
+    where = SETTINGS_PATH if os.path.exists(SETTINGS_PATH) else "none yet, using defaults"
+    print(f"settings: {where}")
+    print(f"user agent: {user_agent(settings)}")
+    if args.url:
+        f = Fetcher(settings, cache_dir="")
+        parts = urlparse(args.url)
+        try:
+            status, _, _, _ = f._raw_get(f"{parts.scheme}://{parts.netloc}/robots.txt")
+            print(f"web access: reached {parts.netloc} ok (robots.txt answered {status})")
+        except Stop as e:
+            good = False
+            print(f"web access: no. {e}")
+    else:
+        print("web access: not tested. Add a URL to test it (only that site's robots.txt is requested)")
+    print("ready" if good else "not ready, see above")
+    return 0 if good else 1
+
+
 def cmd_look(args, settings):
     f = Fetcher(settings, cache_dir=args.cache, own_site=args.own_site)
     ok, note = f.allowed(args.url)
@@ -890,13 +928,16 @@ def _report(rows, notes, written, pages, stopped, hit_limit, max_pages):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Polite scraper for the web-scraper skill.")
-    ap.add_argument("--cache", default=".scrape_cache", help="folder for cached pages (24 hours). Empty string turns it off")
+    ap = argparse.ArgumentParser(description="Sluice, a polite web scraper.")
+    ap.add_argument("--cache", help="folder for cached pages, kept 24 hours. Default: .cache inside the output "
+                                    "folder. An empty string turns caching off")
     ap.add_argument("--own-site", action="store_true",
                     help="skip robots.txt. Only when the user runs this site themselves")
     ap.add_argument("--delay", type=float, help="seconds between requests to one site (never below 1)")
     ap.add_argument("--formats", help="comma list: csv,json")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("check")
+    p.add_argument("url", nargs="?")
     p = sub.add_parser("look")
     p.add_argument("url")
     p = sub.add_parser("run")
@@ -914,12 +955,17 @@ def main(argv=None):
     settings["delay_seconds"] = max(1.0, float(settings["delay_seconds"]))
     if args.formats:
         settings["formats"] = [x.strip() for x in args.formats.split(",") if x.strip()]
+    if args.cache is None:
+        args.cache = os.path.join(settings["out_dir"], ".cache")
     try:
-        return {"look": cmd_look, "run": cmd_run, "save": cmd_save}[args.cmd](args, settings)
+        return {"check": cmd_check, "look": cmd_look, "run": cmd_run, "save": cmd_save}[args.cmd](args, settings)
     except Stop as e:
         print(f"stopped: {e}")
         return 2
 
 
 if __name__ == "__main__":
+    if sys.version_info < (3, 8):
+        sys.exit("Sluice needs Python 3.8 or newer. You have " + sys.version.split()[0] +
+                 ". Get a newer one from python.org, then run this again.")
     sys.exit(main())

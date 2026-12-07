@@ -1,6 +1,6 @@
-# web-scraper examples
+# Sluice examples
 
-Real runs of the web-scraper skill on three public sites that allow it. Each folder has the spec the skill wrote and the CSV and JSON it saved. The JSON also holds the run details under `about`: pages, requests, the ID the scraper sent, and any reason it stopped.
+Real runs of Sluice on three public sites that allow it. Each folder has the spec the skill wrote and the CSV and JSON it saved. The JSON also holds the run details under `about`: pages, requests, the ID the scraper sent, and any reason it stopped.
 
 | Folder | Site | What it shows | Result |
 |---|---|---|---|
@@ -12,7 +12,7 @@ To run one yourself from this folder:
 
 ```bash
 cd books
-python3 ../../../skills/web-scraper/scripts/scrape.py run spec.json --out books
+python3 ../../../skills/sluice/scripts/scrape.py run spec.json --out books
 ```
 
 The Wikipedia data comes from Wikipedia under the Creative Commons Attribution ShareAlike license, so credit Wikipedia if you share it. The two practice sites exist so people can learn scraping on them.
