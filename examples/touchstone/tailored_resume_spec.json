@@ -1,0 +1,32 @@
+{
+  "title": "Jordan Alvarez Resume Ledgerline Senior Business Operations Manager",
+  "blocks": [
+    {"type": "name", "text": "Jordan Alvarez"},
+    {"type": "contact", "text": "Brooklyn, NY  |  jordan.alvarez@example.com  |  (555) 014-2297  |  linkedin.com/in/jordan-alvarez-example"},
+    {"type": "section", "text": "Summary"},
+    {"type": "body", "text": "Business operations and program manager with eleven years in banking and fintech, nine of them in payments. Runs quarterly business planning and the company OKR process across product, engineering, risk and sales, and builds the SQL and Looker reporting leadership uses."},
+    {"type": "section", "text": "Experience"},
+    {"type": "entry", "text": "Cobalt Ledger, New York, NY", "right": "2021 to Present"},
+    {"type": "subentry", "text": "Business Operations Lead"},
+    {"type": "bullet", "text": "Ran the quarterly business planning process for cross functional teams across product, engineering, risk and sales, about 140 people"},
+    {"type": "bullet", "text": "Ran the company OKR process and reported progress to the CEO monthly"},
+    {"type": "bullet", "text": "Built weekly Looker dashboards for the leadership team, writing the SQL behind them"},
+    {"type": "bullet", "text": "Helped run the vendor management program, including contract renewals for 30+ vendors"},
+    {"type": "bullet", "text": "Supported the new market launch of instant payouts in 4 markets"},
+    {"type": "entry", "text": "Harbor Street Bank, Jersey City, NJ", "right": "2017 to 2021"},
+    {"type": "subentry", "text": "Senior Operations Analyst, Card Payments"},
+    {"type": "bullet", "text": "Cut manual dispute handling time by automating case intake with Salesforce flows"},
+    {"type": "bullet", "text": "Worked on dispute and chargeback operations for the debit card program"},
+    {"type": "bullet", "text": "Took part in the processor migration that moved card processing to a new processor"},
+    {"type": "bullet", "text": "Created chargeback trend reports for the compliance team"},
+    {"type": "entry", "text": "Brookline Credit Union, Boston, MA", "right": "2015 to 2017"},
+    {"type": "subentry", "text": "Operations Associate"},
+    {"type": "bullet", "text": "Processed member account changes and helped with branch audits"},
+    {"type": "section", "text": "Education"},
+    {"type": "body", "text": "B.S., Business Administration, University of Connecticut, 2015"},
+    {"type": "section", "text": "Certifications"},
+    {"type": "body", "text": "Certified Scrum Master (CSM), 2021  |  Lean Six Sigma Green Belt, 2019"},
+    {"type": "section", "text": "Skills"},
+    {"type": "body", "text": "SQL, Looker, Salesforce flows, Jira, Excel and Google Sheets, quarterly planning and OKRs, vendor management, payments operations, process improvement"}
+  ]
+}
