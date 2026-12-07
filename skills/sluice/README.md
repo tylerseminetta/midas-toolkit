@@ -49,14 +49,14 @@ Ask for something like:
 
 > Use Sluice to get every book title, price and rating from books.toscrape.com into a spreadsheet.
 
-books.toscrape.com is a practice site made for this. The first time, your agent checks that Python works, then asks four quick setup questions. "Defaults are fine" is a fine answer. Your app may ask your permission to run the script. That's the only thing it runs.
+books.toscrape.com is a practice site made for this. The first time, your agent checks that Python works, then asks four quick setup questions. "Defaults are fine" is a fine answer. Your app may ask permission to run the script with Python and to save a small job file in `scrapes/`. Those are all it needs. Expect about 7 or 8 steps for a first job.
 
 A good result: `scrapes/books.csv` and `scrapes/books.json` in your current folder, with 1000 rows from 50 pages. That takes about 2 minutes, because Sluice waits 2 seconds between pages to be polite.
 
 ## What it touches
 
 * **Reads** only the pages the job needs, plus each site's robots.txt.
-* **Writes** only inside `scrapes/` where you run it, plus `settings.json` in this folder if you agree during setup.
+* **Writes** only inside `scrapes/` where you run it (results, job specs and a one day page cache), plus `settings.json` in this folder if you agree during setup.
 * **Sends** ordinary page requests to the sites you name, with an ID that says it's Sluice and links back here. Nothing else, nowhere else.
 * **Never** logs in, gets past CAPTCHAs or bot checks, or collects personal details about private people.
 

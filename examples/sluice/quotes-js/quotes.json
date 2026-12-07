@@ -2,14 +2,14 @@
   "about": {
     "source": "https://quotes.toscrape.com/js/",
     "pages": 10,
-    "user_agent": "midas-web-scraper/1.0 (+https://github.com/tylerseminetta/midas-toolkit)",
+    "user_agent": "Sluice/1.0 (+https://github.com/tylerseminetta/midas-toolkit)",
     "requests": 11,
     "pages_from_cache": 0,
     "stopped_early": null,
     "more_pages_left": false,
     "rows": 100,
     "checks": [],
-    "scraped_at": "2026-12-07T19:55:00+00:00"
+    "scraped_at": "2026-12-07T20:07:14+00:00"
   },
   "rows": [
     {

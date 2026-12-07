@@ -130,9 +130,10 @@ class Fetcher:
                 return e.code, e.headers, e.read() or b"", url
             except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
                 raise Stop(
-                    f"Could not reach {host} ({getattr(e, 'reason', e)}). If you are in a sandbox "
-                    "without open web access (Claude.ai can be), use your built in web fetch tool "
-                    "instead and save the rows with the save command.")
+                    f"Could not reach {host} ({getattr(e, 'reason', e)}). If this runs in a sandbox "
+                    "without web access (Claude.ai, ChatGPT and Codex can be), read the pages with "
+                    "your own web tool instead and save the rows with the save command. SKILL.md "
+                    "has the steps under \"When the script can't reach the web\".")
         raise Stop(f"{host} kept asking us to slow down. Stopping. Try again later with a longer delay.")
 
     def allowed(self, url):
@@ -746,7 +747,7 @@ def save(rows, out, meta, settings):
 
 def cmd_check(args, settings):
     """Say plainly what's ready and what's missing. Sends nothing unless given a URL."""
-    good = True
+    good, web_ok = True, None
     print(f"python: {sys.version.split()[0]} (needs 3.8 or newer) ok")
     out = os.path.abspath(settings["out_dir"])
     existing = out
@@ -771,14 +772,21 @@ def cmd_check(args, settings):
         parts = urlparse(args.url)
         try:
             status, _, _, _ = f._raw_get(f"{parts.scheme}://{parts.netloc}/robots.txt")
+            web_ok = True
             print(f"web access: reached {parts.netloc} ok (robots.txt answered {status})")
         except Stop as e:
-            good = False
+            web_ok = False
             print(f"web access: no. {e}")
     else:
         print("web access: not tested. Add a URL to test it (only that site's robots.txt is requested)")
-    print("ready" if good else "not ready, see above")
-    return 0 if good else 1
+    if not good:
+        print("not ready, see above")
+        return 1
+    if web_ok is False:
+        print("ready to save rows, but this machine can't fetch pages. Use the fallback in SKILL.md")
+        return 3
+    print("ready")
+    return 0
 
 
 def cmd_look(args, settings):
@@ -819,16 +827,25 @@ def cmd_look(args, settings):
             kind = f"list of {len(v)}" if isinstance(v, list) else "object with keys " + ", ".join(list(v)[:8]) if isinstance(v, dict) else type(v).__name__
             print(f"  {k}: {kind}")
 
-    counts = {}
+    counts, first = {}, {}
     for n in body.walk():
-        if n.classes and n.tag not in ("a", "span", "i", "b", "img", "svg", "path", "use", "option"):
+        if n.classes and n.tag not in ("a", "span", "i", "b", "img", "svg", "path", "use", "option",
+                                       "meta", "link", "small", "strong", "em"):
             key = f"{n.tag}.{'.'.join(n.classes[:2])}"
             counts[key] = counts.get(key, 0) + 1
-    repeated = sorted(((c, k) for k, c in counts.items() if c >= 3), reverse=True)[:10]
+            first.setdefault(key, n)
+    # Most items first, and among equals the block holding the most inside it,
+    # which is usually the whole item rather than one field of it.
+    repeated = sorted(((c, sum(1 for _ in first[k].walk()), k) for k, c in counts.items() if c >= 3),
+                      reverse=True)[:10]
     if repeated:
         print("\nrepeated blocks (likely items):")
-        for c, k in repeated:
+        for c, size, k in repeated:
             print(f"  {k} x{c}")
+        best = max(repeated, key=lambda r: (r[0] >= 3, r[1] if r[1] < 400 else 0))
+        print(f"\ninside the first {best[2]} (field ideas):")
+        for line in _field_hints(first[best[2]], url):
+            print(f"  {line}")
 
     nexts = []
     for a in root.walk():
@@ -848,6 +865,39 @@ def cmd_look(args, settings):
         print(f"\npage source saved at: {f._cache_path(url)}")
     print(f"user agent: {f.ua}")
     return 0
+
+
+def _field_hints(item, page_url, limit=14):
+    """Short lines like 'span.text: "The world as..."' for building a spec."""
+    def short(n):
+        return n.tag + "".join("." + c for c in n.classes[:2])
+
+    out, seen = [], set()
+    for n in item.walk():
+        if n.tag in ("script", "style", "svg", "path"):
+            continue
+        sel = short(n)
+        if n.parent is not None and n.parent is not item:
+            sel = f"{short(n.parent)} {sel}"
+        attrs = [a for a in ("href", "src", "title", "content", "datetime") if n.attrs.get(a)]
+        direct = re.sub(r"\s+", " ", "".join(c for c in n.children if isinstance(c, str))).strip()
+        leaf = not any(isinstance(c, Node) for c in n.children)
+        if not direct and not attrs and not (leaf and n.classes):
+            continue
+        if sel in seen:
+            continue
+        seen.add(sel)
+        bits = []
+        if direct:
+            bits.append(json.dumps(direct[:50] + ("..." if len(direct) > 50 else ""), ensure_ascii=False))
+        for a in attrs[:2]:
+            bits.append(f"@{a}={_value(n, a, page_url)[:60]}")
+        if not bits:
+            bits.append(f"@class={n.attrs.get('class', '')}")
+        out.append(f"{sel}: " + "  ".join(bits))
+        if len(out) >= limit:
+            break
+    return out
 
 
 def cmd_run(args, settings):
@@ -925,7 +975,7 @@ def _report(rows, notes, written, pages, stopped, hit_limit, max_pages):
     if stopped:
         print(f"stopped: {stopped}")
     if hit_limit:
-        print(f"limit: stopped at {max_pages} pages and there are more. Raise max_pages to get the rest.")
+        print(f"limit: got the {max_pages} pages you set. The site has more, raise max_pages if you want them.")
     if rows:
         print("first row: " + json.dumps(rows[0], ensure_ascii=False)[:400])
 

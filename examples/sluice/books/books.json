@@ -2,14 +2,14 @@
   "about": {
     "source": "https://books.toscrape.com/",
     "pages": 50,
-    "user_agent": "midas-web-scraper/1.0 (+https://github.com/tylerseminetta/midas-toolkit)",
+    "user_agent": "Sluice/1.0 (+https://github.com/tylerseminetta/midas-toolkit)",
     "requests": 51,
     "pages_from_cache": 0,
     "stopped_early": null,
     "more_pages_left": false,
     "rows": 1000,
     "checks": [],
-    "scraped_at": "2026-12-07T19:56:09+00:00"
+    "scraped_at": "2026-12-07T20:09:11+00:00"
   },
   "rows": [
     {

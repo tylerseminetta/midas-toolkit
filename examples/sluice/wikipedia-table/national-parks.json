@@ -2,14 +2,14 @@
   "about": {
     "source": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States",
     "pages": 1,
-    "user_agent": "midas-web-scraper/1.0 (+https://github.com/tylerseminetta/midas-toolkit)",
+    "user_agent": "Sluice/1.0 (+https://github.com/tylerseminetta/midas-toolkit)",
     "requests": 2,
     "pages_from_cache": 0,
     "stopped_early": null,
     "more_pages_left": false,
     "rows": 64,
     "checks": [],
-    "scraped_at": "2026-12-07T20:00:33+00:00"
+    "scraped_at": "2026-12-07T20:07:25+00:00"
   },
   "rows": [
     {
