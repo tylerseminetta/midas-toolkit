@@ -4,46 +4,44 @@ AI skills and agents to boost your productivity. Free to use, free to change.
 
 ## What this is
 
-This is a library of skills and agents you can drop into Claude Code, Claude.ai, and other AI agents.
+This is a library of skills and agents you can drop into Claude Code, Claude.ai, ChatGPT, Codex, and other AI agents.
 
-A skill is a folder with a SKILL.md file inside. It teaches your agent how to do one job well, like making visuals for a website, cutting a video, or auditing a site. An agent is a single file that sets up a helper with its own role and instructions.
+A skill is a folder with a SKILL.md file inside. It teaches your agent how to do one job well, like making visuals for a website, cutting a video, or auditing a site. An agent sets up a helper with its own role and instructions. Ours come packed inside a skill, so one download gets you both.
 
-You don't need to know how to code to use any of this. Pick what you want, copy it in, and ask your agent to do the job.
+You don't need to know how to code to use any of this. Pick what you want, download one zip, and ask your AI to do the job.
 
-## How to install a skill
+## How to install
 
-### Claude Code
+Every skill installs the same way, wherever you use it.
 
-1. Clone this repo, or download it as a zip from the green Code button.
-2. Copy the skill's folder into `~/.claude/skills/` so it works in every project, or into `.claude/skills/` inside one project so it only works there.
-3. Start a new Claude Code session. Claude picks the skill up on its own when what you ask matches it. You can also call it by name with a slash, like `/skillname`.
+1. **Download the zip.** Each skill has its own zip in the tables below, and they're all on the [Releases page](https://github.com/tylerseminetta/midas-toolkit/releases/latest). You don't need to unzip it.
+2. **Add it to your AI.**
+   * **Claude Code or Codex:** tell it *"Install the skill from touchstone.zip in my Downloads folder."* It puts it in the right place for you. If you'd rather do it yourself, unzip it into `~/.claude/skills/` for Claude Code.
+   * **Claude.ai:** open Settings, make sure code execution is on, then find Skills and upload the zip.
+   * **ChatGPT:** open Skills and upload the zip.
+3. **Try it.** Every skill's page starts with a first thing to say, so you see it work right away.
 
-Agents work the same way. Copy the file from `agents/` into `~/.claude/agents/` or `.claude/agents/`, and Claude Code can hand work to it.
+**Agents come inside their skill's zip.** In Claude Code, the first time you use one, it offers to add the agent too. Everywhere else, the skill does the job on its own.
 
-### Claude.ai
+**Before you install anything,** each skill's page tells you what it reads, what it writes, what it sends over the internet, and how to remove it. No surprises.
 
-1. Download the skill's folder and zip it up. The zip should have the folder at the top, with SKILL.md inside it.
-2. In Claude.ai, open Settings and find Skills. Upload the zip there.
-3. Make sure code execution is turned on, since skills need it. Then just ask for the job in a chat.
+**To remove a skill,** delete its folder from your skills folder, or remove it from Skills in Claude.ai or ChatGPT.
 
 ### Other agents
 
-Most agents can read plain instructions, so you've got two easy options.
-
-* If your agent reads AGENTS.md (Codex, Cursor and plenty of others do), put this repo in your project or point the agent at it. AGENTS.md tells it where everything is.
-* If it doesn't, open the SKILL.md you want and paste it into the agent's custom instructions.
+If your agent doesn't take skills, open the skill's SKILL.md and paste it into the agent's custom instructions. Agents that read AGENTS.md, like Cursor, can also use a clone of this whole repo as is.
 
 ## Skills
 
-| Name | What it does | Demo |
-|---|---|---|
+| Name | What it does | Download | Demo |
+|---|---|---|---|
 
 Nothing here yet. The first skills are on the way.
 
 ## Agents
 
-| Name | What it does | Demo |
-|---|---|---|
+| Name | What it does | Download | Demo |
+|---|---|---|---|
 
 Nothing here yet either.
 
