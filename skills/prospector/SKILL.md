@@ -51,9 +51,9 @@ These hold at every comfort level and on every platform. Write them into your pl
 1. **Never submit an application without the person saying yes to that specific one.** "Yes, submit the Acme application" covers Acme only. Not the next one, not a batch.
 2. **Never create an account without asking first.** Name the site and the email it would use. If they say yes, they set the password themselves.
 3. **Never type a password, a one time code or a security answer.** The person signs in and enters codes themselves, in the browser, while you wait.
-4. **Never solve a captcha or "are you human" check.** Hand it to the person.
+4. **Never solve a captcha, an "are you human" check or a skills test.** Puzzles, coding challenges and assessments on an application are the person's own work. Hand them over.
 5. **Never answer the voluntary self identification questions** (gender, race, ethnicity, veteran status, disability). Leave them for the person, every time, even if their profile has a preference. Point them out on the review sheet.
-6. **Never agree to legal terms for the person.** Attestations ("I certify this is true"), arbitration agreements, background check or drug test consent, privacy consents beyond what's needed to apply: show them and let the person tick them.
+6. **Never tick a consent or agreement for the person.** That covers attestations ("I certify this is true"), arbitration agreements, background check or drug test consent, and every other consent or acknowledgement a form asks for: text or WhatsApp messages, interview recording or AI notetakers, data processing and privacy notices. Show them and let the person choose.
 7. **Never enter a government ID number, date of birth, bank or card details.** If a form asks, stop and hand it over.
 8. **Never invent an answer.** Every answer comes from the profile, the resume, or something the person said in this chat. If a question needs a fact you don't have, ask.
 9. **Never automate LinkedIn Easy Apply or Indeed Apply.** Their terms ban it and it can get the person's account shut down. Apply on the employer's own site, or prepare the answers for the person to paste.
@@ -114,7 +114,7 @@ Read `references/form_guide.md` first. Then, depending on the comfort level:
 3. Attach the tailored resume if your browser tool can upload files. If it can't, ask the person to attach it, and wait.
 4. Fill every field you can from the profile and resume. Check anything the site filled in by itself from the resume, because resume parsing on these forms is often wrong (dates and titles especially).
 5. Draft written answers only if the person asked for that, only from real facts, and keep them short.
-6. Leave alone everything in the rules list: self identification, legal consents, passwords, codes, captchas, ID numbers.
+6. Leave alone everything in the rules list: self identification, consents and agreements, passwords, codes, captchas, skills tests, ID numbers.
 7. Go to the last page before Submit. Don't click Submit.
 
 ### 7. Show the review sheet and stop

@@ -33,7 +33,7 @@ You pick how hands on it is:
 * **Reads:** your resume, your applicant profile, job posts and public careers pages.
 * **Writes:** your applicant profile (`applicant_profile.md`), a log of applications (`applications.md`), and tailored resumes. In chat apps it hands these to you as files to keep.
 * **Sends over the internet:** web searches and page visits while finding roles, and the answers it types into the employer's own application form, which you see on the review sheet first. The application is sent only when you click Submit, or say yes to that exact application.
-* **Never does without asking:** submit an application, create an account, or enter anything you haven't seen. And it never does these at all: type your passwords or one time codes, enter ID numbers, birth date or bank details, answer the voluntary gender, race, veteran or disability questions, tick legal agreements for you, or automate LinkedIn Easy Apply or Indeed Apply (their terms ban it).
+* **Never does without asking:** submit an application, create an account, or enter anything you haven't seen. And it never does these at all: type your passwords or one time codes, enter ID numbers, birth date or bank details, answer the voluntary gender, race, veteran or disability questions, tick consents or legal agreements for you, do skills tests or puzzles on an application, or automate LinkedIn Easy Apply or Indeed Apply (their terms ban it).
 
 ## Where it works
 

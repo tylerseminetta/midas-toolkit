@@ -16,8 +16,13 @@ Read this before touching any form. The goal is a form that's filled in correctl
 | A sign in page, a password box | Ask them to sign in. Wait until they say they're in |
 | An emailed or texted code | Ask them to enter it |
 | A captcha, "I'm not a robot", a puzzle | Ask them to do it |
+| A skills test, coding challenge, "decode this" puzzle or assessment, even as a required question | Leave it. It's the person's own work. List it on the review sheet |
+| A field labeled "for robots only", "leave this blank", or hidden from view | Never fill it. It's a trap for bots, and filling it can get the application thrown out |
 | Gender, race, ethnicity, veteran, disability questions (often called "Voluntary Self Identification", "EEO" or "Voluntary Disclosures") | Leave untouched. List it on the review sheet for them |
 | "I certify that the information is true", e signature, arbitration agreement, background check or drug test consent | Leave unticked. List it on the review sheet for them |
+| Any other consent or acknowledgement: texts or WhatsApp, interview recording or AI notetakers, data processing, privacy notices, "I acknowledge" boxes on an account page | Leave it. List it on the review sheet for them |
+| A cookie banner | Decline the optional cookies, unless the person has said otherwise |
+| A required question for a different country or region than theirs | Ask. Don't guess whether it applies |
 | Government ID number, date of birth, bank or card details | Leave blank. List it on the review sheet for them |
 | A question about criminal history | Leave it for them |
 | Pay expectation | Use the profile's answer. If there's none, or the posted range is below their lowest acceptable pay, ask |
@@ -26,13 +31,13 @@ Read this before touching any form. The goal is a form that's filled in correctl
 
 ## Common systems
 
-**Greenhouse.** Usually one page, no account. Upload the resume first: it fills some fields from it, so check them after. Custom questions sit under the main fields. The voluntary self identification section is at the bottom and is optional. Some forms send an emailed code before you can submit; that's the person's to enter.
+**Greenhouse.** Usually one page, no account. Links often land on the company's own careers page with the same form inside it; that's fine. Upload the resume first: it fills some fields from it, so check them after. If the browser can't upload, ask the person to attach it; the "Enter manually" option pastes plain text, which reads worse to a recruiter, so use it only if they say so. Custom questions sit under the main fields, and on newer forms even yes or no questions are search boxes: click, type, pick from the list, then check the answer stuck. The voluntary self identification section is at the bottom and is optional. A hidden robot check runs at Submit, and some forms send an emailed code before you can submit; both are the person's.
 
-**Lever.** One page, no account. Resume upload fills name, email and phone. There's a free text "Additional information" box: leave it empty unless the person wants a note there. Self identification survey at the end is optional.
+**Lever.** One page, no account. Resume upload fills name, email and phone. Custom question sections often come next and can be long: languages, school, how you heard, consents (such as AI notetakers in interviews), and sections meant for one country. There's a free text "Additional information" box: leave it empty unless the person wants a note there. Self identification survey at the end is optional.
 
-**Ashby.** One page, no account. Resume upload with autofill. Custom questions can be long. Self identification section is optional.
+**Ashby.** One page, no account. Resume upload with autofill. Yes or no answers are buttons. The phone field often comes with consent to texts or WhatsApp: that's the person's choice. Custom questions can be long, and some employers put a puzzle or skills test among them: leave it for the person. Self identification section is optional.
 
-**Workday.** The hardest one. Every employer has its own Workday account, so it almost always needs an account and a sign in first (ask, and let the person do it). Then several steps, usually: My Information, My Experience, Application Questions, Voluntary Disclosures, Self Identify, Review. Its resume parser often gets work history wrong, splitting or merging jobs, mangling dates and titles, so check every work entry against the tailored resume and fix it. Dropdowns usually need typing then picking from the list. "Voluntary Disclosures" mixes required consent questions with self identification ones: fill neither, list both. Stop on the Review step.
+**Workday.** The hardest one. Every employer has its own Workday account, so it almost always needs an account and a sign in first (ask, and let the person do it). The account page itself usually has data processing acknowledgements and a certify box, which are the person's, and a hidden field for robots, which stays empty. If they've applied there before, "Use My Last Application" saves retyping. Then five to seven steps, usually: My Information, My Experience, Application Questions, Voluntary Disclosures, Self Identify, Review. The posting often shows an application end date: put it in the log. Its resume parser often gets work history wrong, splitting or merging jobs, mangling dates and titles, so check every work entry against the tailored resume and fix it. Dropdowns usually need typing then picking from the list. "Voluntary Disclosures" mixes required consent questions with self identification ones: fill neither, list both. Stop on the Review step.
 
 **iCIMS.** Often starts by asking for an email, then may want an account. Several pages. Often asks you to retype experience even after the resume upload. Same rules: ask for accounts, check the parsed fields.
 
