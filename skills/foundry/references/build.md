@@ -124,7 +124,7 @@ Give them the same folder as a few code blocks, each with its file name above it
 
 Use whatever you have, best first:
 
-* **A browser tool or preview pane that can click.** Open the page and walk the main path yourself. For a folder, serve it with `python3 -m http.server`, or open `index.html` directly if Python isn't there.
+* **A browser tool or preview pane that can click.** Open the page and walk the main path yourself. For a folder, open `index.html` directly. Only serve it with `python3 -m http.server` if a page truly needs a server. On a Mac, run `xcode-select -p` first, and if it fails skip Python, because typing `python3` there pops up an install dialog.
 * **A scripted headless browser** (Playwright, Puppeteer or Chrome's DevTools protocol) if you can run code but have no browser tool.
 * **Reading the code** if you can't run anything, which is common in chat apps. Trace the main path through the code and work the tricky cases by hand.
 

@@ -45,6 +45,8 @@ Say the idea back in one sentence so they know you got it, and say in one more l
 5. Does it need to do anything in the real world, like take orders or bookings, collect emails, take payments, or let people log in? Or is showing information enough for now?
 6. Will more than one person use the same data, like a team, a club or a household? Only ask this for apps and tools.
 
+Then stop and wait for their answers.
+
 If they say "just build it", or reply without answering the questions, make sensible guesses, write them down as guesses in the plan, and carry on.
 
 ### 2. Work out where you're running
@@ -52,7 +54,7 @@ If they say "just build it", or reply without answering the questions, make sens
 This decides what you build and where the plan lives.
 
 * **A chat app that shows live pages**, like Claude.ai with artifacts or ChatGPT with canvas: you'll build one page file the person can open right in the chat.
-* **A coding agent that writes files**, like Claude Code, Codex or Cursor: you'll build a project folder. Pick its name now, in lowercase with dashes, and make it inside the folder you're working in. Only build straight into the working folder if it's empty and plainly meant for this project. Never build loose files into a home folder or a folder full of other work.
+* **A coding agent that writes files**, like Claude Code, Codex or Cursor: you'll build a project folder. Pick its name now, in lowercase with dashes, and make it as a new folder inside the folder you're working in. Only build straight into the working folder if it's empty and already named for this project. Never build loose files into a home folder or a folder full of other work.
 * **Neither**: you'll give them the files as code blocks they can save.
 
 If you can't tell, ask in one line. Then skim the part of [references/build.md](references/build.md) for where you're running, because its limits (no server, what can be saved, what can't download) shape what goes in the first version at step 6.

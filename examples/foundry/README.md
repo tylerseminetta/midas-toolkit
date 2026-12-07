@@ -1,5 +1,7 @@
 # Foundry examples
 
+To install Foundry and read what it touches, see [its page](../../skills/foundry/README.md).
+
 Two real runs of the Foundry skill, start to finish. In each one an agent got nothing but the skill and an idea, did its own research on the web, wrote the plan, built the first version, and then checked it in a real browser. Both businesses and all the people in them are made up.
 
 ## 1. A website: Rise & Crumb, a farmers market bakery
