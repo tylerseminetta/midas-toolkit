@@ -1,0 +1,35 @@
+name: Package skills
+
+# On every pull request: check each skill packages cleanly.
+# On every published release: zip each skill and attach the zips to the release,
+# so https://github.com/<owner>/<repo>/releases/latest/download/<name>.zip always works.
+on:
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to rebuild the zips for
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Build one zip per skill
+        run: .github/scripts/package_skills.sh dist
+
+      - name: Attach zips to the release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+        run: gh release upload "$TAG" dist/*.zip --clobber
