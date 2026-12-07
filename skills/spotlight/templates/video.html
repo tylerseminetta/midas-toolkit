@@ -294,7 +294,7 @@ function buildTimeline() {
     let d = s.dur ?? (s.type === 'list' ? 1.2 + .8 * (s.items || []).length : DEFAULT_DUR[s.type] || 2.5);
     if (s._voice) d = Math.max(d, VOICE_LEAD + s._voice.duration + .3);
     s.dur = d; s.start = t; t += d;
-    s.enter = s.enter || (i === 0 ? 'punch' : V.transition || 'cut');
+    s.enter = s.enter || (i === 0 ? 'punch' : V.transition || 'punch');
   });
   DURATION = +t.toFixed(3);
   buildCaptions();

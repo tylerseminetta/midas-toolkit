@@ -1,59 +1,50 @@
-# Spotlight: short video ads
+# Spotlight - Short Video Ads
 
-Ask your AI for a TikTok, Reel, Short or video ad, and Spotlight writes the hooks, plans every scene with you, and renders an MP4 with captions, music and a call to action. It can start from nothing or from your own phone clips and photos.
+Ask for a TikTok, Reel, Short or video ad, and Spotlight writes three hooks, plans every scene with you, then makes an MP4 with captions, music and a call to action. It can start from nothing or from your own phone clips and photos.
 
-![A 16 second ad made with Spotlight](../../examples/spotlight/demo.gif)
-
-The whole skill is this one folder, `spotlight`. That's the only thing you need to copy.
+![A 16 second ad made with Spotlight](https://github.com/tylerseminetta/midas-toolkit/blob/main/examples/spotlight/demo.gif?raw=true)
 
 ## Install
 
-Grab the folder first: on the repo's main page, press the green **Code** button, then **Download ZIP**, and unzip it. Or clone the repo with git. Either way, you want `skills/spotlight`.
+1. Download [spotlight.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/spotlight.zip). You don't need to unzip it.
+2. Add it to your AI:
+   * **Claude Code or Codex:** tell it *"Install the skill from spotlight.zip in my Downloads folder."*
+   * **Claude.ai:** open Settings, make sure code execution is on, then find Skills and upload the zip.
+   * **ChatGPT:** open Skills and upload the zip.
+3. Try it: *"Make a 15 second vertical TikTok ad for my coffee cart. Cold brew is $5 and we're at the farmers market every Saturday."*
 
-**Claude Code.** Copy the `spotlight` folder into `~/.claude/skills/` to use it everywhere, or into `.claude/skills/` inside one project. Start a new session and ask for a video, or type `/spotlight`.
+The first time, it asks six quick questions about your brand (name, colors, logo, where you post, caption style, music) and remembers the answers. Then it shows you three hook options and a scene by scene plan, and waits for your go before it builds anything.
 
-**Claude.ai.** Zip the `spotlight` folder itself, so the zip has `spotlight/SKILL.md` inside. In Claude.ai, open Settings, find Skills, and upload the zip. Code execution has to be on for skills to work. Claude.ai can't render the MP4 itself, so it hands you the video as a page: press Play to watch, then **Download video** to save the MP4 (in Chrome or Edge, with the tab open until it says Saved).
+## What you need
 
-**Codex.** Copy the `spotlight` folder into `~/.agents/skills/` (older versions use `~/.codex/skills/`), or into `.agents/skills/` in a project. Codex renders the same way Claude Code does.
-
-**ChatGPT.** The desktop app reads the same skill format. Add the `spotlight` folder as a skill there. Like Claude.ai, it gives you the page with the Download video button when it can't render.
-
-**Any other agent.** If it reads AGENTS.md or custom instructions, point it at `SKILL.md`. Agents that can run commands get the full render; the rest get the script, storyboard and page.
-
-## What rendering needs
-
-Three free things. Most computers have Chrome already.
+To render the MP4 on your computer (Claude Code, Codex), three free things:
 
 | | Mac | Windows | Linux |
 |---|---|---|---|
 | Node 22 or newer | `brew install node` | `winget install OpenJS.NodeJS` | `sudo apt install nodejs` or nodejs.org |
 | ffmpeg | `brew install ffmpeg` | `winget install Gyan.FFmpeg` | `sudo apt install ffmpeg` |
-| A Chrome style browser | Chrome | Edge (already there) | `sudo apt install chromium` |
+| A Chrome style browser | Chrome | Edge, already there | `sudo apt install chromium` |
 
-No npm install, no accounts, no API keys. To check a computer, run `node scripts/render.mjs --doctor` from this folder. A spoken voiceover uses the voices built into macOS and is optional; captions work everywhere.
+No npm install, no accounts, no API keys. Spotlight checks for all three on the first run and tells you the exact command for anything missing. A 20 second video renders in about a minute. In Claude Code, the first time, you'll be asked to allow `node` (it starts ffmpeg and the browser on its own), and maybe a folder being made and a file copied. A spoken voiceover uses the voices built into macOS and is optional; captions work everywhere.
 
-## Your first video
+In Claude.ai and ChatGPT you need nothing else. They hand you the video as a page: press Play to watch, then **Download video** to save the MP4. That works in Chrome or Edge, and the tab has to stay open until it says Saved.
 
-Ask something like: *"Make a 20 second TikTok ad for my coffee cart. Our cold brew is $5 and we're at the farmers market every Saturday."*
+## What it touches
 
-The first time, it asks six quick questions about your brand (name, colors, logo, where you post, caption style, music) and saves the answers in `videos/brand.json`. Then it shows you three hook options and a scene by scene plan, and waits for your go. After that it builds and renders. A 20 second video takes about a minute on a recent laptop.
+* **Reads:** only the files you give it (clips, photos, a logo, a music file).
+* **Writes:** only a `videos/` folder in your project: your brand settings, and for each video its page, the MP4, a captions file, a cover image and two check images. Temporary files go to your system's temp folder and are deleted after.
+* **Sends over the internet:** nothing. It renders on your computer, using a throwaway browser profile that never sees your logins, cookies or history. The preview it can start only listens on your own computer.
+* **Never does without asking:** installing software, posting or uploading anything, or using any account.
 
-You get, in `videos/<name>/`: the MP4, an `.srt` captions file, a cover image, a check sheet showing where the app's buttons will sit, and `video.html`, the editable page. In Claude Code, the first render asks permission to run `node` and `ffmpeg`.
+## Where it works
 
-## What it does with your stuff
-
-* It reads only the files you give it.
-* It writes only into a `videos/` folder in your project, plus temporary files it cleans up.
-* It sends nothing over the internet. Rendering happens on your computer, using a throwaway browser profile that never sees your logins or history.
-* It never installs software, posts anything or uses an account without asking you first.
-
-## When something goes wrong
-
-* **"ffmpeg is needed" or "No Chrome style browser found":** the message says the install command for your system. Run `--doctor` again after.
-* **A picture shows "missing":** the path in `video.html` is relative to that page's folder. Move the file into `videos/<name>/assets/`.
-* **The Download video button makes a choppy file:** keep the tab in front while it records, or render on a computer with the full setup.
-* **Text sits under the app's buttons:** the renderer lists every piece of text outside the safe zone. Ask your agent to fix those.
+| App | How well |
+|---|---|
+| Claude Code | Everything: renders the MP4, cuts your phone clips, Mac voiceover, checks its own work frame by frame |
+| Claude.ai | Plans and builds the video as a page in the chat; you press Download video to save the MP4. No phone clips (too big to embed) and no voiceover |
+| ChatGPT | Same as Claude.ai, with the page as a file you open in Chrome or Edge |
+| Codex | Everything Claude Code does, once Node, ffmpeg and a browser are there |
 
 ## Remove it
 
-Delete the `spotlight` folder from your skills folder. Your videos stay in `videos/` until you delete them too.
+Delete the `spotlight` folder from your skills folder, or remove it from Skills in Claude.ai or ChatGPT. Your videos and brand settings stay in `videos/` until you delete that folder too. Nothing else is installed.

@@ -50,10 +50,10 @@ Say this to the user if they ask, and keep to it:
 
 ## First time: set up the brand
 
-The first time someone uses Spotlight in a folder, look for `videos/brand.json`. If it isn't there, ask these in one short message, with your suggestions filled in so they can just say yes:
+The first time someone uses Spotlight in a folder, look for `videos/brand.json`. If it isn't there, ask these in one short message, together with any brief questions from step 1, so the user only gets one round of questions. Fill in your suggestions so they can just say yes:
 
 1. The brand or channel name, and their handle or website.
-2. Brand colors. If they don't know, offer to pull them from their logo or site, or suggest a pair.
+2. One or two brand colors. If they don't know, offer to pull them from their logo or site, or suggest a pair. From their answer you work out all four the page needs (background, text, accent and a second accent) and show them in the same message for a yes.
 3. A logo file, if they have one.
 4. Where the videos will mostly go (TikTok and Reels, YouTube, feed ads), which sets the default format.
 5. The caption look: `bold` (big outlined captions, the classic ad look), `clean` (calm, in a dark box) or `creator` (lowercase with a highlight box, like a creator's video).
@@ -63,7 +63,7 @@ Save the answers to `videos/brand.json` like this, and keep the logo itself in `
 
 ```json
 { "brand": { "name": "Fern & Co", "bg": "#0E0E12", "ink": "#FFFFFF", "accent": "#FFD23F", "accent2": "#6C4DFF", "logo": "assets/logo.png", "handle": "@fernandco" },
-  "format": "vertical", "style": "bold", "transition": "whip", "music": { "beat": "punchy", "volume": 0.5 }, "voice": null }
+  "format": "vertical", "style": "bold", "transition": "punch", "music": { "beat": "punchy", "volume": 0.5 }, "voice": null }
 ```
 
 If the agent can't save files, ask the same questions once per conversation instead.
@@ -138,6 +138,8 @@ The renderer writes these next to the page, and prints any text that sits outsid
 * `<name>.check.jpg`, one frame of every scene with the platform's button areas marked in red
 * `<name>.strip.jpg`, the whole video at two frames a second
 
+The stills from step 5 are deleted after a full render, since they're out of date by then.
+
 Then actually look:
 
 1. Open `<name>.check.jpg`. Nothing important should sit in the red areas.
@@ -168,7 +170,7 @@ To show it playing with sound, run `node scripts/render.mjs videos/<slug>/video.
 These use Claude features. Everything above works without them.
 
 * **Claude.ai:** skills need code execution turned on. Build the page as in step 4 at level 2 and hand it over as an HTML artifact, so the user can press Play right in the chat and use Download video to save the MP4. If artifacts aren't available, give them the `video.html` file instead.
-* **Claude Code:** the first time, Claude Code asks permission to run `node` and `ffmpeg`. Those are the only programs Spotlight runs (plus `say` for a Mac voiceover). Run long renders in the background and keep talking with the user while they finish.
+* **Claude Code:** the first time, Claude Code asks permission to run `node`. Spotlight's renderer then starts ffmpeg, the browser and, for a Mac voiceover, `say` on its own. Making the video's folder and copying the template may also ask once (`mkdir`, `cp`). Run long renders in the background and keep talking with the user while they finish.
 
 ## Rules
 

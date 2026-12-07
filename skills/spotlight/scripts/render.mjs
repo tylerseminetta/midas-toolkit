@@ -331,6 +331,7 @@ async function main() {
   }
   b.close(); server.close();
   fs.rmSync(tmp, { recursive: true, force: true });
+  fs.rmSync(path.join(dir, name + '-stills'), { recursive: true, force: true });   // stale once the video exists
   // a strip of the whole video, two frames a second, to look over in one image
   const strip = path.join(dir, name + '.strip.jpg');
   const tiles = Math.ceil(duration * 2), cols = W > H ? 8 : 12, rows = Math.max(1, Math.ceil(tiles / cols));

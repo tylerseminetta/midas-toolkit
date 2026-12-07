@@ -9,7 +9,7 @@ Every video is one `video.html` file copied from `templates/video.html`. You onl
 | `name` | File name for the outputs, like `spring-sale` | `my-video` |
 | `format` | `vertical` 1080x1920, `horizontal` 1920x1080, `square` 1080x1080, `portrait` 1080x1350 | `vertical` |
 | `style` | How titles and captions look: `bold`, `clean` or `creator` (see below) | `bold` |
-| `transition` | How scenes change: `cut`, `punch`, `whip`, `rise`, `fade`, `flash` | `cut` |
+| `transition` | How scenes change: `cut`, `punch` (a quick zoom in), `whip` (a fast blurred slide, the most energetic), `rise`, `fade`, `flash` | `punch` |
 | `brand` | Colors, name, logo and handle (see below) | dark with yellow |
 | `music` | `{ beat: "punchy" }`, `{ src: "assets/song.mp3" }` or `null` for no music. Add `volume` from 0 to 1 | none |
 | `sfx` | Small whooshes, pops and a ding on the button. `false` turns them off | `true` |
