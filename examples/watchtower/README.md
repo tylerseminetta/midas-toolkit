@@ -1,5 +1,7 @@
 # Watchtower examples
 
+What [Watchtower - Command Center](../../skills/watchtower) looks like. To install it, see [its page](../../skills/watchtower/README.md).
+
 Screenshots of a Watchtower command center built for a made up user, Jordan. Jordan is a freelancer with five projects (a bakery's website, a newsletter tool, a client dashboard, a portfolio and a recipe app), a few skills and connectors, and two weeks of Claude Code use. Every name, number and project here is invented, and each picture was taken from the real page the skill builds.
 
 ## Colorways

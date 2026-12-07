@@ -64,7 +64,7 @@ The page has a **Look** button, so the user can switch colorway, layout and dark
 
 * `scripts/scan.py` checks the computer, reads it and builds the page. It needs Python 3.8 or newer and uses only Python's standard library, so there's nothing to install.
 * `templates/dashboard.html` is the page itself, holding every colorway and layout. The script fills in the data.
-* `README.md` is the install guide for people browsing the repo.
+* `README.md` is the skill's page for people: how to install it, what it touches and how to remove it.
 
 The user needs this whole folder, not only SKILL.md. The script and the template have to sit next to it.
 
@@ -108,7 +108,7 @@ The script prints JSON listing:
 * which agent commands are installed (`claude`, `codex`);
 * the apps installed on a Mac.
 
-Also look at the connectors in your own tool list, such as Gmail, Calendar or Notion. The scan can't see those. Name each by the service a person would recognize (Gmail, not a server id), and confirm with the user that these are theirs before you add them to the config's `connectors` list. Connectors the scan already found get added on their own, so don't repeat them.
+Also look at the connectors in your own tool list, such as Gmail, Calendar or Notion. The scan can't see those. Name each by the service a person would recognize (Gmail, not a server id), and confirm with the user that these are theirs before you add them to the config's `connectors` list. Connectors the scan already found get added on their own, so don't repeat them. A service can be in both places: in `connectors`, so the toolbox lists it, and in the launchpad, if the user wants a link that opens it.
 
 ### 4. Ask a few questions, in one message
 
@@ -207,7 +207,7 @@ Ask once, at the end of the first setup, whether they'd like it to refresh itsel
 
 ## In chat apps (Claude.ai and ChatGPT)
 
-A chat app can't see the user's computer, so the page runs on their answers. To use it, they upload this folder as a zip, with the folder at the top of the zip. Code running needs to be turned on.
+A chat app can't see the user's computer, so the page runs on their answers. To use it, they upload `watchtower.zip` from the repo's latest release, as its README says. Code execution needs to be turned on.
 
 1. Tell them the "Tell the user this first" points, adjusted: in a chat app it reads only what they tell you and any connectors they let you use.
 2. Ask the same questions as step 4. For projects, ask what they're working on and where each one lives, such as a GitHub link or a doc.
