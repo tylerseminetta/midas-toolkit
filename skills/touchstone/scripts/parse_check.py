@@ -160,6 +160,7 @@ def read_docx(path, problems):
             if t:
                 header_text.append(t)
     joined = " ".join(header_text)
+    info["header_footer_text"] = joined or None
     if joined:
         holds_contact = bool(EMAIL_RE.search(joined) or PHONE_RE.search(joined))
         if holds_contact and not EMAIL_RE.search(text):
@@ -357,9 +358,10 @@ def analyze(text, info, problems):
             problem(problems, "minor", "year_only_dates",
                     "Dates show years only. Some systems count that as January to January, which can shrink your experience.")
 
+    info["page_estimate"] = max(1, round(words / 550 + 0.2)) if words else None
     pages = info.get("page_count")
     if not pages and words:
-        pages = max(1, round(words / 550 + 0.2))
+        pages = info["page_estimate"]
         info["page_count"] = pages
         info["page_count_source"] = "estimate from word count"
     if pages and pages > 2:
@@ -429,11 +431,14 @@ def main():
 
     print(f"Parse score: {result['parse_score']}/100" if text else "Parse score: not available")
     print(f"File type: {info.get('file_type')}   Words: {info.get('word_count', 0)}   "
-          f"Pages: {info.get('page_count')} ({info.get('page_count_source')})")
+          f"Pages: {info.get('page_count')} ({info.get('page_count_source')})   "
+          f"Page estimate (same method for every file): {info.get('page_estimate')}")
     print("\nWhat a system likely picks up:")
     for k in ("name_guess", "email", "phone", "linkedin"):
         print(f"  {k.replace('_', ' ')}: {fields.get(k)}")
     print(f"  sections: {', '.join(fields.get('sections_found', [])) or 'none found'}")
+    if info.get("header_footer_text"):
+        print(f"  page header or footer (often skipped): {info['header_footer_text']}")
     print(f"  date ranges: {', '.join(fields.get('date_ranges', [])) or 'none found'}")
     for e in fields.get("job_entries_guess", []):
         print(f"  job entry: {e}")

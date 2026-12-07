@@ -13,7 +13,7 @@ So this pass checks three things: knockouts, how searchable the resume is, and h
 
 ## The requirements table
 
-Before anything else, list every requirement in the posting as a row.
+Before anything else, list every requirement from the posting's qualification lists as a row. The duties list feeds the keywords below.
 
 | Requirement (as written) | Type | Proof from the resume | Status |
 |---|---|---|---|
@@ -56,7 +56,7 @@ Mark each one:
 
 Report coverage as the share of required terms matched exactly, and list every "different words" and missing term. The "different words" list is the most valuable thing in the whole screen, because fixing it costs nothing: the person already did the work, only the word is wrong.
 
-Two habits that help. Write an acronym both ways once, like "customer relationship management (CRM)", because recruiters search both. And never put a skill in the skills section unless a bullet somewhere backs it up, because recruiters discount a skills list with nothing behind it.
+Two habits that help. Write an acronym both ways once, like "customer relationship management (CRM)", because recruiters search both. And never add a skill to the skills section unless a bullet somewhere backs it up, because recruiters discount a skills list with nothing behind it. True skills already on the resume can stay; the rule is about padding, not cutting.
 
 ## Parsing
 

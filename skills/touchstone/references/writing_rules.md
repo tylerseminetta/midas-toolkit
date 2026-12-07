@@ -28,7 +28,7 @@ Shape: a strong verb, what they owned, how big it was, what changed.
 
 * Start with a verb. Never "Responsible for" or "Tasked with".
 * Use owning verbs when they're true: owned, led, built, ran, shipped, launched, rebuilt, negotiated, set up, cut, grew.
-* Present tense for the current job, past tense for the rest. Stay consistent inside a job.
+* Present tense for the current job, past tense for the rest. A finished project inside the current job can stay in the past tense.
 * One idea per bullet, two lines at most.
 * No "I" or "my".
 * Four to six bullets on the latest job, three to five on older ones, fewer as they get older.
