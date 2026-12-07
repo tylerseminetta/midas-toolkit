@@ -1,0 +1,20 @@
+{
+  "name": "studio",
+  "label": "Studio",
+  "good_for": "Brand, creative and launch decks. Soft dotted canvas, black and electric blue, floating cards.",
+  "fonts": {"heading": "Arial", "body": "Arial"},
+  "colors": {
+    "bg": "F1F2F4",
+    "surface": "FFFFFF",
+    "text": "0B0B0F",
+    "muted": "70737C",
+    "line": "DEE0E5",
+    "accent": "3B4BFF",
+    "on_accent": "FFFFFF",
+    "dark_bg": "0B0B0F",
+    "dark_text": "FFFFFF",
+    "dark_muted": "9A9DA6",
+    "ramp": ["B9BEC9", "8B90A0", "0B0B0F", "3B4BFF", "2A37D6", "1B25A6"]
+  },
+  "style": {"corners": "round", "shadow": true, "background": "dots", "chrome": "footer", "tile_shape": "rounded"}
+}

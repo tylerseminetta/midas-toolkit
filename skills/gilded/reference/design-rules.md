@@ -1,0 +1,79 @@
+# Design rules
+
+These are what make a deck look like a designer made it. The script takes care of the grid, spacing, type sizes and colors. Your job is the words, the order and the layout choice for each slide.
+
+## The story
+
+* Open with the point. The cover title says what the deck is for, not just a name.
+* A good default order: the situation, the problem, the answer, the proof, how it works, what it costs or needs, the ask, and the next step.
+* Use a `section` slide to break a deck longer than about 12 slides into parts, and an `agenda` slide when there are three or more parts.
+* End with a clear next step or ask, then the `closing` slide.
+
+## Titles
+
+* Every title is a full thought that someone could read on its own: "Churn fell by half after onboarding changed", not "Churn".
+* 12 words or fewer, two lines at most.
+* Color one or two key words with `[brackets]`: the number, the change, or the contrast. Never color a whole title.
+* Sentence case. No full stop at the end.
+
+## Words on the slide
+
+* One idea per slide. If you're writing "and also", start a new slide.
+* About 40 words of body text at most. Bullets: five at most, each under 12 words, each starting with the important word.
+* No paragraphs on content slides. Detail, sources and anything cut goes in `notes`.
+* Numbers beat adjectives: "31% of miles wasted" beats "a lot of wasted miles".
+* Write plainly. Cut words like "leverage", "synergy", "robust" and "seamless".
+
+## Picking the layout
+
+| The content is... | Use |
+|---|---|
+| one big number or result | `big_number`, or `stats` for two to four |
+| a percent or share | `stats` with `percent` (a ring) |
+| three to five features or benefits | `icon_tiles` |
+| steps in order | `process` |
+| things that repeat or feed each other | `cycle` |
+| dates or milestones | `timeline` |
+| levels of importance or a foundation | `pyramid` |
+| overlap between groups | `venn` |
+| before and after, problem and solution | `two_column` with `highlight` |
+| plans, tiers or options | `columns` |
+| you against alternatives | `matrix` |
+| exact figures to compare | `table` |
+| change over time or a comparison of amounts | `chart` (`column` or `line`), with `highlight` on the finding |
+| parts of a whole, five parts or fewer | `chart` with `doughnut` |
+| a customer's words | `quote` |
+| people | `team` |
+| one sentence to land | `statement` |
+| a product, place or person to show | `image_text` |
+
+Vary the layouts. Never put three bullet slides in a row.
+
+## Color and emphasis
+
+* The accent color marks the one thing to look at on each slide: the key word, the hero number, the highlighted bar, the recommended plan. Use `highlight` for that.
+* Everything else stays in the theme's quiet colors.
+* Dark slides (cover, agenda panel, section, quote, closing) give the deck rhythm. One every four or five slides is about right.
+
+## Charts
+
+* One message per chart, said in the title.
+* Highlight the bar or slice that proves the title. The rest go pale on their own.
+* Prefer columns for time, bars for ranking long labels, lines for trends with many points, a doughnut for a share of five parts or fewer.
+* Round the numbers and set `number_format` so labels read like "$49k" or "42%".
+* Never invent data. If you don't have the numbers, ask, or label the slide clearly as an example.
+
+## Images
+
+* Use photos only when they add something: the product, the team, the place, the customer.
+* The script crops photos to fill their frame. Pick photos with the subject near the middle.
+* Free stock photos go with a credit in the notes.
+* With no photos, lean on icons, numbers and shapes. That still looks finished.
+
+## Polishing an old deck
+
+* Keep the person's story, order, facts and numbers. Change how it's said and shown, not what's true.
+* Merge slides that repeat. Split slides that carry two ideas.
+* Turn walls of text into a layout: three parallel points become `icon_tiles`, a sequence becomes `process`, a list of results becomes `stats`.
+* Move everything you cut into `notes` so the speaker loses nothing.
+* Tell the person what changed, with numbers: slides, words per slide, fonts.
