@@ -264,7 +264,8 @@ def find_sections(lines):
         if key in STANDARD_SECTIONS:
             found.append((s, STANDARD_SECTIONS[key]))
         elif (s.isupper() and len(s) >= 5 and ln != lines[0] and len(s.split()) <= 4
-              and not EMAIL_RE.search(s) and not DATE_RANGE_RE.search(s)):
+              and not EMAIL_RE.search(s) and not DATE_RANGE_RE.search(s)
+              and not re.search(r"[\d(),]", s)):
             odd.append(s)
     return found, odd
 

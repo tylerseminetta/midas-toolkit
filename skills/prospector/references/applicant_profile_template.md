@@ -8,7 +8,7 @@ This is what the applier fills forms from. Build it once by asking the person in
 
 ## How to ask
 
-Batch 1: contact and links. Batch 2: work authorization, location and pay. Batch 3: the usual form questions. Batch 4: comfort level and bar. Offer choices where you can (for example "Yes / No / Only for some states"). Pull anything you can from the resume first and just ask them to confirm it.
+Batch 1: contact and links. Batch 2: work authorization, location and pay. Batch 3: the usual form questions. Batch 4: what they're looking for, comfort level and bar. Offer choices where you can (for example "Yes / No / Only for some states"). Pull anything you can from the resume first and just ask them to confirm it. If no one is there to confirm, write it in and mark it "from resume, please confirm".
 
 ## The template
 
@@ -20,7 +20,8 @@ Last updated: <date>
 * Full legal name:
 * Name to use (if different):
 * Email for applications:
-* Phone:
+* Phone, and phone type (mobile, home):
+* Street address and postal code (many forms, Workday especially, require them):
 * City, state or region, country:
 * LinkedIn:
 * Portfolio, GitHub or website:
@@ -29,7 +30,7 @@ Last updated: <date>
 * Authorized to work in: <countries>
 * Needs visa sponsorship now or in the future: <yes / no>
 * Open to relocating: <no / yes, to where>
-* On site, hybrid or remote: <which ones are OK>
+* On site, hybrid or remote: <which ones are OK, including whether fully remote is OK>
 * Willing to travel: <how much>
 
 ## Pay and timing
@@ -43,11 +44,21 @@ Last updated: <date>
 * Certifications and licenses:
 * Languages:
 * Willing to do a background check: <yes / no / ask me each time>
+* 18 or older: <yes / no>
+* Under a non compete or similar agreement: <no / yes, details / ask me each time>
+* Relatives working at a company I apply to: <ask me each time>
+* Able to meet physical requirements a posting lists: <ask me each time>
 * Previously worked for (companies that would show up as "have you worked here before"):
 
 ## Facts for written answers
 Short, true stories or facts the person has approved for "why us" or "tell us about a time" questions. Only use what's here or what they say in chat.
 *
+
+## What I'm looking for
+* Industries:
+* Places:
+* Titles (and others the same work goes by):
+* How recent: <7 / 14 / 30 days>
 
 ## Settings
 * Comfort level: <1 prep only / 2 fill, you send / 3 fill and send on your OK>

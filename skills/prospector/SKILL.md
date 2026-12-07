@@ -69,6 +69,8 @@ If there isn't one, build it now with `references/applicant_profile_template.md`
 
 The profile includes the **comfort level** and the **bar**.
 
+**If no one is there to answer** (a scheduled or unattended run): don't stop at any question. Use the profile and the defaults, work at comfort level 1 (prep only) whatever the profile says, mark anything taken from the resume but not confirmed as "from your resume, please confirm", and list every open question at the top of the review sheet. Nothing gets filled or sent until the person is back.
+
 ### 2. Confirm the comfort level for this run
 
 If the profile has a comfort level, say it in one line and ask if it's still right. If not, ask:
@@ -83,6 +85,7 @@ Also ask whether they want written answers drafted (like "Why do you want to wor
 ### 3. Find the roles
 
 * **If the person brought job links,** use those.
+* **If they named the titles, industry and place and want only one or a few roles,** run find mode's short version (see "Short runs" in Touchstone's `references/finding_roles.md`).
 * **If not,** run Touchstone's find mode (its `references/finding_roles.md`) with the person's industry, location and how recent. It researches companies, reads their careers sites, and hands back a ranked shortlist, including roles with titles they wouldn't have searched. Show the shortlist and let the person pick which ones to go after. Never apply to a role they haven't picked.
 
 ### 4. Screen every pick
@@ -105,7 +108,9 @@ Show the person the change list for anything new before it goes into an applicat
 
 Read `references/form_guide.md` first. Then, depending on the comfort level:
 
-**Prep only:** build the application packet: the posting link, the tailored resume, the cover letter if any, and every likely question with the answer ready to paste (contact details, work authorization, sponsorship, pay, start date, short answers). Skip to step 8.
+**Prep only:** build the application packet: the posting link, the tailored resume, the cover letter if any, and every question with the answer ready to paste (contact details, work authorization, sponsorship, pay, start date, short answers). Use `references/review_sheet_template.md` for it, with "What I filled" as the answers to paste and "Left for you" at the top, then go to step 8.
+
+To learn the real questions, open the posting's application page and read it if you can do that without typing anything. If the questions are behind a sign in, or behind required fields you'd have to fill to see the next page (Workday often works this way), don't type to reveal them. Use the usual questions for that system from `references/form_guide.md` and label them "likely questions".
 
 **Fill, you send** and **Fill and send on your OK:**
 

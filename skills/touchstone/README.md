@@ -15,11 +15,11 @@ In Claude Code, the skill ends up in `~/.claude/skills/touchstone/`, so it works
 
 To find roles instead, try *"Find roles that fit my resume in fintech in New York or remote, posted in the last two weeks."* Swap in your own industry and city.
 
-**What you'll get:** for one job, in two to five minutes, a verdict (Strong, Good, Borderline, Unlikely or Knockout), a score out of 100 with a breakdown, the knockouts, keyword gaps, a recruiter's note and the honest best score you could reach. Say yes to the rewrite and you get a Word file and a list of every change. Finding roles takes about 15 to 20 minutes for 25 to 30 companies and ends in a ranked shortlist with links. See the [demo](https://github.com/tylerseminetta/midas-toolkit/tree/main/examples/touchstone).
+**What you'll get:** for one job, in two to five minutes, a verdict (Strong, Good, Borderline, Unlikely or Knockout), a score out of 100 with a breakdown, the knockouts, keyword gaps, a recruiter's note and the honest best score you could reach. Say yes to the rewrite and you get a Word file and a list of every change. Finding roles takes about 15 to 30 minutes for 25 to 30 companies and ends in a ranked shortlist with links. See the [demo](https://github.com/tylerseminetta/midas-toolkit/tree/main/examples/touchstone).
 
 ## What you need
 
-Nothing else. Python 3 makes the checks exact and builds the Word file, and most setups already have it. If yours doesn't, Touchstone does the checks by reading the file and tells you which ones it did by hand. To get Python, go to python.org.
+Nothing else. Python 3 makes the checks exact and builds the Word file, and most setups already have it. To check PDFs exactly too, add the free pypdf package (`pip install pypdf`). If yours doesn't, Touchstone does the checks by reading the file and tells you which ones it did by hand. To get Python, go to python.org.
 
 ## What it touches
 
@@ -41,6 +41,7 @@ Nothing else. Python 3 makes the checks exact and builds the Word file, and most
 
 * **"python3: command not found":** it falls back to checking by hand and says so.
 * **It can't read your PDF:** the agent reads the PDF directly instead. A .docx gives the most accurate check.
+* **A Workday board says HTTP 404 or 422:** the address is wrong. Copy it from one of the company's own job links, up to the site name.
 * **A company's job board looks like someone else's:** board names sometimes collide. Touchstone warns you and shows a sample job title for each board so you can check.
 
 ## Remove it
