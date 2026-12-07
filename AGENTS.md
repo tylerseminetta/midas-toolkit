@@ -5,7 +5,7 @@ This file is for AI agents working in this repo. If you're a person, the [README
 ## What's in here
 
 * `skills/` has one folder per skill. Every folder holds a SKILL.md with the instructions for that skill. Some folders also have scripts, templates or reference files that SKILL.md points to.
-* `agents/` has one file per agent. Each file sets up a helper with its own role and instructions.
+* Agents live inside their skill's folder as `agent.md`. Each one sets up a helper with its own role and instructions, and its skill can do the same job without it.
 * `docs/` has the templates for new skills and agents.
 * `examples/` has before and after screenshots and demo clips. You don't need these to do the work.
 
@@ -24,7 +24,7 @@ This file is for AI agents working in this repo. If you're a person, the [README
 
 ## How to use an agent
 
-Read the agent's file. The frontmatter has its name and description, and everything under it is its instructions. If your setup supports helpers or subagents, load the file as one. If it doesn't, take on that role yourself while you do the task.
+Read the `agent.md` in the skill's folder. The frontmatter has its name and description, and everything under it is its instructions. If your setup supports helpers or subagents, load the file as one. If it doesn't, take on that role yourself while you do the task.
 
 ## Skills
 
@@ -37,7 +37,7 @@ None yet.
 ## Agents
 
 <!-- Add one line per agent when it ships, like this:
-* [agentname](agents/agentname.md): what it does
+* [agentname](skills/agentname/agent.md): what it does
 -->
 
 None yet.
