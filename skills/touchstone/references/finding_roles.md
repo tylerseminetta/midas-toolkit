@@ -4,7 +4,7 @@ Job boards only show you what you already know to search for, and they're full o
 
 A job search connector or a job board can add leads if one is available, but never use one as the only source. The company research below is the main event.
 
-A run takes about 15 to 20 minutes for 25 to 30 companies, most of it spent finding the right careers boards. Tell the person that up front.
+A run takes about 15 to 30 minutes for 25 to 30 companies. Big Workday boards take the longest, because every role's description is a separate request. Tell the person that up front.
 
 ## 1. Ask the setup questions
 
@@ -48,7 +48,7 @@ For each company note the name, what it does in one line, rough size, and why it
 
 ## 4. Find each careers board
 
-**Fastest first move: try the public feeds directly.** Guess the board name from the company name (usually the name in lowercase, with no spaces) and try the Greenhouse, Lever and Ashby addresses in step 5. A working answer takes seconds. If none work, search "<company> careers" and open the careers page. The link or address of the jobs list tells you which system it runs on:
+**For smaller companies, try the public feeds directly first.** Guess the board name from the company name (usually the name in lowercase, with no spaces) and try the Greenhouse, Lever and Ashby addresses in step 5. A working answer takes seconds. **For big employers, go straight to the careers page:** they mostly use Workday or another big system, and guessing wastes time. If none work, search "<company> careers" and open the careers page. The link or address of the jobs list tells you which system it runs on:
 
 | If the jobs link looks like | System | Board name to use |
 |---|---|---|
@@ -57,13 +57,15 @@ For each company note the name, what it does in one line, rough size, and why it
 | `jobs.ashbyhq.com/acme` | Ashby | `acme` |
 | `acme.wd5.myworkdayjobs.com/en-US/Careers` | Workday | the whole address |
 | `jobs.smartrecruiters.com/Acme` or `careers.smartrecruiters.com/Acme` | SmartRecruiters | `Acme` |
-| `apply.workable.com/acme`, `acme.icims.com`, `acme.bamboohr.com`, `jobs.jobvite.com/acme`, `acme.recruitee.com`, others | Other | read the page directly |
+| `apply.workable.com/acme`, `acme.icims.com`, `acme.bamboohr.com`, `jobs.jobvite.com/acme`, `acme.recruitee.com`, SuccessFactors, Oracle, Phenom, Eightfold, others | Other | read the page directly, with a browsing tool that can use the page's own search box if a plain fetch ignores the search |
 
 Some companies put their own branded careers page in front. Look at where the "Apply" or "View jobs" links go to find the real system.
 
+**Workday addresses can't be guessed.** They have three parts that vary: the account name (not always the company's name), the server number (wd1, wd3, wd5 and so on) and the site name. Open the company's careers page, click into any job, and copy the `myworkdayjobs.com` address up to the site name, for example `https://acme.wd5.myworkdayjobs.com/External`. If it isn't in the links, look in the page's source for "myworkdayjobs". If the script says HTTP 404 or 422, the address is wrong. Some big companies use other systems (SuccessFactors, Oracle, Eightfold): treat those as "Other" and read the page directly.
+
 **Check the board belongs to the company.** Board names collide: a guessed name can return a real board from a completely different company. Open one posting, or look at the company name `find_roles.py` prints for each board, and confirm it's the right company before using it.
 
-**Don't get stuck.** If you can't find a working board for a company in a couple of minutes (the page only loads with JavaScript, the feed says not found), list it as "couldn't read" in the report and move on.
+**Don't get stuck.** If you can't find a working board for a company in a couple of minutes (the page only loads with JavaScript, the feed says not found), list it as "couldn't read" in the report and move on. If that list includes some of the biggest employers in the person's field and area, say so near the top of the report, so they know the search has a hole and can check those sites themselves.
 
 ## 5. Read every open role
 
@@ -72,18 +74,20 @@ Pull the full description for each role, never just the title.
 **When code can run with internet access (usually a coding agent's shell):** put the boards in a text file, one per line, like `Acme | greenhouse acme` or a full careers address, and run:
 
 ```bash
-python3 <skill folder>/scripts/find_roles.py boards.txt --days 14 --where "New York" --where Remote --terms fit_terms.txt --out roles.json
+python3 <skill folder>/scripts/find_roles.py boards.txt --days 14 --where "New York" --where NY --where Remote --remote-in "United States" --remote-in US --terms fit_terms.txt --out roles.json
 ```
 
 What it does:
 
 * Reads Greenhouse, Lever, Ashby, Workday and SmartRecruiters boards through their public job feeds
 * Keeps roles posted inside the window
-* Keeps roles whose location contains one of the `--where` words as whole words, so `--where NY` won't match "Sunnyvale". Use full names ("New York", "NYC"). `--where remote` keeps every remote role, in every country and tied to every city, so check those by hand in step 6
+* Keeps roles whose location contains one of the `--where` words as whole words, so `--where NY` won't match "Sunnyvale". Give the city and the state or region code (`--where Minneapolis --where MN`), since suburbs show up under their own names. `--where remote` keeps every remote role in every country; add `--remote-in "United States" --remote-in US` (or the person's own country) to keep only those that name it or name no country at all, and still check remote roles by hand in step 6
 * Merges the same role posted in several cities into one row with all its locations
 * Pulls a pay range out of the description when the system doesn't provide one
 * Strips descriptions to plain text, counts which fit terms show up, and saves everything to `roles.json`
 * Prints the company name each board reports, and warns when it doesn't look like the company you named, so you can catch a wrong board
+
+Big Workday and SmartRecruiters boards can list thousands of roles. Add `--search` with a few of the person's title words or fit terms (for example `--search "supply planner" --search "demand planning"`) so the board returns matching roles first. Other systems always list everything.
 
 It goes slowly on purpose (one request a second per site) and stops reading a site that says to slow down. Run `python3 <skill folder>/scripts/find_roles.py --help` for every option.
 
@@ -95,11 +99,15 @@ It goes slowly on purpose (one request a second per site) and stops reading a si
 | Lever | `https://api.lever.co/v0/postings/<board>?mode=json` |
 | Ashby | `https://api.ashbyhq.com/posting-api/job-board/<board>?includeCompensation=true` |
 | SmartRecruiters | `https://api.smartrecruiters.com/v1/companies/<board>/postings?limit=100`, then each posting's `ref` address for the description |
-| Workday | The list needs a POST, so search the web for `site:myworkdayjobs.com <company> <title words>` to find postings, then fetch `https://<host>/wday/cxs/<tenant>/<site>/job/<rest of the job address>` for the full description |
+| Workday | The list needs a POST, which most fetch tools can't send. Open the careers page with a browsing tool and use its search box, or try a web search for `site:myworkdayjobs.com <company> <title words>` (often thin). Then fetch `https://<host>/wday/cxs/<tenant>/<site>/job/<rest of the job address>` for the full description |
 
 **For any other system:** open the careers page with your browsing tool and read the listings directly.
 
 Never log in to anything to see jobs, and never automate LinkedIn or Indeed. Use them only as a reader would, if at all.
+
+**Short runs.** When the person named their titles, industry and place and wants only one or a few roles, keep it small: 8 to 12 companies, no check ins, and `--search` with their titles. Say so in one line before you start.
+
+**If nothing survives the prefilter,** widen the window once (to 30 days), then the title family, and say what you widened in the report. Never lower the bar or skip a knockout to get a result.
 
 ## 6. Prefilter on the work, not the title
 
@@ -116,7 +124,7 @@ Mark every kept role whose title isn't in the person's title family as a **diffe
 
 ## 7. Fully screen the best ones
 
-Take the strongest survivors, up to the number the person picked, and run steps 3 to 7 of the main skill on each one: company size, the machine pass, the recruiter pass, the score and the ceiling. Skip the rewrite for now. Keep each screen short: the verdict, the score and ceiling, the top reason it fits and the top gap.
+Take the strongest survivors, up to the number the person picked. If fewer survive than they asked for, screen only those and say so; don't pad the list with roles the prefilter dropped. Then run steps 3 to 7 of the main skill on each one: company size, the machine pass, the recruiter pass, the score and the ceiling. Skip the rewrite for now. Keep each screen short: the verdict, the score and ceiling, the top reason it fits and the top gap.
 
 ## 8. Hand back the shortlist
 
