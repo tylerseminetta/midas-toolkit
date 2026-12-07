@@ -46,7 +46,7 @@ Paths to images are relative to the plan file. A missing image shows as a tinted
 
 **cover**: the first slide. `kicker`, `title`, `subtitle`, `byline`, optional `image` (shown in a tall pill on the right), optional `dark` (true or false; the default depends on the theme).
 
-**agenda**: a dark panel with the title, and a numbered list. `title`, `subtitle`, `items` (up to 7 short strings).
+**agenda**: a dark panel with the title and a big count of the sections, beside the sections as numbered cards, staggered and floating. `kicker`, `title`, `subtitle`, `items` (up to 7). Each item is a short string, or `{"title", "text", "icon"}` to add a short line and an icon chip; the tracker uses the title. `highlight` fills one card with the accent, and `count_label` changes the word beside the count (default "Sections").
 
 **section**: a dark divider. `number` (like "01"), `title`, `subtitle`, optional `image` for the right panel.
 

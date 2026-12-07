@@ -54,7 +54,7 @@ These are what make a deck look like a designer made it. The script takes care o
 
 Vary the layouts. Never put three bullet slides in a row. In a deck of eight slides or more, aim for at least one showpiece slide (`hub`, `bento`, `showcase`, `feature`, `mosaic`, `big_number` or `stats` with rings or bars) so the deck doesn't feel like a list.
 
-Give a longer deck an `agenda` and a matching `kicker` on each slide. Then the tracker at the top shows the audience where they are.
+Give a longer deck an `agenda` and a matching `kicker` on each slide. Then the tracker at the top shows the audience where they are. Give each agenda item a short line and an icon when you can; the cards look far richer than bare titles.
 
 ## Color and emphasis
 

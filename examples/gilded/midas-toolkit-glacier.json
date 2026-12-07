@@ -15,12 +15,33 @@
       "title": "What we'll cover",
       "subtitle": "One library, one way to install.",
       "items": [
-        "What it is",
-        "What's inside",
-        "How to install",
-        "Where it works",
-        "Why you can trust it"
-      ]
+        {
+          "title": "What it is",
+          "icon": "sparkles",
+          "text": "Skills, agents and one zip each"
+        },
+        {
+          "title": "What's inside",
+          "icon": "package",
+          "text": "Ten skills for four kinds of work"
+        },
+        {
+          "title": "How to install",
+          "icon": "rocket",
+          "text": "Download it, add it, ask for it"
+        },
+        {
+          "title": "Where it works",
+          "icon": "monitor",
+          "text": "Claude, ChatGPT and Codex"
+        },
+        {
+          "title": "Why you can trust it",
+          "icon": "shield-check",
+          "text": "What each one reads, writes and sends"
+        }
+      ],
+      "kicker": "Midas Toolkit"
     },
     {
       "layout": "stats",
