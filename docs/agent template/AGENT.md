@@ -4,8 +4,8 @@ description: Say what this agent does and when to hand work to it, in one or two
 tools: Read, Grep, Glob
 ---
 
-<!-- To start a new agent, copy this file into agents/ and rename it to agentname.md.
-     The name above has to match the file name: lowercase, no spaces.
+<!-- To add an agent to a skill, copy this file into the skill's folder as agent.md.
+     The name above should match the skill's folder name: lowercase, no spaces.
      The tools line is optional. Leave it out to give the agent every tool.
      Delete this comment when you're done. -->
 
