@@ -26,6 +26,8 @@ These are what make a deck look like a designer made it. The script takes care o
 
 ## Picking the layout
 
+Draw it, don't list it. People remember a picture of how points relate far better than a column of them, so ask of every content slide: do these points happen in order, repeat, build on each other, narrow down, branch, or sit on two scales? If so, it's a diagram. Use a list or tiles only when the points truly have no shape, and never for more slides than the diagrams. The build warns when lists and tiles outnumber diagrams.
+
 | The content is... | Use |
 |---|---|
 | one big number or result | `big_number`, or `stats` for two to four |
@@ -36,7 +38,11 @@ These are what make a deck look like a designer made it. The script takes care o
 | a product, an app, or what to type into a tool | `showcase` (a browser, a phone, or a chat) |
 | one key idea that deserves a poster | `feature` (one giant word beside a dark panel) |
 | a few categories, or a set of photos | `mosaic` (a cluster of diamonds) |
-| steps in order | `process`, or `pillars` for a bolder look, or `wave` for a journey |
+| steps in order | `process` (arrows), `pillars` for a bolder look, or `wave` for a journey |
+| plans or milestones over time | `roadmap` (a winding road with pins), or `timeline` |
+| a funnel, or many becoming few | `funnel` |
+| options rated on two scales, like effort and impact | `quadrant` |
+| a breakdown, a team, or a big idea and its parts with sub points | `tree` |
 | things that repeat or feed each other | `cycle`, or `loop` when there are two sides |
 | stages that build toward a goal | `climb` |
 | layers that build on each other | `stack` |

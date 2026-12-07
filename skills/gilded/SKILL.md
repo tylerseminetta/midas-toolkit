@@ -1,6 +1,6 @@
 ---
 name: gilded
-description: Builds a polished slide deck from a topic, outline, notes or document, or restyles and tightens an existing deck, then exports it as PowerPoint (.pptx), PDF or HTML. Use it when someone asks for a deck, slides, a presentation or a pitch deck, wants a PowerPoint or Google Slides file, or wants an old deck cleaned up, redesigned, made consistent, shortened or put on brand. Ships six themes, about thirty five layouts (including infographics like loops, stacks, targets and honeycombs) and free icons, and only uses fonts that are already on every computer.
+description: Builds a polished slide deck from a topic, outline, notes or document, or restyles and tightens an existing deck, then exports it as PowerPoint (.pptx), PDF or HTML. Use it when someone asks for a deck, slides, a presentation or a pitch deck, wants a PowerPoint or Google Slides file, or wants an old deck cleaned up, redesigned, made consistent, shortened or put on brand. Ships six themes, about forty layouts (mostly diagrams: funnels, roadmaps, trees, quadrants, loops, stacks, targets, honeycombs) and free icons, and only uses fonts that are already on every computer.
 ---
 
 # Gilded: deck builder and polisher
@@ -63,9 +63,10 @@ The short version:
 * One idea per slide. Two ideas means two slides.
 * Titles say the point as a sentence, in 12 words or fewer: "Revenue grew [4x] in six months", not "Revenue". Wrap one or two key words in square brackets to color them.
 * About 40 words of body text at most, five bullets at most, each under 12 words. Extra detail goes in `notes`, so nothing is lost.
-* Pick the layout from the content: a number becomes `stats` or `big_number`, steps become `process`, dates become `timeline`, options become `columns` or `matrix`, data becomes `chart`.
+* Draw it, don't list it. Most points have a shape, so most content slides should be diagrams: steps become `process`, `pillars` or `wave`, a repeating loop becomes `cycle` or `loop`, parts of one thing become `hub`, `honeycomb` or `petals`, layers become `stack` or `pyramid`, narrowing down becomes `funnel` or `target`, options on two scales become `quadrant`, a breakdown or a team becomes `tree`, plans over time become `roadmap` or `timeline`, and data becomes `chart`. A number becomes `stats` or `big_number`.
+* Keep `bullets`, `icon_tiles`, `columns`, `two_column` and `numbered` for points that truly have no shape, and use them for no more slides than the diagrams. The build warns when lists and tiles outnumber diagrams.
 * Never invent numbers, quotes, names or logos. If a slide needs data you don't have, ask, or mark it plainly as a placeholder in round brackets, like (Your name), and tell the person. Square brackets would color the words instead.
-* Vary the layouts. Avoid three bullet slides in a row, and use at least one showpiece (`hub`, `bento`, `showcase`, `feature` or `mosaic`) in a longer deck. When points have a shape, like a loop, a path, layers or a goal, use an infographic layout such as `loop`, `wave`, `stack`, `target`, `honeycomb`, `pillars`, `climb` or `petals`.
+* Vary the layouts. Never put two list or tile slides in a row, and use at least one showpiece (`hub`, `bento`, `showcase`, `feature` or `mosaic`) in a longer deck.
 * For a deck of eight slides or more, add an `agenda` and give each slide a `kicker` that matches one of its items. A tracker then shows the sections at the top of every slide, with the current one lit.
 
 ### 3. Build the preview and check it

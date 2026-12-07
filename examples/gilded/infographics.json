@@ -1,8 +1,189 @@
 {
-  "title": "Gilded infographic layouts",
+  "title": "Gilded diagram layouts",
   "theme": "glacier",
-  "footer": "Gilded infographics",
+  "footer": "Gilded diagrams",
   "slides": [
+    {
+      "layout": "process",
+      "kicker": "Process",
+      "title": "How an order [ships]",
+      "steps": [
+        {
+          "icon": "shopping-cart",
+          "title": "Order",
+          "text": "The customer checks out"
+        },
+        {
+          "icon": "package",
+          "title": "Pack",
+          "text": "Picked and boxed in an hour"
+        },
+        {
+          "icon": "truck",
+          "title": "Ship",
+          "text": "Out the same afternoon"
+        },
+        {
+          "icon": "house",
+          "title": "Deliver",
+          "text": "At the door next day"
+        }
+      ]
+    },
+    {
+      "layout": "funnel",
+      "kicker": "Funnel",
+      "title": "From [visitor] to repeat buyer",
+      "items": [
+        {
+          "icon": "eye",
+          "value": "100k",
+          "title": "Visitors",
+          "text": "Monthly site visits"
+        },
+        {
+          "icon": "search",
+          "value": "22k",
+          "title": "Browsers",
+          "text": "Viewed a product page"
+        },
+        {
+          "icon": "shopping-cart",
+          "value": "5.1k",
+          "title": "Carts",
+          "text": "Added something to cart"
+        },
+        {
+          "icon": "wallet",
+          "value": "2.4k",
+          "title": "Buyers",
+          "text": "Finished checkout"
+        },
+        {
+          "icon": "heart",
+          "value": "900",
+          "title": "Fans",
+          "text": "Bought again within 90 days"
+        }
+      ]
+    },
+    {
+      "layout": "quadrant",
+      "kicker": "Quadrant",
+      "title": "Where to spend the [next quarter]",
+      "y_axis": {
+        "title": "Impact",
+        "low": "Low",
+        "high": "High"
+      },
+      "x_axis": {
+        "title": "Effort",
+        "low": "Low",
+        "high": "High"
+      },
+      "highlight": 0,
+      "quadrants": [
+        {
+          "icon": "zap",
+          "title": "Quick wins",
+          "text": "Do these first: checkout fixes and better photos"
+        },
+        {
+          "icon": "rocket",
+          "title": "Big bets",
+          "text": "Plan carefully: the mobile app and a loyalty program"
+        },
+        {
+          "icon": "clock",
+          "title": "Fill ins",
+          "text": "When there is spare time: blog posts"
+        },
+        {
+          "icon": "circle-x",
+          "title": "Skip",
+          "text": "Not worth it now: a print catalog"
+        }
+      ]
+    },
+    {
+      "layout": "roadmap",
+      "kicker": "Roadmap",
+      "title": "The year [ahead]",
+      "items": [
+        {
+          "date": "Q1",
+          "icon": "flag",
+          "title": "Kickoff",
+          "text": "Team and budget set"
+        },
+        {
+          "date": "Q2",
+          "icon": "code",
+          "title": "Build",
+          "text": "First version in testing"
+        },
+        {
+          "date": "Q3",
+          "icon": "users",
+          "title": "Beta",
+          "text": "Two hundred early users"
+        },
+        {
+          "date": "Q4",
+          "icon": "rocket",
+          "title": "Launch",
+          "text": "Open to everyone"
+        }
+      ]
+    },
+    {
+      "layout": "tree",
+      "kicker": "Tree",
+      "title": "How the team is [organized]",
+      "root": {
+        "title": "Founders",
+        "icon": "crown"
+      },
+      "items": [
+        {
+          "icon": "code",
+          "title": "Product",
+          "text": "Builds the app",
+          "items": [
+            "Design",
+            "Engineering"
+          ]
+        },
+        {
+          "icon": "megaphone",
+          "title": "Growth",
+          "text": "Finds customers",
+          "items": [
+            "Marketing",
+            "Sales",
+            "Partnerships"
+          ]
+        },
+        {
+          "icon": "heart",
+          "title": "Customers",
+          "text": "Keeps them happy",
+          "items": [
+            "Support",
+            "Success"
+          ]
+        },
+        {
+          "icon": "settings",
+          "title": "Operations",
+          "text": "Runs the business",
+          "items": [
+            "Finance",
+            "People"
+          ]
+        }
+      ]
+    },
     {
       "layout": "cycle",
       "kicker": "Cycle",

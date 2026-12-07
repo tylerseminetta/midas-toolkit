@@ -62,13 +62,13 @@ Paths to images are relative to the plan file. A missing image shows as a tinted
 
 **icon_tiles**: three to five features, each an icon in a tile. `tiles`: `{"icon", "title", "text"}`. `highlight` fills one tile with the accent color.
 
-**process**: three to six numbered steps in columns, with colored blocks at the bottom. `steps`: `{"icon", "title", "text"}`.
+**process**: two to six steps as a row of arrows, each with its number and icon, labels underneath. `steps`: `{"icon", "title", "text"}`. `"style": "columns"` draws numbered columns with colored blocks at the bottom instead.
 
 **timeline**: three to six dated moments on a line. `events`: `{"date", "title", "text"}`. `highlight` fills one dot.
 
 **cycle**: two to six stages around a thick ring whose pieces point into each other, so it reads as turning, with a white disc in the middle. `items`: `{"icon", "title", "text"}` (the icon sits on its piece), `center` (text in the middle). `"style": "arcs"` draws thin arcs on a plate instead.
 
-The next nine layouts are infographics. Their shapes are drawn as native shapes, so they stay editable in PowerPoint and Keynote, and their colors drift from the accent toward a deeper neighbor (blue toward indigo, orange toward red), one shade per piece. Every one takes `items`: `{"icon", "title", "text"}`, with a short `text` of one line or two.
+The layouts from here down to `petals` are diagrams. Their shapes are drawn as native shapes, so they stay editable in PowerPoint and Keynote, and their colors drift from the accent toward a deeper neighbor (blue toward indigo, orange toward red), one shade per piece. Most take `items`: `{"icon", "title", "text"}`, with a short `text` of one line or two. `process`, `cycle`, `timeline`, `pyramid`, `venn` and `hub` above are diagrams too.
 
 **loop**: an infinity loop for two sides that feed each other, like plan and learn, or make and sell. Two to six `items`; the first half runs round the left loop, the rest round the right. Each piece gets a white badge with its icon. Optional `center`, a small line under the crossing.
 
@@ -85,6 +85,14 @@ The next nine layouts are infographics. Their shapes are drawn as native shapes,
 **climb**: steps that rise toward a goal, each with a big number, labels above. Three to six `items`; the last step shows a trophy unless it has its own `icon`.
 
 **numbered**: big numbers on floating cards, one point each, in one row of up to four or two rows of up to eight. `items`: `{"title", "text"}`. Good for rules, principles or tips.
+
+**funnel**: stages that narrow from many to few, like visitors to buyers. Two to six `items`; add a `value` (like "22k") to print it in the stage. Labels sit on the right.
+
+**roadmap**: a winding road with a map pin at each milestone, labels above and below. Two to six `items`, each with an optional `date` (like "Q3").
+
+**quadrant**: a two by two grid on two axes. `quadrants`: four `{"icon", "title", "text"}`, in the order top left, top right, bottom left, bottom right. `x_axis` and `y_axis`: `{"title", "low", "high"}` (or just a title). `highlight` fills one quadrant, usually the one to act on.
+
+**tree**: one idea branching into two to five parts, each with up to three smaller points, like an org chart or a breakdown. `root` (text or `{"title", "icon"}`), `items`: `{"icon", "title", "text", "items"}`, where the inner `items` are short strings.
 
 **petals**: four petals around a center idea, like quarters of a flower. Exactly four `items`, and a short `center` word.
 

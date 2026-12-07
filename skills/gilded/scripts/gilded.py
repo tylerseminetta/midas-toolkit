@@ -887,6 +887,25 @@ class Deck:
                 if PLACEHOLDER.search(m):
                     self.warnings.append(f"slide {i + 1}: '[{m}]' looks like a placeholder, but square brackets "
                                          "only color words. Write placeholders in round brackets, like (Your name).")
+        self.diagram_check()
+
+    LISTS = {"bullets", "icon_tiles", "two_column", "columns", "numbered"}
+    DIAGRAMS = {"cycle", "loop", "wave", "stack", "target", "honeycomb", "pillars", "climb", "petals", "process",
+                "timeline", "pyramid", "venn", "hub", "funnel", "quadrant", "roadmap", "tree", "chart", "matrix",
+                "mosaic"}
+
+    def diagram_check(self):
+        """Decks read better as pictures than as lists. Say so when lists and tiles outnumber diagrams."""
+        lay = [x.get("layout", "bullets") for x in self.spec["slides"]]
+        lists = [i + 1 for i, l in enumerate(lay) if l in self.LISTS]
+        diagrams = sum(1 for l in lay if l in self.DIAGRAMS)
+        if len(lists) >= 2 and len(lists) > diagrams:
+            self.warnings.append(
+                f"slides {', '.join(map(str, lists))} are lists or tiles and only {diagrams} slide"
+                f"{' draws' if diagrams == 1 else 's draw'} a diagram. Turn some into diagrams: steps into process, "
+                "pillars or wave; a repeating loop into cycle or loop; parts of one thing into hub, honeycomb or "
+                "petals; layers into stack or pyramid; narrowing down into funnel or target; options on two "
+                "scales into quadrant; a breakdown into tree; plans over time into roadmap or timeline.")
 
     def _decor(self, image=None, light=False):
         """Big rotated pills on the right edge, for covers and closers."""
@@ -1627,6 +1646,39 @@ class Deck:
         self.chrome()
 
     def l_process(self, s):
+        if s.get("style") == "columns":
+            return self._process_columns(s)
+        self.new_slide(s)
+        top = self.title(s)
+        steps = s.get("steps", s.get("items", []))[:6]
+        n = max(2, len(steps))
+        cols = self.spectrum(n)
+        tip, gap = 0.42, 0.08
+        aw = (W - 2 * MX + tip * (n - 1) - gap * (n - 1)) / n
+        ah = 1.55
+        lab = 1.45
+        y = top + (BODY_BOTTOM - top - ah - 0.3 - lab) / 2 + 0.1
+        for i in range(n):
+            x = MX + i * (aw - tip + gap)
+            c = cols[i]
+            notch = tip if i > 0 else 0
+            pts = [(x, y), (x + aw - tip, y), (x + aw, y + ah / 2), (x + aw - tip, y + ah), (x, y + ah),
+                   (x + notch, y + ah / 2)]
+            self.poly(pts, c, shadow=bool(self.shadows), **self.grad(c, 150))
+            st = steps[i] if i < len(steps) else {}
+            inner = x + notch + 0.15
+            iw = aw - tip - notch - 0.15
+            self.text(inner, y, iw * 0.5, ah, f"{i + 1:02d}", 30, "FFFFFF", font=self.hfont, bold=True, anchor="m",
+                      fit=False)
+            if st.get("icon"):
+                self.icon(st["icon"], inner + iw - 0.55, y + ah / 2 - 0.25, 0.5, "FFFFFF")
+            lx = x + notch / 2
+            lw = aw - tip / 2 - notch / 2
+            self.box(lx + lw / 2 - 0.06, y + ah + 0.18, 0.12, 0.12, c, shape="circle")
+            self._lbl(lx, y + ah + 0.42, lw, lab, st, i, align="c", number=False, size=17, tsize=13)
+        self.chrome()
+
+    def _process_columns(self, s):
         self.new_slide(s)
         top = self.title(s)
         steps = s.get("steps", [])[:6]
@@ -2126,6 +2178,223 @@ class Deck:
         if s.get("center"):
             self.text(cx - dd * 0.42, cy - dd * 0.4, dd * 0.84, dd * 0.8, s["center"], 15, self.c["text"],
                       font=self.hfont, bold=True, align="c", anchor="m", minimum=10)
+        self.chrome()
+
+    def l_funnel(self, s):
+        """Stages that narrow from many to few, three to six of them, labels on the right."""
+        self.new_slide(s)
+        top = self.title(s)
+        items = s.get("items", [])[:6]
+        n = max(2, len(items))
+        cols = self.spectrum(n)
+        FW = 5.4
+        cx = MX + 0.2 + FW / 2
+        gap = 0.09
+        avail = BODY_BOTTOM - top - 0.05
+        sh = (avail - gap * (n - 1)) / n
+        narrow = FW * 0.26
+        lx = cx + FW / 2 + 0.75
+        for i in range(n):
+            y = top + i * (sh + gap)
+            wt = FW - (FW - narrow) * i / n
+            wb = FW - (FW - narrow) * (i + 1) / n
+            c = cols[i]
+            self.poly([(cx - wt / 2, y), (cx + wt / 2, y), (cx + wb / 2, y + sh), (cx - wb / 2, y + sh)], c,
+                      shadow=bool(self.shadows), **self.grad(c, 160))
+            it = items[i] if i < len(items) else {}
+            if it.get("value"):
+                if it.get("icon") and wb > 2.3:
+                    self.icon(it["icon"], cx - wb / 2 + 0.3, y + sh / 2 - 0.19, 0.38, "FFFFFF")
+                self.text(cx - wb / 2, y, wb, sh, it["value"], 22, "FFFFFF", font=self.hfont, bold=True, align="c",
+                          anchor="m", minimum=14)
+            elif it.get("icon"):
+                self.icon(it["icon"], cx - 0.22, y + sh / 2 - 0.22, 0.44, "FFFFFF")
+            ex = cx + (wt + wb) / 4 + 0.1
+            ym = y + sh / 2
+            self.box(ex, ym - 0.01, lx - 0.2 - ex, 0.02, mix(c, self.c["bg"], 0.4))
+            self.box(lx - 0.26, ym - 0.07, 0.14, 0.14, c, shape="circle")
+            self._lbl(lx, ym - min(0.6, sh / 2), W - MX - lx, max(0.75, sh), it, i, size=17, tsize=13)
+        self.chrome()
+
+    def l_quadrant(self, s):
+        """A two by two grid on two axes, like effort against impact. `quadrants` go top left, top right,
+        bottom left, bottom right; `highlight` fills one."""
+        self.new_slide(s)
+        top = self.title(s)
+        quads = (s.get("quadrants", []) + [{}] * 4)[:4]
+        ax = s.get("x_axis") or {}
+        ay = s.get("y_axis") or {}
+        ax = {"title": ax} if isinstance(ax, str) else ax
+        ay = {"title": ay} if isinstance(ay, str) else ay
+        cols = self.spectrum(4)
+        x0, x1 = MX + 0.75, W - MX
+        y0, y1 = top + 0.05, BODY_BOTTOM - 0.5
+        g = 0.16
+        cw, ch = (x1 - x0 - g) / 2, (y1 - y0 - g) / 2
+        hi = s.get("highlight")
+        for i, q in enumerate(quads):
+            r, c = divmod(i, 2)
+            x, y = x0 + c * (cw + g), y0 + r * (ch + g)
+            on = hi == i
+            if on:
+                self.box(x, y, cw, ch, cols[i], shape="rounded", shadow=self.shadows or False, **self._hero_fill())
+            else:
+                self.box(x, y, cw, ch, mix(cols[i], max(self.c["bg"], self.c["surface"], key=luminance), 0.9),
+                         shape="rounded", shadow=self.shadows or False, line=self.surface_line())
+            ink = "FFFFFF" if on else self.c["text"]
+            chip = 0.62
+            self.box(x + 0.3, y + 0.3, chip, chip, "FFFFFF" if on else cols[i], shape="rounded",
+                     **({} if on else self.grad(cols[i])))
+            if q.get("icon"):
+                self.icon(q["icon"], x + 0.3 + chip * 0.2, y + 0.3 + chip * 0.2, chip * 0.6,
+                          cols[i] if on else "FFFFFF")
+            else:
+                self.text(x + 0.3, y + 0.3, chip, chip, str(i + 1), 19, cols[i] if on else "FFFFFF",
+                          font=self.hfont, bold=True, align="c", anchor="m", fit=False)
+            self.text(x + 0.3 + chip + 0.25, y + 0.3, cw - chip - 0.85, chip, q.get("title", ""), 19, ink,
+                      font=self.hfont, bold=True, anchor="m", minimum=13)
+            if q.get("text"):
+                self.text(x + 0.3, y + 0.3 + chip + 0.18, cw - 0.6, ch - chip - 0.75, q["text"], 14,
+                          "FFFFFF" if on else self.c["muted"], minimum=11)
+        ink = self.c["muted"]
+        # the axes, with arrow heads
+        self.poly(band_pts([(x0 - 0.3, y1 + 0.2), (x0 - 0.3, y0 + 0.12)], 0.035), ink)
+        self.poly([(x0 - 0.3, y0 - 0.02), (x0 - 0.4, y0 + 0.18), (x0 - 0.2, y0 + 0.18)], ink)
+        self.poly(band_pts([(x0 - 0.3, y1 + 0.2), (x1 - 0.12, y1 + 0.2)], 0.035), ink)
+        self.poly([(x1 + 0.02, y1 + 0.2), (x1 - 0.18, y1 + 0.1), (x1 - 0.18, y1 + 0.3)], ink)
+        if ax.get("title"):
+            self.text(x0, y1 + 0.3, x1 - x0, 0.3, ax["title"].upper(), 11, ink, bold=True, letter=1.5, align="c",
+                      fit=False)
+        for key, al in (("low", "l"), ("high", "r")):
+            if ax.get(key):
+                self.text(x0 if al == "l" else x1 - 2.5, y1 + 0.3, 2.5, 0.3, ax[key], 11, ink, align=al, fit=False)
+        if ay.get("title"):
+            hh = y1 - y0
+            self.text(x0 - 0.45 - hh / 2 - 0.15, (y0 + y1) / 2 - 0.15, hh, 0.3, ay["title"].upper(), 11, ink,
+                      bold=True, letter=1.5, align="c", rotation=-90, fit=False)
+        for key, yy in (("high", y0 + 0.9), ("low", y1 - 0.9)):
+            if ay.get(key):
+                self.text(x0 - 0.45 - 0.75 - 0.15, yy - 0.15, 1.5, 0.3, ay[key], 11, ink, align="c", rotation=-90,
+                          fit=False)
+        self.chrome()
+
+    def l_roadmap(self, s):
+        """A winding road with a map pin at each milestone, three to six of them. Items may carry a `date`."""
+        self.new_slide(s)
+        top = self.title(s)
+        items = s.get("items", [])[:6]
+        n = max(2, len(items))
+        cols = self.spectrum(n)
+        step = (W - 2 * MX) / n
+        x0 = MX + step / 2
+        amp = 0.42
+        cy = (top + BODY_BOTTOM) / 2 + 0.25
+        road = self.c["dark_bg"]
+        xs = [MX - 0.3 + (W - 2 * MX + 0.6) * j / 400 for j in range(401)]
+        line = [(x, cy + amp * math.cos(math.pi * (x - x0) / step)) for x in xs]
+        self.poly(band_pts(line, 0.62), road, shadow=bool(self.shadows))
+        # dashes down the middle of the road
+        seg = 12
+        for j in range(0, len(line) - seg, seg * 2):
+            self.poly(band_pts(line[j:j + seg], 0.05), "FFFFFF", alpha=85)
+        for i in range(n):
+            x = x0 + i * step
+            ry = cy + amp * math.cos(math.pi * i)
+            low = i % 2 == 0
+            c = cols[i]
+            d = 0.78
+            pcy = ry - 0.95
+            # the pin: a disc with a point resting on the road
+            self.poly([(x - d * 0.36, pcy + d * 0.3), (x + d * 0.36, pcy + d * 0.3), (x, ry - 0.02)], c)
+            self.box(x - d / 2, pcy - d / 2, d, d, c, shape="circle", shadow=bool(self.shadows), **self.grad(c))
+            it = items[i] if i < len(items) else {}
+            if it.get("icon"):
+                self.icon(it["icon"], x - 0.19, pcy - 0.19, 0.38, "FFFFFF")
+            else:
+                self.text(x - d / 2, pcy - d / 2, d, d, f"{i + 1:02d}", 19, "FFFFFF", font=self.hfont, bold=True,
+                          align="c", anchor="m", fit=False)
+            lw = min(2 * step - 0.3, 3.0)
+            lx = min(max(MX - 0.1, x - lw / 2), W - MX + 0.1 - lw)
+            head = it.get("date")
+            if low:
+                bottom = pcy - d / 2 - 0.08
+                ly = max(top - 0.15, bottom - (1.45 if head else 1.1))
+                yy = ly
+            else:
+                yy = ry + 0.45
+            if head:
+                self.text(lx, yy, lw, 0.34, head, 14, self.c["accent_text"], font=self.hfont, bold=True, align="c",
+                          fit=False)
+                yy += 0.34
+            self._lbl(lx, yy, lw, 1.05, it, i, align="c", number=False, size=16, tsize=12)
+        self.chrome()
+
+    def l_tree(self, s):
+        """One idea that branches into two to five parts, each with up to three smaller points, like an org
+        chart or a breakdown. `root` (text or {"title", "icon"}), `items`: {"icon", "title", "text", "items"}."""
+        self.new_slide(s)
+        top = self.title(s)
+        root = s.get("root") or {}
+        root = {"title": root} if isinstance(root, str) else root
+        kids = s.get("items", [])[:5]
+        n = max(1, len(kids))
+        cols = self.spectrum(n)
+        leaves = max((len(k.get("items", [])[:3]) for k in kids), default=0)
+        big = n <= 3
+        rh, kh, lh, lg = (0.8, 1.5, 0.5, 0.12) if big else (0.72, 1.3, 0.42, 0.1)
+        need = rh + 0.55 + kh + (0.25 + leaves * (lh + lg) if leaves else 0)
+        y0 = top + max(0, (BODY_BOTTOM - top - need) / 2)
+        gap = 0.3
+        cw = min(3.5 if big else 2.8, (W - 2 * MX - gap * (n - 1)) / n)
+        xs = [W / 2 - (n * cw + (n - 1) * gap) / 2 + i * (cw + gap) for i in range(n)]
+        line = mix(self.c["accent"], self.c["bg"], 0.45)
+        rw = min(4.2, max(2.6, text_width(root.get("title", ""), self.hfont, 18, True) + 1.4))
+        bus = y0 + rh + 0.28
+        ky = y0 + rh + 0.55
+        self.box(W / 2 - 0.0125, y0 + rh, 0.025, bus - y0 - rh, line)
+        if n > 1:
+            self.box(xs[0] + cw / 2, bus - 0.0125, xs[-1] - xs[0], 0.025, line)
+        for x in xs:
+            self.box(x + cw / 2 - 0.0125, bus, 0.025, ky - bus, line)
+        rb = self.box(W / 2 - rw / 2, y0, rw, rh, self.c["accent"], shape="pill", shadow=self.shadows or False,
+                      **self._hero_fill())
+        if root.get("icon"):
+            self.icon(root["icon"], W / 2 - rw / 2 + 0.28, y0 + rh / 2 - 0.18, 0.36, "FFFFFF")
+            self.text(W / 2 - rw / 2 + 0.7, y0, rw - 1.0, rh, root.get("title", ""), 18, "FFFFFF",
+                      font=self.hfont, bold=True, align="c", anchor="m", minimum=12)
+        else:
+            self.label_in(rb, rw, rh, root.get("title", ""), 18, "FFFFFF", minimum=12)
+        for i, k in enumerate(kids):
+            x, c = xs[i], cols[i]
+            self.card(x, ky, cw, kh)
+            self.box(x, ky, cw, 0.08, c, **self.grad(c, 90))
+            chip = 0.58 if big else 0.5
+            self.box(x + 0.22, ky + 0.28, chip, chip, c, shape="rounded", **self.grad(c))
+            if k.get("icon"):
+                self.icon(k["icon"], x + 0.22 + chip * 0.2, ky + 0.28 + chip * 0.2, chip * 0.6, "FFFFFF")
+            else:
+                self.text(x + 0.22, ky + 0.28, chip, chip, str(i + 1), 19, "FFFFFF", font=self.hfont, bold=True,
+                          align="c", anchor="m", fit=False)
+            self.text(x + 0.22 + chip + 0.15, ky + 0.25, cw - chip - 0.55, chip + 0.06, k.get("title", ""),
+                      18 if big else 15,
+                      self.c["text"], font=self.hfont, bold=True, anchor="m", minimum=11, spacing=1.0)
+            if k.get("text"):
+                self.text(x + 0.22, ky + 0.28 + chip + 0.1, cw - 0.44, kh - chip - 0.45, k["text"], 14 if big else 12,
+                          self.c["muted"], minimum=10, spacing=1.0)
+            subs = k.get("items", [])[:3]
+            if subs:
+                sx = x + 0.32
+                ly0 = ky + kh + 0.25
+                last = ly0 + (len(subs) - 1) * (lh + lg) + lh / 2
+                self.box(sx - 0.0125, ky + kh, 0.025, last - ky - kh, line)
+                for j, sub in enumerate(subs):
+                    yy = ly0 + j * (lh + lg)
+                    self.box(sx, yy + lh / 2 - 0.0125, 0.22, 0.025, line)
+                    self.box(sx + 0.22, yy, cw - 0.54, lh, mix(c, max(self.c["bg"], self.c["surface"],
+                                                                          key=luminance), 0.86), shape="pill")
+                    self.text(sx + 0.38, yy, cw - 0.86, lh, item_title(sub), 14 if big else 12, self.c["text"],
+                              anchor="m",
+                              minimum=9)
         self.chrome()
 
     def l_pyramid(self, s):
