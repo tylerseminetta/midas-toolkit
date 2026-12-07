@@ -29,8 +29,13 @@ These are what make a deck look like a designer made it. The script takes care o
 | The content is... | Use |
 |---|---|
 | one big number or result | `big_number`, or `stats` for two to four |
-| a percent or share | `stats` with `percent` (a ring) |
+| a percent or share | `stats` with `percent` (a ring), or `"style": "bars"` for heavy numbers on floating cards |
 | three to five features or benefits | `icon_tiles` |
+| several parts of one thing, up to ten | `hub` |
+| a headline figure with a few supporting facts | `bento` |
+| a product, an app, or what to type into a tool | `showcase` (a browser, a phone, or a chat) |
+| one key idea that deserves a poster | `feature` (a giant stacked word beside a dark panel) |
+| a few categories, or a set of photos | `mosaic` (a cluster of diamonds) |
 | steps in order | `process` |
 | things that repeat or feed each other | `cycle` |
 | dates or milestones | `timeline` |
@@ -47,7 +52,9 @@ These are what make a deck look like a designer made it. The script takes care o
 | one sentence to land | `statement` |
 | a product, place or person to show | `image_text` |
 
-Vary the layouts. Never put three bullet slides in a row.
+Vary the layouts. Never put three bullet slides in a row. In a deck of eight slides or more, aim for at least one showpiece slide (`hub`, `bento`, `showcase`, `feature`, `mosaic`, `big_number` or `stats` with rings or bars) so the deck doesn't feel like a list.
+
+Give a longer deck an `agenda` and a matching `kicker` on each slide. Then the tracker at the top shows the audience where they are. Give each agenda item a short line and an icon when you can; the cards look far richer than bare titles.
 
 ## Color and emphasis
 

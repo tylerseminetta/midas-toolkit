@@ -22,10 +22,11 @@ A deck is one JSON file. The script reads it and draws every slide the same way 
 
 | Key | What it does |
 |---|---|
-| `theme` | `cobalt`, `iris`, `tide`, `studio`, `ember`, or a path to a theme file. |
+| `theme` | `cobalt`, `iris`, `tide`, `studio`, `ember`, `glacier`, or a path to a theme file. |
 | `title` | Name of the deck, used for the browser tab. Optional. |
 | `footer` | Small text at the bottom of content slides, like the company and the occasion. Optional. |
-| `brand` | Optional. `logo`: a path to a PNG or JPG, shown at the top right of content slides and on the cover. `colors`: any theme color to replace, usually just `accent`; a matching set of shades is made from it. `fonts`: `{"heading": "Georgia", "body": "Arial"}` to change fonts, but stay with fonts every computer has (Arial, Georgia, Verdana, Trebuchet MS, Tahoma). |
+| `brand` | Optional. `logo`: a path to a PNG or JPG, shown at the top right of content slides and on the cover. `colors`: any theme color to replace, usually just `accent`; a matching set of shades is made from it. `fonts`: `{"heading": "Georgia", "body": "Arial"}` to change fonts, but stay with fonts every computer has (Arial, Arial Black, Georgia, Verdana, Trebuchet MS, Tahoma). |
+| `tracker` | Optional. A thin progress line along the top of every content slide, and the deck's sections with the current one lit. The sections are the `agenda` items. It's on by default when the deck has an agenda with three or more items and at least eight slides; `false` turns it off, `true` turns it on. |
 | `slides` | The slides, in order. |
 
 ## Keys every slide can use
@@ -37,6 +38,7 @@ A deck is one JSON file. The script reads it and draws every slide the same way 
 | `kicker` | A small label above the title, like "WHY NOW". Optional. |
 | `subtitle` | One supporting line under the title. Optional. |
 | `notes` | Speaker notes. Put cut detail, sources and photo credits here. |
+| `section` | Which agenda item this slide belongs to, for the tracker: a number from 1, or the item's text. Optional: a `kicker` that matches an agenda item does the same, and so does a `section` slide's title, and slides after it stay in that section until the next match. |
 
 Paths to images are relative to the plan file. A missing image shows as a tinted frame with an icon and a warning.
 
@@ -44,7 +46,7 @@ Paths to images are relative to the plan file. A missing image shows as a tinted
 
 **cover**: the first slide. `kicker`, `title`, `subtitle`, `byline`, optional `image` (shown in a tall pill on the right), optional `dark` (true or false; the default depends on the theme).
 
-**agenda**: a dark panel with the title, and a numbered list. `title`, `subtitle`, `items` (up to 7 short strings).
+**agenda**: a dark panel with the title and a big count of the sections, beside the sections as numbered cards, staggered and floating. `kicker`, `title`, `subtitle`, `items` (up to 7). Each item is a short string, or `{"title", "text", "icon"}` to add a short line and an icon chip; the tracker uses the title. `highlight` fills one card with the accent, and `count_label` changes the word beside the count (default "Sections").
 
 **section**: a dark divider. `number` (like "01"), `title`, `subtitle`, optional `image` for the right panel.
 
@@ -54,7 +56,7 @@ Paths to images are relative to the plan file. A missing image shows as a tinted
 
 **two_column**: two cards side by side. `columns`: two of `{"heading", "icon", "bullets" or "text"}`. `highlight`: 0 or 1 fills that card with the accent color. Good for before and after, problem and solution, us and them.
 
-**stats**: up to four big numbers. `stats`: `{"value": "68%", "percent": 68, "label", "text"}`. With `percent`, the number sits in a progress ring. `highlight` picks the hero number.
+**stats**: up to four big numbers. `stats`: `{"value": "68%", "percent": 68, "label", "text"}`. With `percent`, the number sits in a progress ring. `highlight` picks the hero number. Add `"style": "bars"` for a bolder look: each number sits on its own floating card over a thin bar that fills to its `percent` (or a short accent line without one), with an optional `icon` chip beside the label. The `highlight` card is lifted and filled with the accent gradient.
 
 **big_number**: one big number in a circle, like the ask or the headline result. `value`, `caption`, and up to three `items` (`{"title", "text"}`) underneath, like where the money goes.
 
@@ -69,6 +71,20 @@ Paths to images are relative to the plan file. A missing image shows as a tinted
 **pyramid**: three to five levels, from the top. `levels`: `{"title", "text", "label"}`; `label` is the short word inside the level, `icon` works for the top one.
 
 **venn**: two or three overlapping circles. `sets`: `{"title", "text"}`, `center` (where they meet).
+
+**hub**: one idea in the middle with up to ten parts around it, joined by spokes, like a product and its features or a team and its partners. `center` (`{"title", "icon"}` or just text), `items`: `{"icon", "title", "text"}` with a very short `text` (four words or so). `highlight` lights one.
+
+**bento**: a grid of cards in mixed sizes, like a modern product page. `cards`: the first is the big hero card, then up to four smaller ones, each `{"icon", "value", "title", "text"}` (all optional but the title). With four small cards the last one is dark; `dark_card` picks another (0 for the first small card) or `null` for none.
+
+**showcase**: text on the left and a mocked up screen on the right. `bullets` or `text`. `device`: `browser` (default) or `phone`. What's on the screen:
+* `chat`: a list of `{"from": "user" or "ai", "text"}`, up to four, drawn as a chat with a message bar. Good for showing what to say to an AI tool.
+* `image`: a screenshot that fills the screen.
+* neither: a sketch of an app (sidebar, cards, a bar chart) with no numbers on it.
+* `url`: the text in the browser's address bar.
+
+**feature**: a poster style slide for one key idea. Text on the left, a tall dark panel in the middle, and one giant word on the right, broken into stacked lines of two or three letters and ending in an accent dot. `word` (one word, best at 4 to 8 letters), `title`, `text`, up to three `items` (`{"icon", "title", "text"}`, each in a small square chip), `icon` for the panel, `label` (a short line written up the side of the panel), `badge_icon` (the accent square on the panel's edge, default arrow-right), optional `image` to fill the panel with a photo, and `side: "left"` to flip it.
+
+**mosaic**: title and text on the left, and a cluster of one to five diamonds on the right, like a photo collage. `tiles`: `{"image"}` for a photo cut into a diamond, or `{"icon", "title"}` for a colored diamond with a short label. `fill` picks a tile's color by theme name (`accent`, `dark_bg`, `surface`) instead of the default mix. Under the text, optional `value`, `percent` and `caption` add a big number over a bar.
 
 **chart**: a real chart, editable in PowerPoint. `chart`: `{"type", "categories", "series", "highlight", "number_format"}`.
 * `type`: `column`, `bar`, `line`, `pie`, `doughnut` or `stacked`.
@@ -99,4 +115,6 @@ The icons are from Lucide (ISC license, see `icons/LICENSE-lucide.txt`).
 
 ## Making your own theme
 
-Copy a file from `themes/`, rename it, and change the colors. `ramp` is six shades from light to deep, used for steps, charts and pyramids. Keep `text` readable on `bg` and `dark_text` readable on `dark_bg`; the script darkens the accent for text automatically when it is too light to read.
+Copy a file from `themes/`, rename it, and change the colors. `ramp` is six shades from light to deep, used for steps, charts and pyramids. Keep `text` readable on `bg` and `dark_text` readable on `dark_bg`. `style.shadow` can be `true` for soft shadows, `"lift"` for cards that look like they float, or `false` for a flat look with tinted cards.
+
+You don't have to get every color pairing right by hand. Every build checks each piece of text and each icon against whatever is really behind it (the slide, a card, a gradient, a pill), and nudges the color just enough to read: 4.5 to 1 for body text, 3 to 1 for large titles and icons. When a light color can't get there, it switches to white or near black instead of a muddy gray. The build lists what it changed, so you can pick better theme colors if the list is long.

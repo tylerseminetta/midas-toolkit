@@ -14,7 +14,8 @@ import re
 PX = 96  # pixels per inch
 FALLBACK = {"Georgia": "Georgia, 'Times New Roman', serif", "Arial": "Arial, Helvetica, sans-serif",
             "Verdana": "Verdana, Geneva, sans-serif", "Trebuchet MS": "'Trebuchet MS', Helvetica, sans-serif",
-            "Tahoma": "Tahoma, Verdana, sans-serif"}
+            "Tahoma": "Tahoma, Verdana, sans-serif",
+            "Arial Black": "'Arial Black', 'Arial Bold', Arial, sans-serif"}
 
 
 def px(v):
@@ -116,10 +117,13 @@ class HtmlOut:
             base += f"transform:rotate({b['rotation']}deg);"
         fill = "transparent"
         if b.get("gradient"):
-            fill = f"linear-gradient(180deg,{css_color(b['gradient'][0])},{css_color(b['gradient'][1])})"
+            fill = (f"linear-gradient({b.get('grad_angle', 180)}deg,{css_color(b['gradient'][0])},"
+                    f"{css_color(b['gradient'][1])})")
         elif b.get("fill"):
             fill = css_color(b["fill"], b.get("alpha"))
-        shadow = "filter:drop-shadow(0 6px 12px rgba(26,31,54,.10));" if b.get("shadow") else ""
+        lift = b.get("shadow") == "lift"
+        shadow = ("filter:drop-shadow(0 14px 18px rgba(17,19,23,.16));" if lift else
+                  "filter:drop-shadow(0 6px 12px rgba(26,31,54,.10));") if b.get("shadow") else ""
         line = f"box-shadow:inset 0 0 0 {pt(b.get('line_w', 1))} {css_color(b['line'])};" if b.get("line") else ""
         if shape == "arc":
             a0, a1, t = b["arc"]
@@ -158,6 +162,8 @@ class HtmlOut:
         elif shape == "arrow":
             dx = 0.5 * ss / w * 100
             clip = f"clip-path:polygon(0 0,{100 - dx:.2f}% 0,100% 50%,{100 - dx:.2f}% 100%,0 100%);"
+        elif shape == "diamond":
+            clip = "clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);"
         elif shape == "chevron":
             dx = 0.5 * ss / w * 100
             clip = f"clip-path:polygon(0 0,{100 - dx:.2f}% 0,100% 50%,{100 - dx:.2f}% 100%,0 100%,{dx:.2f}% 50%);"
@@ -165,7 +171,8 @@ class HtmlOut:
             inner = f'<div style="position:absolute;inset:0;background:{fill};{clip}"></div>'
             self._add(f'<div class="e" style="{base}{shadow}">{inner}</div>')
         else:
-            sh = "box-shadow:0 6px 18px rgba(26,31,54,.10);" if b.get("shadow") else ""
+            sh = ("box-shadow:0 2px 4px rgba(17,19,23,.06),0 18px 40px rgba(17,19,23,.15);" if lift else
+                  "box-shadow:0 6px 18px rgba(26,31,54,.10);") if b.get("shadow") else ""
             if line and sh:
                 sh = sh[:-1] + "," + line[len("box-shadow:"):]
                 line = ""
@@ -181,7 +188,8 @@ class HtmlOut:
                  f"font-family:{stack(t['font'])};font-size:{pt(t['size'])};color:#{t['color']};"
                  f"line-height:{1.2 * t['spacing']:.3f};font-weight:{'700' if t['bold'] else '400'};"
                  f"{'font-style:italic;' if t['italic'] else ''}"
-                 f"{'letter-spacing:' + pt(t['letter']) + ';' if t.get('letter') else ''}")
+                 f"{'letter-spacing:' + pt(t['letter']) + ';' if t.get('letter') else ''}"
+                 f"{'transform:rotate(' + str(t['rotation']) + 'deg);' if t.get('rotation') else ''}")
         ps = []
         for i, runs in enumerate(t["paras"]):
             inner = "".join(f'<span style="color:#{t["accent"]}">{esc(s)}</span>' if acc else esc(s)
@@ -200,6 +208,8 @@ class HtmlOut:
             r = "border-radius:50%;"
         elif shape == "rounded":
             r = f"border-radius:{px(min(radius, min(w, h) / 2))};"
+        elif shape == "diamond":
+            r = "clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);"
         self._add(f'<img class="e" alt="" src="{self.data_uri(path)}" style="left:{px(x)};top:{px(y)};'
                   f'width:{px(w)};height:{px(h)};object-fit:cover;{r}">')
 

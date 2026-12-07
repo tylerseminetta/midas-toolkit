@@ -1,0 +1,338 @@
+{
+  "theme": "glacier",
+  "title": "Midas Toolkit",
+  "footer": "Midas Toolkit  |  Free AI skills and agents",
+  "slides": [
+    {
+      "layout": "cover",
+      "kicker": "Midas Toolkit",
+      "title": "AI skills that do [real work]",
+      "subtitle": "Skills and agents for Claude Code, Claude.ai, ChatGPT and Codex",
+      "byline": "Open source  |  MIT license"
+    },
+    {
+      "layout": "agenda",
+      "title": "What we'll cover",
+      "subtitle": "One library, one way to install.",
+      "items": [
+        {
+          "title": "What it is",
+          "icon": "sparkles",
+          "text": "Skills, agents and one zip each"
+        },
+        {
+          "title": "What's inside",
+          "icon": "package",
+          "text": "Ten skills for four kinds of work"
+        },
+        {
+          "title": "How to install",
+          "icon": "rocket",
+          "text": "Download it, add it, ask for it"
+        },
+        {
+          "title": "Where it works",
+          "icon": "monitor",
+          "text": "Claude, ChatGPT and Codex"
+        },
+        {
+          "title": "Why you can trust it",
+          "icon": "shield-check",
+          "text": "What each one reads, writes and sends"
+        }
+      ],
+      "kicker": "Midas Toolkit"
+    },
+    {
+      "layout": "stats",
+      "style": "bars",
+      "kicker": "What it is",
+      "title": "Ten skills, [zero cost]",
+      "highlight": 0,
+      "stats": [
+        {
+          "icon": "sparkles",
+          "value": "10",
+          "label": "Skills",
+          "text": "Each one teaches your AI a single job, done well"
+        },
+        {
+          "icon": "users",
+          "value": "3",
+          "label": "Agents",
+          "text": "Packed inside their skill"
+        },
+        {
+          "icon": "monitor",
+          "value": "4",
+          "label": "Apps",
+          "text": "Claude Code, Claude.ai, ChatGPT and Codex"
+        },
+        {
+          "icon": "piggy-bank",
+          "value": "$0",
+          "label": "To use",
+          "text": "MIT license, free to change"
+        }
+      ]
+    },
+    {
+      "layout": "feature",
+      "kicker": "What it is",
+      "word": "Skills",
+      "title": "One job, done [well]",
+      "label": "Midas Toolkit",
+      "icon": "sparkles",
+      "text": "A skill is a folder with a SKILL.md inside. It teaches your AI one job.",
+      "items": [
+        {
+          "icon": "book-open",
+          "title": "Skill",
+          "text": "Works in any app that takes skills"
+        },
+        {
+          "icon": "users",
+          "title": "Agent",
+          "text": "A helper with its own role, inside its skill's zip"
+        },
+        {
+          "icon": "package",
+          "title": "One zip",
+          "text": "Download it, add it, try it"
+        }
+      ],
+      "notes": "You don't need to know how to code to use any of this."
+    },
+    {
+      "layout": "hub",
+      "kicker": "What's inside",
+      "title": "Ten skills, [one toolkit]",
+      "center": {
+        "title": "Midas Toolkit",
+        "icon": "sparkles"
+      },
+      "items": [
+        {
+          "icon": "gem",
+          "title": "Gilded",
+          "text": "Designed slide decks"
+        },
+        {
+          "icon": "sparkles",
+          "title": "Spotlight",
+          "text": "Short video ads"
+        },
+        {
+          "icon": "rocket",
+          "title": "Foundry",
+          "text": "Idea to first version"
+        },
+        {
+          "icon": "megaphone",
+          "title": "Herald",
+          "text": "Ad campaigns on a budget"
+        },
+        {
+          "icon": "shield-check",
+          "title": "Touchstone",
+          "text": "Resume screener"
+        },
+        {
+          "icon": "briefcase",
+          "title": "Prospector",
+          "text": "Job finder and applier"
+        },
+        {
+          "icon": "monitor",
+          "title": "Watchtower",
+          "text": "Your command center"
+        },
+        {
+          "icon": "zap",
+          "title": "Midas Touch",
+          "text": "Daily automator"
+        },
+        {
+          "icon": "crown",
+          "title": "Chamberlain",
+          "text": "Chief of staff"
+        },
+        {
+          "icon": "database",
+          "title": "Sluice",
+          "text": "Polite web scraper"
+        }
+      ],
+      "notes": "Make and market: Gilded, Spotlight, Foundry, Herald. Get hired: Touchstone, Prospector. Run your work: Watchtower, Midas Touch, Chamberlain, Sluice."
+    },
+    {
+      "layout": "mosaic",
+      "kicker": "What's inside",
+      "title": "Four kinds of [work]",
+      "text": "Ten skills grouped by the job they take off your plate.",
+      "value": "10",
+      "percent": 100,
+      "caption": "Skills, all free",
+      "tiles": [
+        {
+          "icon": "gem",
+          "title": "Make"
+        },
+        {
+          "icon": "megaphone",
+          "title": "Market"
+        },
+        {
+          "icon": "briefcase",
+          "title": "Get hired"
+        },
+        {
+          "icon": "monitor",
+          "title": "Run"
+        }
+      ],
+      "notes": "Make: Gilded, Spotlight, Foundry. Market: Herald. Get hired: Touchstone, Prospector. Run your work: Watchtower, Midas Touch, Chamberlain, Sluice."
+    },
+    {
+      "layout": "showcase",
+      "kicker": "What's inside",
+      "title": "Every project on [one page]",
+      "url": "Watchtower",
+      "bullets": [
+        "Watchtower builds your own dashboard",
+        "What needs you sits at the top",
+        "Projects, tools, connectors and apps",
+        "Six colorways, four layouts"
+      ],
+      "notes": "The screen is a sketch of a dashboard, not real data."
+    },
+    {
+      "layout": "showcase",
+      "kicker": "How to install",
+      "title": "Install it by [asking]",
+      "url": "Your AI chat",
+      "bullets": [
+        "Download the skill's zip",
+        "Ask your AI to install it",
+        "Say the first line from its page"
+      ],
+      "chat": [
+        {
+          "from": "user",
+          "text": "Install the skill from gilded.zip in my Downloads folder."
+        },
+        {
+          "from": "ai",
+          "text": "Done. Gilded is in your skills folder."
+        },
+        {
+          "from": "user",
+          "text": "Make a 6 slide deck on why our office should recycle."
+        },
+        {
+          "from": "ai",
+          "text": "Here's the preview. Want it as a PowerPoint or a PDF?"
+        }
+      ],
+      "notes": "Claude Code or Codex: say 'Install the skill from gilded.zip in my Downloads folder.' Claude.ai: Settings, turn on code execution, then Skills and upload the zip. ChatGPT: open Skills and upload the zip."
+    },
+    {
+      "layout": "matrix",
+      "kicker": "Where it works",
+      "title": "Works where you [already work]",
+      "columns": [
+        "Claude Code",
+        "Claude.ai",
+        "ChatGPT",
+        "Codex"
+      ],
+      "rows": [
+        {
+          "label": "One zip install",
+          "values": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "label": "No coding needed",
+          "values": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "label": "Agents added",
+          "values": [
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "label": "Skill does the job",
+          "values": [
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "notes": "Agents come inside their skill's zip. In Claude Code, the first time you use one, it offers to add the agent too. Everywhere else, the skill does the job on its own. Other agents can paste a SKILL.md into their custom instructions, and agents that read AGENTS.md, like Cursor, can use a clone of the repo."
+    },
+    {
+      "layout": "bento",
+      "kicker": "Why you can trust it",
+      "title": "No surprises [before you install]",
+      "cards": [
+        {
+          "icon": "shield-check",
+          "value": "4",
+          "title": "Things every skill's page tells you",
+          "text": "Up front, before you download anything."
+        },
+        {
+          "icon": "eye",
+          "title": "What it reads",
+          "text": "Only what the job needs"
+        },
+        {
+          "icon": "file-text",
+          "title": "What it writes",
+          "text": "And where the files go"
+        },
+        {
+          "icon": "globe",
+          "title": "What it sends",
+          "text": "Anything that leaves your computer"
+        },
+        {
+          "icon": "circle-x",
+          "title": "How to remove it",
+          "text": "Delete one folder"
+        }
+      ],
+      "notes": "To remove a skill, delete its folder from your skills folder, or remove it from Skills in Claude.ai or ChatGPT."
+    },
+    {
+      "layout": "statement",
+      "title": "Free to use, free to change, [even for paid work]",
+      "subtitle": "MIT license. Just keep the license file with it.",
+      "dark": true
+    },
+    {
+      "layout": "closing",
+      "title": "Pick one and [try it]",
+      "subtitle": "Every skill is on the Releases page.",
+      "contact": [
+        "github.com/tylerseminetta/midas-toolkit"
+      ]
+    }
+  ]
+}

@@ -79,6 +79,32 @@ def ink_on(fill, dark="15171C"):
     return "FFFFFF" if contrast("FFFFFF", fill) >= contrast(dark, fill) else dark
 
 
+def readable(color, bg, need):
+    """The color, made just light or dark enough to reach the contrast ratio `need` on bg. If that can't
+    happen on its own side (white text on a pale fill), it switches to the clean ink that reads best."""
+    color = hex_clean(color)
+    if contrast(color, bg) >= need:
+        return color
+    own = "FFFFFF" if luminance(color) >= luminance(bg) else "000000"
+    if contrast(own, bg) < max(4.5, need * 1.5) and contrast(ink_on(bg), bg) > contrast(own, bg):
+        own = None  # this side barely reaches; the other ink reads far better
+    for k in range(1, 21 if own else 0):
+        c = mix(color, own, k * 0.05)
+        if contrast(c, bg) >= need:
+            return c
+    ink = ink_on(bg)
+    for k in range(0, 21):
+        c = mix(ink, "000000" if ink != "FFFFFF" else "FFFFFF", k * 0.05)
+        if contrast(c, bg) >= need:
+            return c
+    return ink
+
+
+def item_title(it):
+    """Agenda items can be plain text or {"title", "text", "icon"}."""
+    return it.get("title", "") if isinstance(it, dict) else str(it)
+
+
 def ramp_from(accent):
     """Six steps from light to deep around one accent color."""
     return [mix(accent, "FFFFFF", 0.62), mix(accent, "FFFFFF", 0.4), mix(accent, "FFFFFF", 0.2),
@@ -109,6 +135,11 @@ def load_theme(name_or_path, brand=None, base_dir="."):
     if brand.get("fonts"):
         t["fonts"].update(brand["fonts"])
     c["ramp"] = [hex_clean(x) for x in c["ramp"]]
+    # Quiet text must stay readable on the slide and on cards; every other pairing is checked as it's drawn.
+    for key, grounds in (("muted", ("bg", "surface")), ("dark_muted", ("dark_bg",))):
+        for g in grounds:
+            if c.get(key) and c.get(g):
+                c[key] = readable(c[key], c[g], 4.6)
     # The accent used for words must stay readable on the background.
     at = c["accent"]
     while contrast(at, c["bg"]) < 3.0 and luminance(at) > 0.02:
@@ -140,10 +171,12 @@ FONT_FILES = {
     "Trebuchet MS-b": ("Trebuchet MS Bold.ttf", "trebucbd.ttf", "DejaVuSans-Bold.ttf"),
     "Tahoma": ("Tahoma.ttf", "tahoma.ttf", "DejaVuSans.ttf"),
     "Tahoma-b": ("Tahoma Bold.ttf", "tahomabd.ttf", "DejaVuSans-Bold.ttf"),
+    "Arial Black": ("Arial Black.ttf", "ariblk.ttf", "DejaVuSans-Bold.ttf"),
+    "Arial Black-b": ("Arial Black.ttf", "ariblk.ttf", "DejaVuSans-Bold.ttf"),
 }
 FONT_DIRS = ["/System/Library/Fonts/Supplemental", "/Library/Fonts", os.path.expanduser("~/Library/Fonts"),
              "C:/Windows/Fonts", "/usr/share/fonts", "/usr/local/share/fonts"]
-WIDTH_FACTOR = {"Arial": 0.52, "Georgia": 0.55, "Verdana": 0.62, "Trebuchet MS": 0.52, "Tahoma": 0.53}
+WIDTH_FACTOR = {"Arial Black": 0.66, "Arial": 0.52, "Georgia": 0.55, "Verdana": 0.62, "Trebuchet MS": 0.52, "Tahoma": 0.53}
 _font_cache = {}
 
 
@@ -251,7 +284,13 @@ class Deck:
         self.page = 0
         self.base_dir = base_dir
         self.warnings = []
-        self.shadows = bool(theme["style"].get("shadow"))
+        sh = theme["style"].get("shadow")
+        self.shadows = "lift" if sh == "lift" else bool(sh)
+        self.layers = []        # what has been painted on this slide, for the contrast check
+        self.geo = {}           # where each shape handle sits, so text placed inside it can be checked
+        self.contrast_fixes = []
+        self.contrast_checked = 0
+        self.slide_bg = hex_clean(self.c["bg"])
 
     # ---- primitives
 
@@ -270,14 +309,77 @@ class Deck:
             radius = self.radius(w, h)
         b = dict(x=x, y=y, w=w, h=h, fill=fill, shape=shape, line=line, line_w=line_w, shadow=shadow,
                  alpha=alpha, rotation=rotation, radius=radius or 0, **extra)
-        return [o.box(b) for o in self.outs]
+        self._paint(b)
+        handles = [o.box(b) for o in self.outs]
+        self.geo[id(handles)] = (x, y, w, h, rotation)
+        return handles
+
+    # ---- contrast: every piece of text and every icon is checked against what is really under it
+
+    def _paint(self, b):
+        """Remember a filled shape as a background that text may later sit on."""
+        if b["shape"] in ("arc", "donut") or min(b["w"], b["h"]) < 0.12:
+            return
+        cols = list(b["gradient"]) if b.get("gradient") else ([b["fill"]] if b.get("fill") else [])
+        if not cols:
+            return
+        cx, cy = b["x"] + b["w"] / 2, b["y"] + b["h"] / 2
+        if b.get("alpha") is not None and b["alpha"] < 100:
+            under = self.bg_at(cx, cy)
+            if under is None:
+                cols = None
+            else:
+                cols = [mix(u, c, b["alpha"] / 100) for u in under for c in cols]
+        self.layers.append((b["x"], b["y"], b["w"], b["h"], b["shape"], b.get("rotation") or 0,
+                            [hex_clean(c) for c in cols] if cols else None))
+
+    def bg_at(self, px, py):
+        """The colors under a point: the topmost filled shape there, or the slide. None over a photo."""
+        for (x, y, w, h, shape, rot, cols) in reversed(self.layers):
+            dx, dy = px - (x + w / 2), py - (y + h / 2)
+            if rot:
+                a = math.radians(rot)
+                dx, dy = dx * math.cos(a) + dy * math.sin(a), -dx * math.sin(a) + dy * math.cos(a)
+            hw, hh = w / 2, h / 2
+            if shape == "circle":
+                inside = (dx / hw) ** 2 + (dy / hh) ** 2 <= 1
+            elif shape == "diamond":
+                inside = abs(dx) / hw + abs(dy) / hh <= 1
+            else:
+                inside = abs(dx) <= hw and abs(dy) <= hh
+            if inside:
+                return cols
+        return [self.slide_bg]
+
+    def _worst_bg(self, color, points):
+        worst = None
+        for px, py in points:
+            cols = self.bg_at(px, py)
+            if cols is None:
+                return None
+            for c in cols:
+                if worst is None or contrast(color, c) < contrast(color, worst):
+                    worst = c
+        return worst
+
+    def _legible(self, color, need, points, what):
+        bg = self._worst_bg(color, points)
+        if bg is None:
+            return color
+        self.contrast_checked += 1
+        fixed = readable(color, bg, need)
+        if fixed != hex_clean(color):
+            self.contrast_fixes.append((self.page, what, hex_clean(color), bg, fixed))
+        return fixed
 
     def text(self, x, y, w, h, content, size=18, color=None, font=None, bold=False, align="l", anchor="t",
              minimum=None, spacing=1.12, accent=None, bullets=False, italic=False, gap=0.35, letter=0,
-             fit=True, into=None, bullet_color=None):
+             fit=True, into=None, bullet_color=None, rotation=0, check=True):
         """Add text that fits its box. content is a string or a list of paragraphs.
         Words in [brackets] get the accent color."""
         font = font or self.bfont
+        if font == "Arial Black":
+            bold = False  # the face is already black; asking for bold makes apps fake an even heavier one
         paras = content if isinstance(content, list) else [content]
         paras = [str(p) for p in paras if p is not None and str(p) != ""]
         if not paras:
@@ -292,10 +394,37 @@ class Deck:
                 indent = 0.32 * size / 20
             if self._height(paras, font, size, w - indent, bold, spacing, use_gap) > h * 1.08:
                 self.warnings.append(f"slide {self.page}: text may overflow: '{strip_marks(paras[0])[:50]}'")
+        color = color or self.c["text"]
+        accent = accent or self.c["accent_text"]
+        if into is not None and id(into) in self.geo:
+            gx, gy, gw, gh, _ = self.geo[id(into)]
+            pts = [(gx + gw / 2, gy + gh / 2)]
+        else:
+            th = min(h, self._height(paras, font, size, w - indent, bold, spacing, use_gap))
+            tw = min(w, max(text_width(strip_marks(p), font, size, bold) for p in paras))
+            tx = x + {"l": 0, "c": (w - tw) / 2, "r": w - tw}.get(align, 0)
+            ty = y + {"t": 0, "m": (h - th) / 2, "b": h - th}.get(anchor, 0)
+            if rotation:  # turn the text block about the box center
+                cx, cy = x + w / 2, y + h / 2
+                a = math.radians(rotation)
+                def rot(px, py):
+                    dx, dy = px - cx, py - cy
+                    return cx + dx * math.cos(a) - dy * math.sin(a), cy + dx * math.sin(a) + dy * math.cos(a)
+            else:
+                def rot(px, py):
+                    return px, py
+            pts = [rot(tx + tw * f, ty + th / 2) for f in (0.15, 0.5, 0.85)]
+        heavy = bold or font == "Arial Black"
+        need = 3.0 if (size >= 24 or (heavy and size >= 18.5)) else 4.5
+        kind = "large text" if need == 3.0 else "text"
+        if check:
+            color = self._legible(color, need, pts, kind)
+        if check and any("[" in p for p in paras):
+            accent = self._legible(accent, need, pts, "highlighted " + kind)
         t = dict(x=x, y=y, w=w, h=h, paras=[runs_of(p) for p in paras], size=size,
-                 color=color or self.c["text"], accent=accent or self.c["accent_text"], font=font, bold=bold,
+                 color=color, accent=accent, font=font, bold=bold,
                  italic=italic, align=align, anchor=anchor, spacing=spacing, gap=use_gap, bullets=bullets,
-                 indent=indent, bullet_color=bullet_color or self.c["accent"], letter=letter)
+                 indent=indent, bullet_color=bullet_color or self.c["accent"], letter=letter, rotation=rotation)
         for i, o in enumerate(self.outs):
             o.text(t, into=into[i] if into else None)
 
@@ -310,6 +439,8 @@ class Deck:
                   anchor="m", minimum=minimum, into=handle)
 
     def image(self, path, x, y, w, h, shape="rect", radius=0):
+        self.layers.append((x, y, w, h, "diamond" if shape == "diamond" else ("circle" if shape == "circle" else "rect"),
+                            0, None))
         for o in self.outs:
             o.image(path, x, y, w, h, shape, radius)
 
@@ -320,6 +451,9 @@ class Deck:
         if not os.path.exists(src):
             self.warnings.append(f"slide {self.page}: no icon called '{name}' (see the icons folder)")
             return
+        c0 = (x + size / 2, y + size / 2)
+        color = self._legible(color, 3.0, [c0, (x + size * 0.25, y + size / 2), (x + size * 0.75, y + size / 2)],
+                              "icon")
         tinted = None
         if Image is not None:
             tinted = os.path.join(CACHE, f"icon-{name}-{color}.png")
@@ -383,6 +517,19 @@ class Deck:
             return [r[round(start + i * (len(r) - 1 - start) / (n - 1))] for i in range(n)]
         return [r[i % len(r)] for i in range(n)]
 
+    def card(self, x, y, w, h, **kw):
+        """A floating tile: the lighter of the slide and surface colors with a shadow in themes that have
+        shadows, a tinted card in flat ones."""
+        light = max(self.c["bg"], self.c["surface"], key=luminance)
+        return self.box(x, y, w, h, light if self.shadows else self.c["surface"], shape="rounded",
+                        shadow=self.shadows or False, line=self.surface_line(), **kw)
+
+    def band(self):
+        """A soft tone, a step darker than the slide, for floating cards to sit over."""
+        if luminance(self.c["surface"]) < luminance(self.c["bg"]):
+            return self.c["surface"]
+        return mix(self.c["bg"], self.c["line"], 0.45)
+
     def surface_line(self):
         """Cards need an outline when they would vanish into the background."""
         if self.shadows:
@@ -394,6 +541,9 @@ class Deck:
     def new_slide(self, s, dark=False):
         self.page += 1
         bg = self.c["dark_bg"] if dark else self.c["bg"]
+        self.slide_bg = hex_clean(bg)
+        self.layers = []
+        self.geo = {}
         dots = (not dark) and self.t["style"].get("background") == "dots"
         dot_color = mix(self.c["line"], "000000", 0.12)
         dots_png = self._dots_png(dot_color) if dots else None
@@ -425,7 +575,14 @@ class Deck:
         style = self.t["style"].get("chrome", "footer")
         muted = self.c["dark_muted"] if dark else self.c["muted"]
         footer = self.spec.get("footer", "")
-        if style == "tile":
+        if style == "rail":
+            if footer:
+                self.text(0.42 - 2.5, H / 2 - 0.13, 5.0, 0.26, footer.upper(), 8, muted, bold=True, letter=1.5,
+                          align="c", anchor="m", fit=False, rotation=-90)
+            self.text(W - MX - 1.2, H - 0.6, 1.2, 0.3, f"{self.page:02d}", 12, self.c["text"] if not dark
+                      else self.c["dark_text"], font=self.hfont, bold=True, align="r", fit=False)
+            self.box(W - MX - 0.35, H - 0.26, 0.35, 0.05, self.c["accent"])
+        elif style == "tile":
             tile = self.box(0, H - 0.62, 0.62, 0.62,
                             self.c["surface"] if not dark else mix(self.c["dark_bg"], "FFFFFF", 0.08))
             self.label_in(tile, 0.62, 0.62, str(self.page), 10, muted, bold=False, font=self.bfont)
@@ -436,6 +593,7 @@ class Deck:
         else:
             self.text(MX, H - 0.55, 7, 0.3, footer, 10, muted, fit=False)
             self.text(W - MX - 1, H - 0.55, 1, 0.3, str(self.page), 10, muted, align="r", fit=False)
+        self.tracker(dark)
         if self.t.get("logo"):
             self.logo(W - MX, 0.5, 0.42)
 
@@ -449,6 +607,22 @@ class Deck:
         x = left if left is not None else right - w
         self.image(path, x, top, w, w / ratio)
 
+    def ht(self, t):
+        """A title as the theme writes it: as is, or in capitals ending in a full stop."""
+        t = str(t or "")
+        st = self.t["style"]
+        if st.get("title_case") == "upper":
+            t = t.upper()
+        if st.get("title_stop") and t and strip_marks(t).rstrip()[-1:] not in ".!?:":
+            t = t.rstrip() + "."
+        return t
+
+    def title_bar(self, x, y, dark=False):
+        if self.t["style"].get("title_bar"):
+            self.box(x, y, 0.75, 0.07, self.c["accent"])
+            return 0.3
+        return 0
+
     def title(self, s, dark=False, width=None, x=MX, size=34):
         color = self.c["dark_text"] if dark else self.c["text"]
         acc = self.c["accent_on_dark"] if dark else self.c["accent_text"]
@@ -457,10 +631,13 @@ class Deck:
         if s.get("kicker"):
             self.text(x, y, width, 0.3, s["kicker"].upper(), 11, acc, bold=True, letter=1.5, fit=False)
             y += 0.38
-        t = s.get("title", "")
-        self.text(x, y, width, 1.15, t, size, color, font=self.hfont, bold=True, accent=acc, minimum=24, spacing=1.0)
+        t = self.ht(s.get("title", ""))
+        if self.hfont == "Arial Black":
+            size = round(size * 0.92)
+        self.text(x, y, width, 1.15, t, size, color, font=self.hfont, bold=True, accent=acc, minimum=22, spacing=1.0)
         lines = min(2, count_lines(strip_marks(t), self.hfont, size, width, True))
         bottom = y + lines * size * 1.25 / 72
+        bottom += self.title_bar(x, bottom + 0.1, dark)
         if s.get("subtitle"):
             self.text(x, bottom + 0.12, width, 0.6, s["subtitle"], 16,
                       self.c["dark_muted"] if dark else self.c["muted"], minimum=13)
@@ -469,7 +646,79 @@ class Deck:
 
     # ---- layouts
 
+    def plan_tracker(self):
+        """Sections for the tracker come from the agenda. A slide joins a section by its `section` key
+        (a number from 1 or the item's text) or by a kicker that matches an agenda item."""
+        slides = self.spec["slides"]
+        agenda = next((x for x in slides if x.get("layout") == "agenda"), None)
+        names = [strip_marks(item_title(i)) for i in (agenda or {}).get("items", [])][:7]
+        on = self.spec.get("tracker", len(names) >= 3 and len(slides) >= 8)
+        self.track_names = names if on and names else []
+        self.track_of = []
+        cur = None
+        keys = [n.strip().lower() for n in names]
+        for x in slides:
+            wants = [x.get("section"), x.get("kicker")]
+            if x.get("layout") == "section":
+                wants += [strip_marks(x.get("title", ""))]
+            for want in wants:
+                if isinstance(want, int) and 1 <= want <= len(names):
+                    cur = want - 1
+                    break
+                if isinstance(want, str) and want.strip().lower() in keys:
+                    cur = keys.index(want.strip().lower())
+                    break
+            if x.get("layout") in ("cover", "agenda", "closing"):
+                self.track_of.append(None)
+                if x.get("layout") != "agenda":
+                    cur = None if x.get("layout") == "cover" else cur
+            else:
+                self.track_of.append(cur)
+        found = {t for t in self.track_of if t is not None}
+        if self.track_names and len(found) < min(2, len(names)):
+            self.track_of = [None] * len(slides)
+            self.warnings.append("tracker: slides don't say which agenda item they belong to, so only the progress "
+                                 "line shows. Give each slide a kicker that matches an agenda item, or a `section`.")
+        elif self.track_names and len(found) < len(names):
+            missing = ", ".join(names[i] for i in range(len(names)) if i not in found)
+            self.warnings.append(f"tracker: no slide is in these agenda items: {missing}")
+
+    def tracker(self, dark=False):
+        """A thin progress line along the top and the deck's sections, with this one lit."""
+        if not self.track_names:
+            return
+        n = len(self.spec["slides"])
+        track = mix(self.c["dark_bg"], "FFFFFF", 0.14) if dark else mix(self.c["line"], self.c["bg"], 0.3)
+        self.box(0, 0, W, 0.05, track)
+        self.box(0, 0, W * self.page / n, 0.05, self.c["accent"])
+        sec = self.track_of[self.page - 1] if self.page - 1 < len(self.track_of) else None
+        if sec is None:
+            return
+        size, h, pad, gap = 9, 0.3, 0.14, 0.06
+        labels = [f"{i + 1:02d}  {name}" if i == sec else f"{i + 1:02d}" for i, name in enumerate(self.track_names)]
+        full = [f"{i + 1:02d}  {name}" for i, name in enumerate(self.track_names)]
+        room = W - 2 * MX - (1.8 if self.t.get("logo") else 0)
+        widths = [text_width(t, self.bfont, size, True) + 2 * pad for t in full]
+        if sum(widths) + gap * (len(widths) - 1) <= room * 0.7:
+            labels = full
+        widths = [text_width(t, self.bfont, size, True) + 2 * pad for t in labels]
+        right = W - MX - (1.8 if self.t.get("logo") else 0)
+        x = right - sum(widths) - gap * (len(widths) - 1)
+        y = 0.2
+        muted = self.c["dark_muted"] if dark else self.c["muted"]
+        for i, (t, w) in enumerate(zip(labels, widths)):
+            if i == sec:
+                pill = self.box(x, y, w, h, self.c["accent"], shape="pill")
+                self.label_in(pill, w, h, t, size, self.c["on_accent"], font=self.bfont, minimum=size)
+            else:
+                if i < sec:
+                    self.box(x, y, w, h, None, shape="pill", line=mix(self.c["accent"], self.c["dark_bg"] if dark
+                                                                    else self.c["bg"], 0.5), line_w=0.75)
+                self.text(x, y, w, h, t, size, muted, bold=True, align="c", anchor="m", fit=False)
+            x += w + gap
+
     def build(self):
+        self.plan_tracker()
         for i, s in enumerate(self.spec["slides"]):
             layout = s.get("layout", "bullets")
             fn = getattr(self, "l_" + layout, None)
@@ -504,7 +753,7 @@ class Deck:
             self.logo(0, 0.6, 0.5, left=MX)
         elif s.get("kicker"):
             self.text(MX, 0.7, 6, 0.35, s["kicker"].upper(), 14, acc, bold=True, letter=2, fit=False)
-        self.text(MX, 2.0, 7.4, 2.6, s.get("title", ""), 60, txt, font=self.hfont, bold=True, accent=acc,
+        self.text(MX, 2.0, 7.4, 2.6, self.ht(s.get("title", "")), 60, txt, font=self.hfont, bold=True, accent=acc,
                   minimum=36, anchor="b", spacing=0.95)
         self.box(MX, 4.85, 0.9, 0.06, self.c["accent"])
         self.text(MX, 5.1, 6.8, 1.0, s.get("subtitle", ""), 18, muted, minimum=14)
@@ -514,7 +763,7 @@ class Deck:
     def l_closing(self, s):
         self.new_slide(s, True)
         self._decor(s.get("image"))
-        self.text(MX, 2.2, 7.6, 1.6, s.get("title", "Thank [you]"), 60, self.c["dark_text"], font=self.hfont,
+        self.text(MX, 2.2, 7.6, 1.6, self.ht(s.get("title", "Thank [you]")), 60, self.c["dark_text"], font=self.hfont,
                   bold=True, accent=self.c["accent_on_dark"], anchor="b", minimum=36)
         self.box(MX, 4.05, 0.9, 0.06, self.c["accent"])
         lines = list(s.get("contact") or [])
@@ -533,35 +782,97 @@ class Deck:
         if s.get("number"):
             self.text(MX, 1.2, 4, 1.6, str(s["number"]), 110, self.c["accent_on_dark"], font=self.hfont, bold=True,
                       fit=False, spacing=0.9)
-        self.text(MX, 3.15, 7.4, 1.8, s.get("title", ""), 48, self.c["dark_text"], font=self.hfont, bold=True,
+        self.text(MX, 3.15, 7.4, 1.8, self.ht(s.get("title", "")), 48, self.c["dark_text"], font=self.hfont, bold=True,
                   accent=self.c["accent_on_dark"], minimum=30, spacing=1.0)
         self.text(MX, 5.0, 7.0, 1.2, s.get("subtitle", ""), 18, self.c["dark_muted"], minimum=14)
+        self.tracker(True)
 
     def l_agenda(self, s):
+        """A dark panel with the title and a big section count, beside the sections as staggered floating cards."""
         self.new_slide(s)
-        self.box(0, 0, 4.7, H, self.c["dark_bg"])
-        self.text(MX, 1.0, 3.4, 2.4, s.get("title", "Agenda"), 44, self.c["dark_text"], font=self.hfont, bold=True,
-                  accent=self.c["accent_on_dark"], minimum=28, anchor="b")
-        self.box(MX, 3.65, 0.8, 0.06, self.c["accent"])
-        self.text(MX, 3.95, 3.3, 2.4, s.get("subtitle", ""), 16, self.c["dark_muted"], minimum=12)
         items = s.get("items", [])[:7]
-        top, bottom = 0.9, H - 0.9
-        rh = (bottom - top) / max(len(items), 4)
-        x0 = 5.5
+        n = len(items)
+        pw = 4.6
+        self.box(0, 0, pw, H, self.c["dark_bg"])
+        self._glow(0.9, H - 0.4, 4.6, dark=True)
+        ty = 0.95
+        if s.get("kicker"):
+            self.text(MX, ty, pw - MX - 0.4, 0.35, s["kicker"].upper(), 12, self.c["accent_on_dark"], bold=True,
+                      letter=2, minimum=9)
+            ty += 0.45
+        title = self.ht(s.get("title", "Agenda"))
+        tw = pw - MX - 0.45
+        tsize = 40
+        while tsize > 26 and count_lines(strip_marks(title), self.hfont, tsize, tw, True) > 3:
+            tsize -= 2
+        lines = count_lines(strip_marks(title), self.hfont, tsize, tw, True)
+        th = lines * tsize * 1.34 / 72  # room for heavy faces, which some apps set with taller lines
+        self.text(MX, ty, tw, th, title, tsize, self.c["dark_text"], font=self.hfont, bold=True,
+                  accent=self.c["accent_on_dark"], fit=False, spacing=1.0)
+        by = ty + th + 0.15
+        self.box(MX, by, 0.8, 0.07, self.c["accent"])
+        self.text(MX, by + 0.3, tw, min(1.1, H - 2.45 - by - 0.3), s.get("subtitle", ""), 15, self.c["dark_muted"],
+                  minimum=11)
+        # how many sections, set big at the foot of the panel
+        self.text(MX, H - 2.3, 1.9, 1.2, f"{n:02d}", 72, self.c["dark_text"], font=self.hfont, bold=True,
+                  anchor="b", fit=False)
+        nw = text_width(f"{n:02d}", self.hfont, 72, True)
+        self.text(MX + nw + 0.25, H - 1.55, pw - MX - nw - 0.6, 0.4, s.get("count_label", "Sections").upper(), 12,
+                  self.c["dark_muted"], bold=True, letter=2, anchor="b", minimum=9)
+        self.box(MX, H - 0.95, pw - MX - 0.45, 0.012, mix(self.c["dark_bg"], "FFFFFF", 0.18))
+        # the sections, as floating cards over a soft band
+        x0, x1 = pw + 0.65, W - MX
+        if self.shadows:
+            bx = x0 + (x1 - x0) * 0.62
+            self.box(bx, 0, W - bx, H, self.band())
+        top, bottom = 0.7, H - 0.75
+        gap = 0.2 if n <= 5 else 0.14
+        ch = min(1.1, (bottom - top - gap * (n - 1)) / max(1, n))
+        y = top + ((bottom - top) - (ch * n + gap * (n - 1))) / 2
+        stagger = 0.4 if n <= 6 else 0
+        cw = x1 - x0 - stagger
+        hi = s.get("highlight")
+        nsize = int(min(34, ch * 72 * 0.46))
         for i, it in enumerate(items):
-            y = top + i * rh
-            self.text(x0, y, 0.9, rh, f"{i + 1:02d}", 22, self.c["accent_text"], font=self.hfont, bold=True,
-                      anchor="m", fit=False)
-            self.text(x0 + 1.0, y, W - x0 - 1.0 - MX, rh, it, 22, self.c["text"], anchor="m", minimum=15)
-            if i < len(items) - 1:
-                self.box(x0, y + rh - 0.01, W - x0 - MX, 0.012, self.c["line"])
+            title = item_title(it)
+            info = it if isinstance(it, dict) else {}
+            x = x0 + (stagger if i % 2 else 0)
+            on = hi == i
+            if on:
+                self.box(x, y, cw, ch, None, shape="rounded", shadow=self.shadows or False, **self._hero_fill())
+            else:
+                self.card(x, y, cw, ch)
+            ink = "FFFFFF" if on else self.c["text"]
+            self.text(x + 0.15, y, 0.95, ch, f"{i + 1:02d}", nsize, "FFFFFF" if on else self.c["accent_text"],
+                      font=self.hfont, bold=True, align="c", anchor="m", fit=False)
+            self.box(x + 1.15, y + ch * 0.25, 0.02, ch * 0.5, "FFFFFF" if on else self.c["line"], alpha=40 if on else None)
+            icon_w = 0.9 if info.get("icon") else 0
+            tx, tw = x + 1.45, cw - 1.45 - icon_w - 0.25
+            if info.get("text"):
+                self.text(tx, y + ch * 0.14, tw, ch * 0.42, title, 18, ink, bold=True, anchor="b", minimum=13)
+                self.text(tx, y + ch * 0.58, tw, ch * 0.36, info["text"], 12,
+                          mix("FFFFFF", self.c["accent"], 0.18) if on else self.c["muted"], minimum=10)
+            else:
+                self.text(tx, y, tw, ch, title, 20, ink, bold=True, anchor="m", minimum=14)
+            if info.get("icon"):
+                cs = min(0.56, ch * 0.55)
+                cx = x + cw - 0.3 - cs
+                self.box(cx, y + (ch - cs) / 2, cs, cs, "FFFFFF" if on else mix(self.c["accent"], "FFFFFF", 0.86),
+                         shape="rounded")
+                self.icon(info["icon"], cx + cs * 0.24, y + (ch - cs) / 2 + cs * 0.24, cs * 0.52, self.c["accent_text"])
+            y += ch + gap
         self.chrome()
 
     def l_statement(self, s):
         dark = s.get("dark", False)
         self.new_slide(s, dark)
+        ring = self.c["accent"]
+        self.box(-1.6, H - 3.4, 4.6, 4.6, ring, shape="donut", thick=0.07, alpha=30 if dark else 22)
+        self.box(-0.7, H - 2.5, 2.8, 2.8, ring, shape="circle", alpha=18 if dark else 10)
+        self.box(W - 2.1, 3.3, 4.4, 4.4, ring, shape="circle", alpha=22 if dark else 12)
+        self.box(W - 1.4, 4.0, 3.0, 3.0, ring, shape="donut", thick=0.08, alpha=40 if dark else 26)
         self.box(W / 2 - 0.45, 1.75, 0.9, 0.06, self.c["accent"])
-        self.text(1.6, 2.1, W - 3.2, 3.1, s.get("title", ""), 40, self.c["dark_text"] if dark else self.c["text"],
+        self.text(1.6, 2.1, W - 3.2, 3.1, self.ht(s.get("title", "")), 40, self.c["dark_text"] if dark else self.c["text"],
                   font=self.hfont, bold=True, align="c", anchor="m",
                   accent=self.c["accent_on_dark"] if dark else self.c["accent_text"], minimum=26, spacing=1.05)
         self.text(2.5, 5.4, W - 5, 0.9, s.get("subtitle", ""), 18, self.c["dark_muted"] if dark else self.c["muted"],
@@ -621,6 +932,8 @@ class Deck:
             self.box(cx - d / 2, cy - d / 2, d, d, color, shape="arc", arc=(270.0, (270.0 + 3.6 * pct) % 360.0, thick))
 
     def l_stats(self, s):
+        if s.get("style") == "bars":
+            return self._stats_bars(s)
         self.new_slide(s)
         top = self.title(s)
         stats = s.get("stats", [])[:4]
@@ -687,7 +1000,7 @@ class Deck:
         gap = 0.35
         cw = (W - 2 * MX - gap * (n - 1)) / n
         d = min(1.6, cw * 0.62)
-        shape = self.t["style"].get("tile_shape", "circle")
+        shape = {"square": "rect"}.get(self.t["style"].get("tile_shape", "circle"), self.t["style"].get("tile_shape", "circle"))
         dh = d * (0.88 if shape == "hexagon" else 1)
         hi = s.get("highlight")
         for i, tl in enumerate(tiles):
@@ -704,6 +1017,454 @@ class Deck:
                       minimum=14)
             self.text(x + 0.1, yy + 0.6, cw - 0.2, BODY_BOTTOM - yy - 0.6, tl.get("text", ""), 16, self.c["muted"],
                       align="c", minimum=12)
+        self.chrome()
+
+    def _glow(self, cx, cy, d, dark=False, strength=1.0):
+        """Soft rings of the accent color, for depth behind a hero element."""
+        for k, a in ((1.0, 6), (0.72, 9), (0.48, 13)):
+            self.box(cx - d * k / 2, cy - d * k / 2, d * k, d * k, self.c["accent"], shape="circle",
+                     alpha=a * strength * (1.6 if dark else 1))
+
+    def _hero_fill(self):
+        """A diagonal accent gradient, deep enough at its light end for white text."""
+        deep = self.c["ramp"][-1]
+        start = self.c["accent"]
+        k = 0
+        while contrast("FFFFFF", start) < 4.5 and k < 12:
+            start = mix(start, deep, 0.15)
+            k += 1
+        return dict(gradient=(start, mix(start, deep, 0.75)), grad_angle=135)
+
+    def l_hub(self, s):
+        """A center idea with up to ten parts around it, joined by spokes."""
+        self.new_slide(s)
+        top = self.title(s)
+        items = s.get("items", [])[:10]
+        n = max(1, len(items))
+        cx, cy = W / 2, (top + BODY_BOTTOM) / 2 + 0.05
+        rx = 3.55
+        ry = min(2.25, (BODY_BOTTOM - top) / 2 - 0.4)
+        start = -90 + (180 / n if n % 2 == 0 else 0)
+        nodes = []
+        for i in range(n):
+            a = math.radians(start + i * 360 / n)
+            nodes.append((cx + rx * math.cos(a), cy + ry * math.sin(a), math.cos(a), math.sin(a)))
+        self._glow(cx, cy, 3.6)
+        self.box(cx - rx, cy - ry, 2 * rx, 2 * ry, None, shape="circle",
+                 line=mix(self.c["accent"], self.c["bg"], 0.7), line_w=1)
+        for x, y, _, _ in nodes:
+            L = math.hypot(x - cx, y - cy)
+            ang = math.degrees(math.atan2(y - cy, x - cx))
+            self.box((x + cx) / 2 - L / 2, (y + cy) / 2 - 0.01, L, 0.02, mix(self.c["accent"], self.c["bg"], 0.55),
+                     rotation=ang)
+        d = 1.9
+        center = s.get("center") or {}
+        if isinstance(center, str):
+            center = {"title": center}
+        hub = self.box(cx - d / 2, cy - d / 2, d, d, self.c["accent"], shape="circle", shadow=True, **self._hero_fill())
+        if center.get("icon"):
+            self.icon(center["icon"], cx - 0.22, cy - 0.62, 0.44, self.c["on_accent"])
+            self.text(cx - d / 2 + 0.2, cy - 0.1, d - 0.4, 0.75, center.get("title", ""), 17, self.c["on_accent"],
+                      font=self.hfont, bold=True, align="c", anchor="t", minimum=11, spacing=1.0)
+        else:
+            self.label_in(hub, d, d * 0.8, center.get("title", ""), 20, self.c["on_accent"])
+        nd = 0.74 if n > 6 else 0.86
+        for i, ((x, y, ca, sa), it) in enumerate(zip(nodes, items)):
+            on = s.get("highlight") == i
+            self.box(x - nd / 2, y - nd / 2, nd, nd, self.c["accent"] if on else self.c["surface"], shape="circle",
+                     shadow=True, line=None if on else self.surface_line())
+            isz = nd * 0.44
+            self.icon(it.get("icon", "sparkles"), x - isz / 2, y - isz / 2, isz,
+                      self.c["on_accent"] if on else self.c["accent"])
+            lw = 2.3
+            if abs(ca) < 0.3:
+                lx, al, ly = x - lw / 2, "c", (y + nd / 2 + 0.08 if sa > 0 else y - nd / 2 - 0.62)
+            elif ca > 0:
+                lx, al, ly = x + nd / 2 + 0.14, "l", y - 0.27
+                lw = min(lw, W - MX + 0.35 - lx)
+            else:
+                lw = min(lw, x - nd / 2 - 0.14 - (MX - 0.35))
+                lx, al, ly = x - nd / 2 - 0.14 - lw, "r", y - 0.27
+            self.text(lx, ly, lw, 0.3, it.get("title", ""), 15, self.c["text"], font=self.hfont, bold=True, align=al,
+                      minimum=11)
+            if it.get("text"):
+                self.text(lx, ly + 0.3, lw, 0.42, it["text"], 11, self.c["muted"], align=al, minimum=9, spacing=1.0)
+        self.chrome()
+
+    def l_bento(self, s):
+        """A grid of cards in mixed sizes: one big hero card and up to four smaller ones."""
+        self.new_slide(s)
+        top = self.title(s)
+        cards = s.get("cards", [])[:5]
+        if not cards:
+            self.chrome()
+            return
+        gap = 0.28
+        gw = (W - 2 * MX - 3 * gap) / 4
+        gh = (BODY_BOTTOM - top - gap) / 2
+        hero, rest = cards[0], cards[1:]
+        spans = {0: [], 1: [(2, 0, 2, 2)], 2: [(2, 0, 2, 1), (2, 1, 2, 1)],
+                 3: [(2, 0, 2, 1), (2, 1, 1, 1), (3, 1, 1, 1)],
+                 4: [(2, 0, 1, 1), (3, 0, 1, 1), (2, 1, 1, 1), (3, 1, 1, 1)]}[len(rest)]
+
+        def cell(c, r, cw, rh):
+            return MX + c * (gw + gap), top + r * (gh + gap), cw * gw + (cw - 1) * gap, rh * gh + (rh - 1) * gap
+
+        x, y, w, h = cell(0, 0, 2, 2)
+        self.box(x, y, w, h, self.c["accent"], shape="rounded", shadow=True, **self._hero_fill())
+        self.box(x + w - 2.3, y - 0.0 + 0.35, 1.9, 1.9, self.c["on_accent"], shape="donut", thick=0.16, alpha=14)
+        self.box(x + w - 1.55, y + 1.1, 0.9, 0.9, self.c["on_accent"], shape="circle", alpha=10)
+        if hero.get("icon"):
+            self.box(x + 0.45, y + 0.45, 0.7, 0.7, self.c["on_accent"], shape="rounded", alpha=18)
+            self.icon(hero["icon"], x + 0.6, y + 0.6, 0.4, self.c["on_accent"])
+        yy = y + h - 0.45
+        if hero.get("text"):
+            yy -= 0.95
+            self.text(x + 0.45, yy, w - 0.9, 0.9, hero["text"], 15, mix(self.c["on_accent"], self.c["accent"], 0.15),
+                      minimum=12)
+        if hero.get("title"):
+            yy -= 0.55
+            self.text(x + 0.45, yy, w - 0.9, 0.5, hero["title"], 20, self.c["on_accent"], font=self.hfont, bold=True,
+                      minimum=14)
+        if hero.get("value"):
+            yy -= 1.25
+            self.text(x + 0.45, yy, w - 0.9, 1.2, hero["value"], 72, self.c["on_accent"], font=self.hfont, bold=True,
+                      minimum=36, anchor="b", spacing=0.95)
+        dark_i = s.get("dark_card", len(rest) - 1 if len(rest) >= 3 else None)
+        for k, (cd, sp) in enumerate(zip(rest, spans)):
+            x, y, w, h = cell(*sp)
+            dk = k == dark_i
+            bg = self.c["dark_bg"] if dk else self.c["surface"]
+            txt = self.c["dark_text"] if dk else self.c["text"]
+            mut = self.c["dark_muted"] if dk else self.c["muted"]
+            acc = self.c["accent_on_dark"] if dk else self.c["accent_text"]
+            self.box(x, y, w, h, bg, shape="rounded", shadow=self.shadows and not dk,
+                     line=None if dk else self.surface_line())
+            yy = y + 0.3
+            if cd.get("icon"):
+                chip = mix(self.c["accent"], bg, 0.82 if not dk else 0.7)
+                self.box(x + 0.3, yy, 0.55, 0.55, chip, shape="rounded")
+                self.icon(cd["icon"], x + 0.42, yy + 0.12, 0.31, acc)
+                if cd.get("value"):
+                    self.text(x + 1.0, yy - 0.05, w - 1.25, 0.65, cd["value"], 30, acc, font=self.hfont, bold=True,
+                              anchor="m", minimum=16, align="r")
+                yy += 0.75
+            elif cd.get("value"):
+                self.text(x + 0.3, yy, w - 0.6, 0.7, cd["value"], 34, acc, font=self.hfont, bold=True, minimum=18)
+                yy += 0.8
+            self.text(x + 0.3, yy, w - 0.6, 0.45, cd.get("title", ""), 16, txt, font=self.hfont, bold=True, minimum=12)
+            self.text(x + 0.3, yy + 0.42, w - 0.6, y + h - yy - 0.6, cd.get("text", ""), 12, mut, minimum=10)
+        self.chrome()
+
+    def _screen(self, kind, x, y, w, h, s):
+        """Draw the inside of a mocked up screen: a chat, a picture, or a sketch of an app."""
+        if s.get("image"):
+            self.picture(s["image"], x, y, w, h)
+            return
+        bg = mix(self.c["bg"], "FFFFFF", 0.5)
+        self.box(x, y, w, h, bg)
+        chat = s.get("chat")
+        if chat:
+            pad = 0.22
+            yy = y + pad
+            ch = 0.42
+            cy0 = y + h - pad - ch
+            self.box(x + pad, cy0, w - 2 * pad, ch, self.c["surface"], shape="pill",
+                     line=mix(self.c["line"], self.c["bg"], 0.1))
+            self.text(x + pad + 0.22, cy0, w - 2 * pad - 0.9, ch, s.get("composer", "Message your AI"), 11,
+                      self.c["muted"], anchor="m", fit=False)
+            self.box(x + w - pad - ch + 0.05, cy0 + 0.05, ch - 0.1, ch - 0.1, self.c["accent"], shape="circle")
+            self.icon("arrow-right", x + w - pad - ch / 2 - 0.09, cy0 + ch / 2 - 0.09, 0.18, self.c["on_accent"])
+            h -= ch + 0.15
+            bw = w * 0.78
+            for m in chat[:4]:
+                me = m.get("from", "user") == "user"
+                fs = 11 if kind == "phone" else 12
+                tw = bw - 0.36 - (0 if me else 0.45)
+                lines = count_lines(m.get("text", ""), self.bfont, fs, tw)
+                if lines == 1:
+                    one = text_width(m.get("text", ""), self.bfont, fs) + 0.42 + (0 if me else 0.45)
+                    bw_m = min(bw, one)
+                else:
+                    bw_m = bw
+                bh = lines * fs * 1.25 / 72 + 0.26
+                if yy + bh > y + h - pad:
+                    break
+                if me:
+                    bx = x + w - pad - bw_m
+                    self.box(bx, yy, bw_m, bh, self.c["accent"], shape="rounded", radius=0.16)
+                    self.text(bx + 0.18, yy + 0.13, bw_m - 0.36, bh - 0.2, m.get("text", ""), fs, self.c["on_accent"],
+                              fit=False, spacing=1.05)
+                else:
+                    self.box(x + pad, yy, 0.34, 0.34, self.c["accent"], shape="circle", **self._hero_fill())
+                    self.icon(m.get("icon", "sparkles"), x + pad + 0.08, yy + 0.08, 0.18, self.c["on_accent"])
+                    bx = x + pad + 0.45
+                    self.box(bx, yy, bw_m - 0.45, bh, self.c["surface"], shape="rounded", radius=0.16,
+                             line=mix(self.c["line"], self.c["bg"], 0.2))
+                    self.text(bx + 0.18, yy + 0.13, bw_m - 0.81, bh - 0.2, m.get("text", ""), fs, self.c["text"],
+                              fit=False, spacing=1.05)
+                yy += bh + 0.18
+            return
+        # a sketch of an app: sidebar, header, cards and a small bar chart, with no made up numbers
+        line = mix(self.c["line"], self.c["bg"], 0.1)
+        sk = mix(self.c["line"], self.c["muted"], 0.25)
+        side = 0.0
+        if kind != "phone":
+            side = min(1.1, w * 0.2)
+            self.box(x, y, side, h, self.c["dark_bg"])
+            for k in range(5):
+                c = self.c["accent"] if k == 0 else mix(self.c["dark_bg"], "FFFFFF", 0.22)
+                self.box(x + 0.22, y + 0.35 + k * 0.42, side - 0.44, 0.12, c, shape="pill")
+        ix, iw = x + side + 0.28, w - side - 0.56
+        self.box(ix, y + 0.3, iw * 0.38, 0.16, self.c["text"], shape="pill", alpha=80)
+        self.box(ix, y + 0.56, iw * 0.25, 0.1, sk, shape="pill")
+        cols = 3 if kind != "phone" else 2
+        cg = 0.18
+        cw = (iw - cg * (cols - 1)) / cols
+        ch = min(1.0, h * 0.24)
+        for k in range(cols):
+            cx0 = ix + k * (cw + cg)
+            hero = k == 0
+            self.box(cx0, y + 0.9, cw, ch, self.c["accent"] if hero else self.c["surface"], shape="rounded",
+                     radius=0.12, line=None if hero else line, **(self._hero_fill() if hero else {}))
+            ink = self.c["on_accent"] if hero else sk
+            self.box(cx0 + 0.16, y + 0.9 + 0.18, cw * 0.4, 0.09, ink, shape="pill", alpha=70 if hero else None)
+            self.box(cx0 + 0.16, y + 0.9 + 0.42, cw * 0.62, 0.2, ink if hero else self.c["text"], shape="pill",
+                     alpha=95 if hero else 75)
+        py = y + 0.9 + ch + 0.22
+        ph = y + h - 0.28 - py
+        if ph > 0.6:
+            self.box(ix, py, iw, ph, self.c["surface"], shape="rounded", radius=0.12, line=line)
+            bars = [0.35, 0.55, 0.45, 0.7, 0.6, 0.85, 0.75, 0.95]
+            nb = len(bars) if kind != "phone" else 5
+            bwid = (iw - 0.5) / nb
+            for k in range(nb):
+                bh = (ph - 0.45) * bars[k]
+                hi = k == nb - 1
+                self.box(ix + 0.25 + k * bwid + bwid * 0.2, py + ph - 0.22 - bh, bwid * 0.6, bh,
+                         self.c["accent"] if hi else mix(self.c["accent"], self.c["surface"], 0.72), shape="rounded",
+                         radius=0.05)
+
+    def l_showcase(self, s):
+        """Text on the left and a product on the right, shown in a browser window or a phone."""
+        self.new_slide(s)
+        kind = s.get("device", "browser")
+        left_w = 5.3
+        top = self.title(s, width=left_w)
+        body = s.get("bullets") or s.get("text", "")
+        self.text(MX, top, left_w - 0.2, BODY_BOTTOM - top, body, 18, self.c["text"], bullets=bool(s.get("bullets")),
+                  minimum=13, gap=0.5)
+        if kind == "phone":
+            pw, ph = 3.1, 6.3
+            px0 = W - MX - 0.9 - pw
+            py0 = (H - ph) / 2 + 0.15
+            self._glow(px0 + pw / 2, py0 + ph / 2, 6.4)
+            self.box(px0, py0, pw, ph, self.c["dark_bg"], shape="rounded", radius=0.45, shadow=True)
+            m = 0.14
+            self._screen("phone", px0 + m, py0 + m + 0.38, pw - 2 * m, ph - 2 * m - 0.62, s)
+            self.box(px0 + pw / 2 - 0.45, py0 + 0.17, 0.9, 0.17, "000000", shape="pill")
+            self.box(px0 + pw / 2 - 0.55, py0 + ph - 0.2, 1.1, 0.05, mix(self.c["dark_bg"], "FFFFFF", 0.5), shape="pill")
+        else:
+            bx0, by0 = left_w + MX + 0.25, 1.3
+            bw, bh = W - 0.55 - bx0, BODY_BOTTOM - by0 + 0.35
+            self._glow(bx0 + bw * 0.45, by0 + bh / 2, 6.8)
+            self.box(bx0, by0, bw, bh, self.c["surface"], shape="rounded", radius=0.18, shadow=True,
+                     line=mix(self.c["line"], self.c["bg"], 0.2))
+            bar = 0.42
+            self.box(bx0, by0, bw, bar, mix(self.c["line"], self.c["bg"], 0.45), shape="rounded", radius=0.18)
+            self.box(bx0, by0 + bar - 0.18, bw, 0.18, mix(self.c["line"], self.c["bg"], 0.45))
+            for k, c in enumerate(("FF5F57", "FEBC2E", "28C840")):
+                self.box(bx0 + 0.22 + k * 0.22, by0 + 0.15, 0.13, 0.13, c, shape="circle")
+            self.box(bx0 + 1.2, by0 + 0.09, min(3.6, bw - 1.6), 0.24, self.c["bg"], shape="pill")
+            if s.get("url"):
+                self.text(bx0 + 1.4, by0 + 0.09, min(3.6, bw - 1.6) - 0.4, 0.24, s["url"], 9, self.c["muted"],
+                          anchor="m", fit=False)
+            self._screen("browser", bx0, by0 + bar, bw, bh - bar, s)
+        self.chrome()
+
+    def _stats_bars(self, s):
+        """Big heavy numbers on floating cards, each over a thin progress bar. The highlighted card is lifted
+        and filled with the accent gradient."""
+        self.new_slide(s)
+        top = self.title(s)
+        stats = s.get("stats", [])[:4]
+        n = max(1, len(stats))
+        gap = 0.32
+        lift = 0.24
+        hi = s.get("highlight")
+        cw = (W - 2 * MX - gap * (n - 1)) / n
+        y0 = top + 0.1 + (lift if hi is not None else 0)
+        ch = BODY_BOTTOM + 0.15 - y0
+        if self.shadows:  # a soft band the cards float over
+            self.box(0, y0 + ch * 0.55, W, H - (y0 + ch * 0.55), self.band())
+        pad = 0.38
+        has_icons = any(st.get("icon") for st in stats)
+        size = 60 if n <= 3 else 54
+        for i, st in enumerate(stats):
+            on = hi == i
+            x = MX + i * (cw + gap)
+            y = y0 - (lift if on else 0)
+            if on:
+                self.box(x, y, cw, ch, None, shape="rounded", shadow=self.shadows or False, **self._hero_fill())
+            else:
+                self.card(x, y, cw, ch)
+            ink = "FFFFFF" if on else self.c["text"]
+            soft = mix("FFFFFF", self.c["accent"], 0.18) if on else self.c["muted"]
+            cy = y + pad
+            if has_icons:
+                if st.get("icon"):
+                    chip = "FFFFFF" if on else mix(self.c["accent"], "FFFFFF", 0.86)
+                    self.box(x + pad, cy, 0.62, 0.62, chip, shape="rounded")
+                    self.icon(st["icon"], x + pad + 0.16, cy + 0.16, 0.3, self.c["accent_text"])
+                self.text(x + pad + 0.8, cy, cw - 2 * pad - 0.8, 0.62, st.get("label", "").upper(), 11, ink,
+                          bold=True, letter=1.2, anchor="m", minimum=8)
+                cy += 0.62 + 0.25
+            else:
+                self.text(x + pad, cy, cw - 2 * pad, 0.4, st.get("label", "").upper(), 11, ink, bold=True,
+                          letter=1.2, minimum=8)
+                cy += 0.5
+            self.text(x + pad, cy, cw - 2 * pad, 1.05, st.get("value", ""), size, ink if on else self.c["text"],
+                      font=self.hfont, bold=True, minimum=24, anchor="b", spacing=0.95)
+            by = cy + 1.25
+            pct = st.get("percent")
+            track = "FFFFFF" if on else mix(self.c["line"], self.c["bg"], 0.1)
+            fill = "FFFFFF" if on else self.c["accent"]
+            if pct is not None:
+                self.box(x + pad, by, cw - 2 * pad, 0.07, track, alpha=30 if on else None)
+                self.box(x + pad, by, (cw - 2 * pad) * max(0, min(100, pct)) / 100, 0.07, fill)
+            else:
+                self.box(x + pad, by, 0.6, 0.07, fill)
+            self.text(x + pad, by + 0.3, cw - 2 * pad, y + ch - pad - by - 0.3, st.get("text", ""), 14, soft,
+                      minimum=11)
+        self.chrome()
+
+    @staticmethod
+    def _chunks(word):
+        w = strip_marks(word).upper().replace(" ", "")
+        size = 2 if len(w) <= 6 else 3
+        parts = [w[i:i + size] for i in range(0, len(w), size)]
+        if len(parts) > 1 and len(parts[-1]) == 1:
+            parts[-2] += parts.pop()
+        return parts
+
+    def l_feature(self, s):
+        """One giant word broken into stacked letters, beside a dark or photo panel and a few points."""
+        self.new_slide(s)
+        flip = s.get("side", "right") == "left"
+        pw = 4.1
+        px0 = 5.35 if not flip else MX + 2.9
+        wx0, wx1 = (px0 + pw + 0.45, W - MX) if not flip else (MX, px0 - 0.4)
+        lx = MX if not flip else px0 + pw + 0.5
+        lw = (px0 - 0.5 - MX) if not flip else (W - MX - lx)
+        # the panel: a photo with a dark wash, or a dark block with a soft glow
+        py0 = 0.75 if self.track_names else 0
+        if s.get("image") and self.resolve(s["image"]):
+            self.picture(s["image"], px0, py0, pw, H - py0)
+            self.box(px0, py0, pw, H - py0, self.c["dark_bg"], alpha=35)
+        else:
+            self.box(px0, py0, pw, H - py0, self.c["dark_bg"])
+            self._glow(px0 + pw / 2, (H + py0) / 2, 4.0, dark=True)
+            if s.get("icon"):
+                self.icon(s["icon"], px0 + pw / 2 - 0.6, (H + py0) / 2 - 0.6, 1.2, self.c["accent"])
+        if s.get("label"):
+            self.text(px0 + 0.35 - 2.6, H / 2 - 0.15, 5.2, 0.3, s["label"].upper(), 10, self.c["dark_muted"],
+                      bold=True, letter=2, align="c", anchor="m", fit=False, rotation=-90)
+        sq = 0.95
+        sx = px0 - sq / 2 if not flip else px0 + pw - sq / 2
+        self.box(sx, H - 1.75, sq, sq, self.c["accent"], shadow=True)
+        self.icon(s.get("badge_icon", "arrow-right"), sx + sq / 2 - 0.22, H - 1.75 + sq / 2 - 0.22, 0.44,
+                  self.c["on_accent"])
+        # the stacked word
+        parts = self._chunks(s.get("word", "IDEA"))
+        parts[-1] += "."
+        ww = wx1 - wx0
+        hh = H - 1.6
+        size = 160
+        widest = max(parts, key=lambda p: text_width(p, self.hfont, 100, True))
+        size = min(size, int(100 * ww / max(0.01, text_width(widest, self.hfont, 100, True))))
+        size = min(size, int(hh / len(parts) / 0.95 * 72))
+        lh = size * 0.95 / 72
+        y0 = (H - lh * len(parts)) / 2
+        for k, p in enumerate(parts):
+            last = k == len(parts) - 1
+            self.text(wx0 - 0.2, y0 + k * lh, ww + 0.4, lh + 0.1,
+                      (p[:-1] + "[.]") if last else p, size, self.c["text"], font=self.hfont, bold=True,
+                      align="l" if flip else "r", anchor="m", fit=False, spacing=0.9, accent=self.c["accent"])
+        # the text side
+        top = self.title(s, width=lw, x=lx)
+        if s.get("text"):
+            self.text(lx, top - 0.1, lw, 1.1, s["text"], 15, self.c["muted"], minimum=12)
+            top += 1.15
+        items = s.get("items", [])[:3]
+        step = min(1.08, (BODY_BOTTOM + 0.25 - top) / max(1, len(items)))
+        ch = step - 0.16
+        for k, it in enumerate(items):
+            yy = top + k * step
+            if ch < 0.7:
+                self.warnings.append(f"slide {self.page}: not enough room for every feature item; shorten the text")
+                break
+            # each item is a small floating tile
+            self.card(lx, yy, lw - 0.2, ch)
+            cs = 0.5
+            self.box(lx + 0.2, yy + (ch - cs) / 2, cs, cs, self.c["accent"] if k == 0 else self.c["dark_bg"],
+                     shape="rounded")
+            self.icon(it.get("icon", "sparkles"), lx + 0.2 + 0.12, yy + (ch - cs) / 2 + 0.12, 0.26,
+                      self.c["on_accent"] if k == 0 else "FFFFFF")
+            self.text(lx + 0.9, yy + 0.12, lw - 1.3, 0.32, it.get("title", "").upper(), 12, self.c["text"], bold=True,
+                      letter=1, minimum=10)
+            self.text(lx + 0.9, yy + 0.4, lw - 1.15, ch - 0.42, it.get("text", ""), 12, self.c["muted"], minimum=10)
+        self.chrome()
+
+    def l_mosaic(self, s):
+        """A cluster of diamonds holding photos, icons or short labels, beside the title and text."""
+        self.new_slide(s)
+        tiles = s.get("tiles", [])[:5]
+        n = max(1, len(tiles))
+        lw = 5.4
+        top = self.title(s, width=lw)
+        body = s.get("bullets") or s.get("text", "")
+        if body:
+            self.text(MX, top, lw - 0.3, 1.9, body, 16, self.c["muted"] if s.get("text") else self.c["text"],
+                      bullets=bool(s.get("bullets")), minimum=12, gap=0.45)
+        if s.get("value"):
+            # the number floats on its own card
+            cw, chh = lw - 0.3, 1.6
+            vy = BODY_BOTTOM - chh + 0.1
+            self.card(MX, vy, cw, chh)
+            self.text(MX + 0.35, vy + 0.15, 2.4, 0.95, s["value"], 50, self.c["text"], font=self.hfont, bold=True,
+                      minimum=28, anchor="b")
+            bw = 2.2
+            self.box(MX + 0.35, vy + 1.2, bw, 0.07, mix(self.c["line"], self.c["bg"], 0.1))
+            self.box(MX + 0.35, vy + 1.2, bw * min(1, max(0, s.get("percent", 60)) / 100), 0.07, self.c["accent"])
+            if s.get("caption"):
+                self.text(MX + 2.85, vy + 0.2, cw - 3.1, chh - 0.4, s["caption"].upper(), 12, self.c["text"],
+                          bold=True, letter=1, anchor="m", minimum=9)
+        lattice = {1: [(0, 0)], 2: [(0, 0), (1, 1)], 3: [(0, 0), (1, 0), (0, 1)], 4: [(0, 0), (1, 0), (0, 1), (1, 1)],
+                   5: [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)]}[n]
+        span = max(i + j for i, j in lattice) + 2
+        avail_h = BODY_BOTTOM - 0.45
+        step = min(avail_h / span, (W - MX - lw - 0.9) / (max(i - j for i, j in lattice) - min(i - j for i, j in lattice) + 2))
+        d = step * 2 - 0.12
+        mid = (max(i - j for i, j in lattice) + min(i - j for i, j in lattice)) / 2
+        cx = (lw + MX + 0.6 + W - MX) / 2
+        cy0 = (H - span * step) / 2 + step
+        fills = [self.c["accent"], self.c["dark_bg"], self.c["surface"], self.c["ramp"][1], self.c["ramp"][-1]]
+        for k, ((i, j), tl) in enumerate(zip(lattice, tiles)):
+            x = cx + (i - j - mid) * step
+            y = cy0 + (i + j) * step
+            if tl.get("image") and self.resolve(tl["image"]):
+                self.picture(tl["image"], x - d / 2, y - d / 2, d, d, shape="diamond")
+                continue
+            f = tl.get("fill") and self.c.get(tl["fill"]) or fills[k % len(fills)]
+            self.box(x - d / 2, y - d / 2, d, d, f, shape="diamond", shadow=self.shadows)
+            ink = ink_on(f, self.c["text"])
+            isz = d * 0.2
+            ty = y - (0.25 if tl.get("title") else 0)
+            if tl.get("icon"):
+                self.icon(tl["icon"], x - isz / 2, ty - isz / 2, isz, ink if f != self.c["surface"] else self.c["accent"])
+            if tl.get("title"):
+                self.text(x - d * 0.3, ty + isz / 2 + 0.08, d * 0.6, 0.5, tl["title"].upper(), 11, ink, bold=True,
+                          letter=1, align="c", minimum=8)
         self.chrome()
 
     def l_process(self, s):
@@ -1216,6 +1977,18 @@ def cmd_build(a):
     print(f"Built {len(spec['slides'])} slides in the {theme['name']} theme:")
     for m in made:
         print("  " + m)
+    groups = {}
+    for page, what, old, bg, new in deck.contrast_fixes:
+        groups.setdefault((what, old, bg, new), []).append(page)
+    print(f"Contrast: checked {deck.contrast_checked} pieces of text and icons against what sits behind them"
+          + (f"; adjusted {len(deck.contrast_fixes)} so they read clearly:" if groups else ", all read clearly."))
+    for k, ((what, old, bg, new), pages) in enumerate(sorted(groups.items(), key=lambda g: g[1][0])):
+        if k == 8:
+            print(f"  and {len(groups) - 8} more kinds")
+            break
+        where = ", ".join(str(p) for p in sorted(set(pages)))
+        print(f"  {what} #{old} on #{bg} ({contrast(old, bg):.1f}:1) is now #{new} ({contrast(new, bg):.1f}:1), "
+              f"slide{'s' if len(set(pages)) > 1 else ''} {where}")
     for w in deck.warnings:
         print("WARNING:", w)
     if skipped:
