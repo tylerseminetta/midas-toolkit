@@ -26,6 +26,7 @@ A deck is one JSON file. The script reads it and draws every slide the same way 
 | `title` | Name of the deck, used for the browser tab. Optional. |
 | `footer` | Small text at the bottom of content slides, like the company and the occasion. Optional. |
 | `brand` | Optional. `logo`: a path to a PNG or JPG, shown at the top right of content slides and on the cover. `colors`: any theme color to replace, usually just `accent`; a matching set of shades is made from it. `fonts`: `{"heading": "Georgia", "body": "Arial"}` to change fonts, but stay with fonts every computer has (Arial, Georgia, Verdana, Trebuchet MS, Tahoma). |
+| `tracker` | Optional. A thin progress line along the top of every content slide, and the deck's sections with the current one lit. The sections are the `agenda` items. It's on by default when the deck has an agenda with three or more items and at least eight slides; `false` turns it off, `true` turns it on. |
 | `slides` | The slides, in order. |
 
 ## Keys every slide can use
@@ -37,6 +38,7 @@ A deck is one JSON file. The script reads it and draws every slide the same way 
 | `kicker` | A small label above the title, like "WHY NOW". Optional. |
 | `subtitle` | One supporting line under the title. Optional. |
 | `notes` | Speaker notes. Put cut detail, sources and photo credits here. |
+| `section` | Which agenda item this slide belongs to, for the tracker: a number from 1, or the item's text. Optional: a `kicker` that matches an agenda item does the same, and so does a `section` slide's title, and slides after it stay in that section until the next match. |
 
 Paths to images are relative to the plan file. A missing image shows as a tinted frame with an icon and a warning.
 
@@ -69,6 +71,16 @@ Paths to images are relative to the plan file. A missing image shows as a tinted
 **pyramid**: three to five levels, from the top. `levels`: `{"title", "text", "label"}`; `label` is the short word inside the level, `icon` works for the top one.
 
 **venn**: two or three overlapping circles. `sets`: `{"title", "text"}`, `center` (where they meet).
+
+**hub**: one idea in the middle with up to ten parts around it, joined by spokes, like a product and its features or a team and its partners. `center` (`{"title", "icon"}` or just text), `items`: `{"icon", "title", "text"}` with a very short `text` (four words or so). `highlight` lights one.
+
+**bento**: a grid of cards in mixed sizes, like a modern product page. `cards`: the first is the big hero card, then up to four smaller ones, each `{"icon", "value", "title", "text"}` (all optional but the title). With four small cards the last one is dark; `dark_card` picks another (0 for the first small card) or `null` for none.
+
+**showcase**: text on the left and a mocked up screen on the right. `bullets` or `text`. `device`: `browser` (default) or `phone`. What's on the screen:
+* `chat`: a list of `{"from": "user" or "ai", "text"}`, up to four, drawn as a chat with a message bar. Good for showing what to say to an AI tool.
+* `image`: a screenshot that fills the screen.
+* neither: a sketch of an app (sidebar, cards, a bar chart) with no numbers on it.
+* `url`: the text in the browser's address bar.
 
 **chart**: a real chart, editable in PowerPoint. `chart`: `{"type", "categories", "series", "highlight", "number_format"}`.
 * `type`: `column`, `bar`, `line`, `pie`, `doughnut` or `stacked`.

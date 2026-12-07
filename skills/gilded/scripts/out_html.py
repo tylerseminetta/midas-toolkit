@@ -116,7 +116,8 @@ class HtmlOut:
             base += f"transform:rotate({b['rotation']}deg);"
         fill = "transparent"
         if b.get("gradient"):
-            fill = f"linear-gradient(180deg,{css_color(b['gradient'][0])},{css_color(b['gradient'][1])})"
+            fill = (f"linear-gradient({b.get('grad_angle', 180)}deg,{css_color(b['gradient'][0])},"
+                    f"{css_color(b['gradient'][1])})")
         elif b.get("fill"):
             fill = css_color(b["fill"], b.get("alpha"))
         shadow = "filter:drop-shadow(0 6px 12px rgba(26,31,54,.10));" if b.get("shadow") else ""

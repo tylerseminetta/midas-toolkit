@@ -73,6 +73,11 @@ class PptxOut:
             st = shp.fill.gradient_stops
             st[0].color.rgb = rgb(c1)
             st[1].color.rgb = rgb(c2)
+            # Angles follow CSS (180 is top to bottom); DrawingML measures clockwise from left to right.
+            lin = shp._element.spPr.find(qn("a:gradFill")).find(qn("a:lin"))
+            if lin is not None:
+                lin.set("ang", str(int(((b.get("grad_angle", 180) - 90) % 360) * 60000)))
+                lin.set("scaled", "0")
         elif b.get("fill"):
             shp.fill.solid()
             shp.fill.fore_color.rgb = rgb(b["fill"])

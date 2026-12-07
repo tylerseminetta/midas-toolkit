@@ -64,7 +64,8 @@ The short version:
 * About 40 words of body text at most, five bullets at most, each under 12 words. Extra detail goes in `notes`, so nothing is lost.
 * Pick the layout from the content: a number becomes `stats` or `big_number`, steps become `process`, dates become `timeline`, options become `columns` or `matrix`, data becomes `chart`.
 * Never invent numbers, quotes, names or logos. If a slide needs data you don't have, ask, or mark it plainly as a placeholder in round brackets, like (Your name), and tell the person. Square brackets would color the words instead.
-* Vary the layouts. Avoid three bullet slides in a row.
+* Vary the layouts. Avoid three bullet slides in a row, and use at least one showpiece (`hub`, `bento` or `showcase`) in a longer deck.
+* For a deck of eight slides or more, add an `agenda` and give each slide a `kicker` that matches one of its items. A tracker then shows the sections at the top of every slide, with the current one lit.
 
 ### 3. Build the preview and check it
 
