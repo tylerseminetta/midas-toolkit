@@ -1,0 +1,20 @@
+{
+  "name": "cobalt",
+  "label": "Cobalt",
+  "good_for": "Pitch decks, strategy, product and sales. Clean, confident, lots of air.",
+  "fonts": {"heading": "Arial", "body": "Arial"},
+  "colors": {
+    "bg": "F3F4F6",
+    "surface": "FFFFFF",
+    "text": "15171C",
+    "muted": "6B7280",
+    "line": "E3E5EA",
+    "accent": "1F3FE0",
+    "on_accent": "FFFFFF",
+    "dark_bg": "15171C",
+    "dark_text": "FFFFFF",
+    "dark_muted": "A3A9B6",
+    "ramp": ["9DB0FF", "6F87F7", "4A64EE", "1F3FE0", "142BA8", "0D1E78"]
+  },
+  "style": {"corners": "soft", "shadow": true, "background": "plain", "chrome": "tile", "tile_shape": "hexagon"}
+}

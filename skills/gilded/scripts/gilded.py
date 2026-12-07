@@ -1,0 +1,1324 @@
+#!/usr/bin/env python3
+"""gilded: build a slide deck once, then export it as HTML, PowerPoint or PDF.
+
+    python gilded.py build deck.json                      # deck.html, the preview you look at in Claude
+    python gilded.py build deck.json -f pptx,pdf          # the files the user asked for
+    python gilded.py build deck.json -f html --sheet      # plus a contact sheet image to check the slides
+    python gilded.py themes                               # list the themes
+    python gilded.py brand logo.png                       # suggest brand colors from a logo
+
+The deck spec format is in reference/deck-spec.md. Needs python-pptx for PowerPoint output.
+Pillow is strongly recommended: it tints icons, crops photos and measures text so nothing overflows.
+"""
+import argparse
+import hashlib
+import json
+import math
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SKILL = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError:
+    Image = ImageDraw = ImageFont = None
+
+from out_html import HtmlOut  # noqa: E402
+
+W, H = 13.333, 7.5          # 16:9 slide in inches
+MX = 0.75                   # side margin
+TOP = 0.6                   # title top
+BODY_TOP = 1.95             # content starts here at the latest
+BODY_BOTTOM = H - 0.95      # content ends here
+CACHE = os.path.join(tempfile.gettempdir(), "gilded-cache")
+os.makedirs(CACHE, exist_ok=True)
+
+
+# ---------------------------------------------------------------- colors
+
+def hex_clean(h):
+    return str(h).strip().lstrip("#").upper()
+
+
+def _to_rgb(h):
+    h = hex_clean(h)
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def _to_hex(c):
+    return "".join(f"{max(0, min(255, round(v * 255))):02X}" for v in c)
+
+
+def mix(a, b, t):
+    """Blend color a toward color b by t (0 to 1)."""
+    ca, cb = _to_rgb(a), _to_rgb(b)
+    return _to_hex(tuple(x + (y - x) * t for x, y in zip(ca, cb)))
+
+
+def luminance(h):
+    def ch(c):
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (ch(c) for c in _to_rgb(h))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a, b):
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def ink_on(fill, dark="15171C"):
+    """White or dark text, whichever reads better on this fill."""
+    return "FFFFFF" if contrast("FFFFFF", fill) >= contrast(dark, fill) else dark
+
+
+def ramp_from(accent):
+    """Six steps from light to deep around one accent color."""
+    return [mix(accent, "FFFFFF", 0.62), mix(accent, "FFFFFF", 0.4), mix(accent, "FFFFFF", 0.2),
+            hex_clean(accent), mix(accent, "000000", 0.25), mix(accent, "000000", 0.45)]
+
+
+# ---------------------------------------------------------------- theme
+
+def theme_names():
+    return sorted(f[:-5] for f in os.listdir(os.path.join(SKILL, "themes")) if f.endswith(".json"))
+
+
+def load_theme(name_or_path, brand=None, base_dir="."):
+    path = name_or_path
+    if not os.path.exists(path):
+        path = os.path.join(SKILL, "themes", f"{name_or_path}.json")
+    if not os.path.exists(path):
+        sys.exit(f"Theme '{name_or_path}' not found. Pick one of: {', '.join(theme_names())}")
+    with open(path) as f:
+        t = json.load(f)
+    c = t["colors"]
+    brand = brand or {}
+    bc = brand.get("colors") or {}
+    for k, v in bc.items():
+        c[k] = [hex_clean(x) for x in v] if isinstance(v, list) else hex_clean(v)
+    if "accent" in bc and "ramp" not in bc:
+        c["ramp"] = ramp_from(c["accent"])
+    if brand.get("fonts"):
+        t["fonts"].update(brand["fonts"])
+    c["ramp"] = [hex_clean(x) for x in c["ramp"]]
+    # The accent used for words must stay readable on the background.
+    at = c["accent"]
+    while contrast(at, c["bg"]) < 3.0 and luminance(at) > 0.02:
+        at = mix(at, "000000", 0.12)
+    c["accent_text"] = at
+    c["on_accent"] = ink_on(c["accent"], c["text"])
+    al = c["accent"]
+    while contrast(al, c["dark_bg"]) < 3.0 and luminance(al) < 0.9:
+        al = mix(al, "FFFFFF", 0.15)
+    c["accent_on_dark"] = al
+    t.setdefault("style", {})
+    logo = brand.get("logo")
+    if logo and not os.path.isabs(logo):
+        logo = os.path.join(base_dir, logo)
+    t["logo"] = logo if logo and os.path.exists(logo) else None
+    return t
+
+
+# ---------------------------------------------------------------- text measuring
+
+FONT_FILES = {
+    "Arial": ("Arial.ttf", "arial.ttf", "LiberationSans-Regular.ttf"),
+    "Arial-b": ("Arial Bold.ttf", "arialbd.ttf", "LiberationSans-Bold.ttf"),
+    "Georgia": ("Georgia.ttf", "georgia.ttf", "DejaVuSerif.ttf"),
+    "Georgia-b": ("Georgia Bold.ttf", "georgiab.ttf", "DejaVuSerif-Bold.ttf"),
+    "Verdana": ("Verdana.ttf", "verdana.ttf", "DejaVuSans.ttf"),
+    "Verdana-b": ("Verdana Bold.ttf", "verdanab.ttf", "DejaVuSans-Bold.ttf"),
+    "Trebuchet MS": ("Trebuchet MS.ttf", "trebuc.ttf", "DejaVuSans.ttf"),
+    "Trebuchet MS-b": ("Trebuchet MS Bold.ttf", "trebucbd.ttf", "DejaVuSans-Bold.ttf"),
+    "Tahoma": ("Tahoma.ttf", "tahoma.ttf", "DejaVuSans.ttf"),
+    "Tahoma-b": ("Tahoma Bold.ttf", "tahomabd.ttf", "DejaVuSans-Bold.ttf"),
+}
+FONT_DIRS = ["/System/Library/Fonts/Supplemental", "/Library/Fonts", os.path.expanduser("~/Library/Fonts"),
+             "C:/Windows/Fonts", "/usr/share/fonts", "/usr/local/share/fonts"]
+WIDTH_FACTOR = {"Arial": 0.52, "Georgia": 0.55, "Verdana": 0.62, "Trebuchet MS": 0.52, "Tahoma": 0.53}
+_font_cache = {}
+
+
+def _find_font_file(fname):
+    for d in FONT_DIRS:
+        if not os.path.isdir(d):
+            continue
+        p = os.path.join(d, fname)
+        if os.path.exists(p):
+            return p
+        for root, _, files in os.walk(d):
+            if fname in files:
+                return os.path.join(root, fname)
+    return None
+
+
+def _pil_font(font, bold):
+    key = (font, bold)
+    if key not in _font_cache:
+        f = None
+        if ImageFont is not None:
+            for fname in FONT_FILES.get(font + ("-b" if bold else ""), ()):
+                p = _find_font_file(fname)
+                if p:
+                    try:
+                        f = ImageFont.truetype(p, 100)
+                        break
+                    except OSError:
+                        pass
+        _font_cache[key] = f
+    return _font_cache[key]
+
+
+def text_width(s, font, size, bold=False):
+    """Width of a string in inches."""
+    f = _pil_font(font, bold)
+    if f is not None:
+        return f.getlength(s) / 100 * size / 72
+    return len(s) * WIDTH_FACTOR.get(font, 0.55) * (1.07 if bold else 1) * size / 72
+
+
+def count_lines(text, font, size, width, bold=False):
+    lines = 0
+    for para in str(text).split("\n"):
+        words = para.split()
+        if not words:
+            lines += 1
+            continue
+        cur, n = "", 1
+        for w in words:
+            trial = (cur + " " + w).strip()
+            if text_width(trial, font, size, bold) <= width or not cur:
+                cur = trial
+            else:
+                n += 1
+                cur = w
+            # A single word wider than the box breaks across lines.
+            ww = text_width(w, font, size, bold)
+            if ww > width:
+                n += int(ww // width)
+        lines += n
+    return lines
+
+
+def strip_marks(s):
+    return str(s).replace("[", "").replace("]", "")
+
+
+def runs_of(s):
+    """'Grow [faster] now' -> [('Grow ', False), ('faster', True), (' now', False)]"""
+    import re
+    out = []
+    for part in re.split(r"(\[[^\]]*\])", str(s)):
+        if part:
+            out.append((part[1:-1], True) if part.startswith("[") and part.endswith("]") else (part, False))
+    return out
+
+
+# ---------------------------------------------------------------- engine
+
+class Deck:
+    """Lays out slides and sends every shape to each output (HTML, PowerPoint)."""
+
+    def __init__(self, theme, spec, outs, base_dir="."):
+        self.t = theme
+        self.c = theme["colors"]
+        self.spec = spec
+        self.outs = outs
+        self.hfont = theme["fonts"]["heading"]
+        self.bfont = theme["fonts"]["body"]
+        self.page = 0
+        self.base_dir = base_dir
+        self.warnings = []
+        self.shadows = bool(theme["style"].get("shadow"))
+
+    # ---- primitives
+
+    def radius(self, w, h):
+        style = self.t["style"].get("corners", "soft")
+        ss = min(w, h)
+        if style == "pill":
+            return ss / 2 if ss < 1.2 else 0.32
+        return {"square": 0.0, "soft": 0.1, "round": 0.2}.get(style, 0.1)
+
+    def box(self, x, y, w, h, fill=None, shape="rect", line=None, line_w=1.0, shadow=False, alpha=None,
+            rotation=0, radius=None, **extra):
+        if shape == "pill":
+            shape, radius = "rounded", min(w, h) / 2
+        elif shape == "rounded" and radius is None:
+            radius = self.radius(w, h)
+        b = dict(x=x, y=y, w=w, h=h, fill=fill, shape=shape, line=line, line_w=line_w, shadow=shadow,
+                 alpha=alpha, rotation=rotation, radius=radius or 0, **extra)
+        return [o.box(b) for o in self.outs]
+
+    def text(self, x, y, w, h, content, size=18, color=None, font=None, bold=False, align="l", anchor="t",
+             minimum=None, spacing=1.12, accent=None, bullets=False, italic=False, gap=0.35, letter=0,
+             fit=True, into=None, bullet_color=None):
+        """Add text that fits its box. content is a string or a list of paragraphs.
+        Words in [brackets] get the accent color."""
+        font = font or self.bfont
+        paras = content if isinstance(content, list) else [content]
+        paras = [str(p) for p in paras if p is not None and str(p) != ""]
+        if not paras:
+            return
+        indent = 0.32 * size / 20 if bullets else 0
+        use_gap = gap if (bullets or len(paras) > 1) else 0
+        if fit:
+            minimum = minimum or max(12, int(size * 0.7))
+            while size > minimum and self._height(paras, font, size, w - indent, bold, spacing, use_gap) > h:
+                size -= 1
+            if bullets:
+                indent = 0.32 * size / 20
+            if self._height(paras, font, size, w - indent, bold, spacing, use_gap) > h * 1.08:
+                self.warnings.append(f"slide {self.page}: text may overflow: '{strip_marks(paras[0])[:50]}'")
+        t = dict(x=x, y=y, w=w, h=h, paras=[runs_of(p) for p in paras], size=size,
+                 color=color or self.c["text"], accent=accent or self.c["accent_text"], font=font, bold=bold,
+                 italic=italic, align=align, anchor=anchor, spacing=spacing, gap=use_gap, bullets=bullets,
+                 indent=indent, bullet_color=bullet_color or self.c["accent"], letter=letter)
+        for i, o in enumerate(self.outs):
+            o.text(t, into=into[i] if into else None)
+
+    @staticmethod
+    def _height(paras, font, size, width, bold, spacing, gap):
+        lines = sum(count_lines(strip_marks(p), font, size, width, bold) for p in paras)
+        return lines * size * 1.2 * spacing / 72 + gap * size / 72 * max(0, len(paras) - 1)
+
+    def label_in(self, handle, w, h, content, size, color, bold=True, font=None, minimum=None):
+        """Centered text inside a shape made by box()."""
+        self.text(0, 0, w * 0.86, h * 0.86, content, size, color, font=font or self.hfont, bold=bold, align="c",
+                  anchor="m", minimum=minimum, into=handle)
+
+    def image(self, path, x, y, w, h, shape="rect", radius=0):
+        for o in self.outs:
+            o.image(path, x, y, w, h, shape, radius)
+
+    def icon(self, name, x, y, size, color):
+        if not name:
+            return
+        src = os.path.join(SKILL, "icons", f"{name}.png")
+        if not os.path.exists(src):
+            self.warnings.append(f"slide {self.page}: no icon called '{name}' (see the icons folder)")
+            return
+        tinted = None
+        if Image is not None:
+            tinted = os.path.join(CACHE, f"icon-{name}-{color}.png")
+            if not os.path.exists(tinted):
+                im = Image.open(src).convert("RGBA")
+                solid = Image.new("RGBA", im.size, tuple(int(color[i:i + 2], 16) for i in (0, 2, 4)) + (255,))
+                solid.putalpha(im.getchannel("A"))
+                solid.save(tinted)
+        for o in self.outs:
+            o.icon(src, tinted, x, y, size, color)
+
+    def resolve(self, path):
+        if not path:
+            return None
+        p = path if os.path.isabs(path) else os.path.join(self.base_dir, path)
+        return p if os.path.exists(p) else None
+
+    def picture(self, path, x, y, w, h, shape="rect", placeholder_icon="sparkles"):
+        """A photo cropped to fill its frame, clipped to a shape. A tinted frame with an icon when there is none."""
+        real = self.resolve(path)
+        if shape == "pill":
+            shape_r = ("rounded", min(w, h) / 2)
+        elif shape == "rounded":
+            shape_r = ("rounded", self.radius(w, h))
+        else:
+            shape_r = (shape, 0)
+        if not real:
+            if path:
+                self.warnings.append(f"slide {self.page}: image not found: {path}")
+            self.box(x, y, w, h, mix(self.c["accent"], self.c["bg"], 0.82),
+                     shape="rounded" if shape == "rect" else shape)
+            s = min(w, h) * 0.3
+            self.icon(placeholder_icon, x + (w - s) / 2, y + (h - s) / 2, s, self.c["accent"])
+            return
+        crop = real
+        if Image is not None:
+            im = Image.open(real).convert("RGB")
+            target = w / h
+            iw, ih = im.size
+            if iw / ih > target:
+                nw = int(ih * target)
+                im = im.crop(((iw - nw) // 2, 0, (iw - nw) // 2 + nw, ih))
+            else:
+                nh = int(iw / target)
+                top = max(0, int((ih - nh) * 0.35))
+                im = im.crop((0, top, iw, top + nh))
+            if im.size[0] > 1800:
+                im = im.resize((1800, int(1800 / target)))
+            key = hashlib.md5(f"{real}{os.path.getmtime(real)}{w:.2f}{h:.2f}".encode()).hexdigest()[:12]
+            crop = os.path.join(CACHE, f"img-{key}.jpg")
+            im.save(crop, quality=86)
+        self.image(crop, x, y, w, h, shape_r[0], shape_r[1])
+
+    def ramp(self, n):
+        """n colors from the theme ramp, light to deep."""
+        r = self.c["ramp"]
+        if n == 1:
+            return [self.c["accent"]]
+        if n <= len(r):
+            start = 0 if n >= 5 else 1
+            return [r[round(start + i * (len(r) - 1 - start) / (n - 1))] for i in range(n)]
+        return [r[i % len(r)] for i in range(n)]
+
+    def surface_line(self):
+        """Cards need an outline when they would vanish into the background."""
+        if self.shadows:
+            return None
+        return self.c["line"] if contrast(self.c["surface"], self.c["bg"]) < 1.08 else None
+
+    # ---- slide frame
+
+    def new_slide(self, s, dark=False):
+        self.page += 1
+        bg = self.c["dark_bg"] if dark else self.c["bg"]
+        dots = (not dark) and self.t["style"].get("background") == "dots"
+        dot_color = mix(self.c["line"], "000000", 0.12)
+        dots_png = self._dots_png(dot_color) if dots else None
+        for o in self.outs:
+            o.begin_slide(bg, dots=dots_png if dots else None, notes=s.get("notes"), dot_color=dot_color)
+
+    def _dots_png(self, dot_color):
+        if Image is None:
+            return None
+        path = os.path.join(CACHE, f"dots-{self.c['bg']}-{dot_color}.png")
+        if not os.path.exists(path):
+            scale = 100
+            im = Image.new("RGB", (int(W * scale), int(H * scale)), tuple(int(self.c["bg"][i:i + 2], 16) for i in (0, 2, 4)))
+            d = ImageDraw.Draw(im)
+            dot = tuple(int(dot_color[i:i + 2], 16) for i in (0, 2, 4))
+            step = 0.2 * scale
+            yy = step / 2
+            while yy < im.size[1]:
+                xx = step / 2
+                while xx < im.size[0]:
+                    d.ellipse((xx - 1.3, yy - 1.3, xx + 1.3, yy + 1.3), fill=dot)
+                    xx += step
+                yy += step
+            im.save(path)
+        return path
+
+    def chrome(self, dark=False):
+        """Page number, footer and logo on content slides."""
+        style = self.t["style"].get("chrome", "footer")
+        muted = self.c["dark_muted"] if dark else self.c["muted"]
+        footer = self.spec.get("footer", "")
+        if style == "tile":
+            tile = self.box(0, H - 0.62, 0.62, 0.62,
+                            self.c["surface"] if not dark else mix(self.c["dark_bg"], "FFFFFF", 0.08))
+            self.label_in(tile, 0.62, 0.62, str(self.page), 10, muted, bold=False, font=self.bfont)
+            self.box(0.28, H / 2 - 0.06, 0.3, 0.025, muted)
+            self.box(0.28, H / 2 + 0.04, 0.18, 0.025, muted)
+            if footer:
+                self.text(0.9, H - 0.45, 6, 0.3, footer, 10, muted, fit=False)
+        else:
+            self.text(MX, H - 0.55, 7, 0.3, footer, 10, muted, fit=False)
+            self.text(W - MX - 1, H - 0.55, 1, 0.3, str(self.page), 10, muted, align="r", fit=False)
+        if self.t.get("logo"):
+            self.logo(W - MX, 0.5, 0.42)
+
+    def logo(self, right, top, height, left=None):
+        path = self.t["logo"]
+        ratio = 3.0
+        if Image is not None:
+            with Image.open(path) as im:
+                ratio = im.size[0] / im.size[1]
+        w = min(height * ratio, 2.2)
+        x = left if left is not None else right - w
+        self.image(path, x, top, w, w / ratio)
+
+    def title(self, s, dark=False, width=None, x=MX, size=34):
+        color = self.c["dark_text"] if dark else self.c["text"]
+        acc = self.c["accent_on_dark"] if dark else self.c["accent_text"]
+        width = width or (W - 2 * MX - (1.6 if self.t.get("logo") else 0))
+        y = TOP
+        if s.get("kicker"):
+            self.text(x, y, width, 0.3, s["kicker"].upper(), 11, acc, bold=True, letter=1.5, fit=False)
+            y += 0.38
+        t = s.get("title", "")
+        self.text(x, y, width, 1.15, t, size, color, font=self.hfont, bold=True, accent=acc, minimum=24, spacing=1.0)
+        lines = min(2, count_lines(strip_marks(t), self.hfont, size, width, True))
+        bottom = y + lines * size * 1.25 / 72
+        if s.get("subtitle"):
+            self.text(x, bottom + 0.12, width, 0.6, s["subtitle"], 16,
+                      self.c["dark_muted"] if dark else self.c["muted"], minimum=13)
+            bottom += 0.6
+        return max(BODY_TOP, bottom + 0.4)
+
+    # ---- layouts
+
+    def build(self):
+        for i, s in enumerate(self.spec["slides"]):
+            layout = s.get("layout", "bullets")
+            fn = getattr(self, "l_" + layout, None)
+            if fn is None:
+                self.warnings.append(f"slide {i + 1}: unknown layout '{layout}', used bullets")
+                fn = self.l_bullets
+            fn(s)
+
+    def _decor(self, image=None, light=False):
+        """Big rotated pills on the right edge, for covers and closers."""
+        a, r = self.c["accent"], self.c["ramp"]
+        soft = mix(a, self.c["bg"] if light else self.c["dark_bg"], 0.55)
+        self.box(8.6, -1.6, 2.4, 9.5, soft, shape="pill", rotation=35)
+        if image and self.resolve(image):
+            self.picture(image, 9.35, 1.0, 3.3, 5.6, shape="pill")
+        else:
+            self.box(10.2, -0.8, 2.6, 9.0, a, shape="pill", rotation=35)
+        self.box(12.3, 4.6, 1.2, 4.2, r[1], shape="pill", rotation=35)
+
+    def l_cover(self, s):
+        dark = s.get("dark", self.t["style"].get("cover", "dark") == "dark")
+        self.new_slide(s, dark)
+        txt = self.c["dark_text"] if dark else self.c["text"]
+        acc = self.c["accent_on_dark"] if dark else self.c["accent_text"]
+        muted = self.c["dark_muted"] if dark else self.c["muted"]
+        self._decor(s.get("image"), light=not dark)
+        if self.t.get("logo"):
+            self.logo(0, 0.6, 0.5, left=MX)
+        elif s.get("kicker"):
+            self.text(MX, 0.7, 6, 0.35, s["kicker"].upper(), 14, acc, bold=True, letter=2, fit=False)
+        self.text(MX, 2.0, 7.4, 2.6, s.get("title", ""), 60, txt, font=self.hfont, bold=True, accent=acc,
+                  minimum=36, anchor="b", spacing=0.95)
+        self.box(MX, 4.85, 0.9, 0.06, self.c["accent"])
+        self.text(MX, 5.1, 6.8, 1.0, s.get("subtitle", ""), 18, muted, minimum=14)
+        if s.get("byline"):
+            self.text(MX, H - 0.9, 6.5, 0.35, s["byline"], 12, muted, fit=False)
+
+    def l_closing(self, s):
+        self.new_slide(s, True)
+        self._decor(s.get("image"))
+        self.text(MX, 2.2, 7.6, 1.6, s.get("title", "Thank [you]"), 60, self.c["dark_text"], font=self.hfont,
+                  bold=True, accent=self.c["accent_on_dark"], anchor="b", minimum=36)
+        self.box(MX, 4.05, 0.9, 0.06, self.c["accent"])
+        lines = list(s.get("contact") or [])
+        if s.get("subtitle"):
+            lines = [s["subtitle"]] + lines
+        self.text(MX, 4.35, 7.0, 2.2, lines, 18, self.c["dark_muted"], minimum=13, gap=0.3)
+
+    def l_section(self, s):
+        self.new_slide(s, True)
+        self.box(W - 4.6, 0, 4.6, H, mix(self.c["dark_bg"], self.c["accent"], 0.18))
+        if s.get("image") and self.resolve(s["image"]):
+            self.picture(s["image"], W - 4.6, 0, 4.6, H)
+        else:
+            self.box(W - 3.4, 1.4, 4.4, 4.4, self.c["accent"], shape="circle", alpha=85)
+            self.box(W - 4.4, 4.2, 2.2, 2.2, self.c["ramp"][1], shape="circle", alpha=80)
+        if s.get("number"):
+            self.text(MX, 1.2, 4, 1.6, str(s["number"]), 110, self.c["accent_on_dark"], font=self.hfont, bold=True,
+                      fit=False, spacing=0.9)
+        self.text(MX, 3.15, 7.4, 1.8, s.get("title", ""), 48, self.c["dark_text"], font=self.hfont, bold=True,
+                  accent=self.c["accent_on_dark"], minimum=30, spacing=1.0)
+        self.text(MX, 5.0, 7.0, 1.2, s.get("subtitle", ""), 18, self.c["dark_muted"], minimum=14)
+
+    def l_agenda(self, s):
+        self.new_slide(s)
+        self.box(0, 0, 4.7, H, self.c["dark_bg"])
+        self.text(MX, 1.0, 3.4, 2.4, s.get("title", "Agenda"), 44, self.c["dark_text"], font=self.hfont, bold=True,
+                  accent=self.c["accent_on_dark"], minimum=28, anchor="b")
+        self.box(MX, 3.65, 0.8, 0.06, self.c["accent"])
+        self.text(MX, 3.95, 3.3, 2.4, s.get("subtitle", ""), 16, self.c["dark_muted"], minimum=12)
+        items = s.get("items", [])[:7]
+        top, bottom = 0.9, H - 0.9
+        rh = (bottom - top) / max(len(items), 4)
+        x0 = 5.5
+        for i, it in enumerate(items):
+            y = top + i * rh
+            self.text(x0, y, 0.9, rh, f"{i + 1:02d}", 22, self.c["accent_text"], font=self.hfont, bold=True,
+                      anchor="m", fit=False)
+            self.text(x0 + 1.0, y, W - x0 - 1.0 - MX, rh, it, 22, self.c["text"], anchor="m", minimum=15)
+            if i < len(items) - 1:
+                self.box(x0, y + rh - 0.01, W - x0 - MX, 0.012, self.c["line"])
+        self.chrome()
+
+    def l_statement(self, s):
+        dark = s.get("dark", False)
+        self.new_slide(s, dark)
+        self.box(W / 2 - 0.45, 1.75, 0.9, 0.06, self.c["accent"])
+        self.text(1.6, 2.1, W - 3.2, 3.1, s.get("title", ""), 40, self.c["dark_text"] if dark else self.c["text"],
+                  font=self.hfont, bold=True, align="c", anchor="m",
+                  accent=self.c["accent_on_dark"] if dark else self.c["accent_text"], minimum=26, spacing=1.05)
+        self.text(2.5, 5.4, W - 5, 0.9, s.get("subtitle", ""), 18, self.c["dark_muted"] if dark else self.c["muted"],
+                  align="c", minimum=14)
+        self.chrome(dark)
+
+    def l_bullets(self, s):
+        self.new_slide(s)
+        side = bool(s.get("image") or s.get("callout"))
+        top = self.title(s, width=(W - 2 * MX) * (0.6 if side else 1))
+        width = 7.0 if side else W - 2 * MX - 2.5
+        body = s.get("bullets") or s.get("text", [])
+        self.text(MX, top, width, BODY_BOTTOM - top, body, 22, self.c["text"] if s.get("bullets") else self.c["muted"],
+                  bullets=bool(s.get("bullets")), minimum=16, gap=0.55)
+        if s.get("image"):
+            self.picture(s["image"], W - MX - 4.2, 0.9, 4.2, BODY_BOTTOM - 0.9, shape=s.get("image_shape", "rounded"))
+        elif s.get("callout"):
+            co = s["callout"]
+            self.box(W - MX - 3.8, top, 3.8, BODY_BOTTOM - top, self.c["accent"], shape="rounded", shadow=self.shadows)
+            self.text(W - MX - 3.4, top + 0.5, 3.0, 1.6, co.get("value", ""), 60, self.c["on_accent"],
+                      font=self.hfont, bold=True, minimum=32)
+            self.text(W - MX - 3.4, top + 2.2, 3.0, BODY_BOTTOM - top - 2.6, co.get("text", ""), 18,
+                      self.c["on_accent"], minimum=13)
+        self.chrome()
+
+    def l_two_column(self, s):
+        self.new_slide(s)
+        top = self.title(s)
+        cols = s.get("columns", [])[:2]
+        gap = 0.4
+        cw = (W - 2 * MX - gap) / 2
+        hi = s.get("highlight")
+        for i, col in enumerate(cols):
+            x = MX + i * (cw + gap)
+            on = hi == i
+            self.box(x, top, cw, BODY_BOTTOM - top, self.c["accent"] if on else self.c["surface"], shape="rounded",
+                     shadow=self.shadows and not on, line=None if on else self.surface_line())
+            tc = self.c["on_accent"] if on else self.c["text"]
+            yy = top + 0.45
+            if col.get("icon"):
+                self.icon(col["icon"], x + 0.5, yy, 0.55, tc if on else self.c["accent"])
+                yy += 0.8
+            self.text(x + 0.5, yy, cw - 1.0, 0.9, col.get("heading", ""), 24, tc, font=self.hfont, bold=True,
+                      minimum=18, accent=tc if on else None)
+            yy += 0.85
+            body = col.get("bullets") or col.get("text", "")
+            self.text(x + 0.5, yy, cw - 1.0, BODY_BOTTOM - yy - 0.35, body, 18,
+                      tc if (on or col.get("bullets")) else self.c["muted"], bullets=bool(col.get("bullets")),
+                      minimum=14, gap=0.45, bullet_color=tc if on else None)
+        self.chrome()
+
+    def _ring(self, cx, cy, d, pct, color, track, thick=0.09):
+        self.box(cx - d / 2, cy - d / 2, d, d, track, shape="donut", thick=thick)
+        if pct >= 99.5:
+            self.box(cx - d / 2, cy - d / 2, d, d, color, shape="donut", thick=thick)
+        elif pct > 0:
+            self.box(cx - d / 2, cy - d / 2, d, d, color, shape="arc", arc=(270.0, (270.0 + 3.6 * pct) % 360.0, thick))
+
+    def l_stats(self, s):
+        self.new_slide(s)
+        top = self.title(s)
+        stats = s.get("stats", [])[:4]
+        n = max(1, len(stats))
+        gap = 0.45
+        cw = (W - 2 * MX - gap * (n - 1)) / n
+        d = min(2.3, cw * 0.7, BODY_BOTTOM - top - 2.0)
+        hi = s.get("highlight")
+        for i, st in enumerate(stats):
+            x = MX + i * (cw + gap)
+            cx, cy = x + cw / 2, top + 0.15 + d / 2
+            pct = st.get("percent")
+            hero = hi == i
+            col = self.c["accent"] if (hero or hi is None) else self.c["ramp"][1]
+            if pct is not None:
+                self._ring(cx, cy, d, float(pct), col, mix(self.c["line"], self.c["bg"], 0.2))
+            else:
+                self.box(cx - d / 2, cy - d / 2, d, d, col if hero else self.c["surface"], shape="circle",
+                         shadow=self.shadows and not hero,
+                         line=None if (hero or self.shadows) else mix(self.c["line"], self.c["bg"], 0.2), line_w=6)
+            vc = self.c["on_accent"] if (pct is None and hero) else self.c["text"]
+            self.text(cx - d / 2 + 0.2, cy - 0.5, d - 0.4, 1.0, st.get("value", ""), 34, vc, font=self.hfont,
+                      bold=True, align="c", anchor="m", minimum=18)
+            ty = top + 0.15 + d + 0.35
+            self.text(x, ty, cw, 0.5, st.get("label", ""), 19, self.c["text"], font=self.hfont, bold=True, align="c",
+                      minimum=14)
+            self.text(x + 0.1, ty + 0.55, cw - 0.2, BODY_BOTTOM - ty - 0.55, st.get("text", ""), 16, self.c["muted"],
+                      align="c", minimum=12)
+        self.chrome()
+
+    def l_big_number(self, s):
+        self.new_slide(s)
+        top = self.title(s)
+        d = 2.3
+        cx = W / 2
+        items = s.get("items", [])[:3]
+        cy = top + d / 2 if items else (top + BODY_BOTTOM) / 2 - 0.3
+        if items:
+            self.box(cx - 2.6, cy, 5.2, 1.9, shape="triangle",
+                     gradient=(mix(self.c["accent"], self.c["bg"], 0.8), self.c["bg"]))
+        circ = self.box(cx - d / 2, cy - d / 2, d, d, self.c["accent"], shape="circle", shadow=True)
+        self.label_in(circ, d, d * 0.8, s.get("value", ""), 40, self.c["on_accent"])
+        self.text(cx - 3, cy + d / 2 + 0.2, 6, 0.8, s.get("caption", ""), 17, self.c["muted"], align="c", minimum=13)
+        if items:
+            n = len(items)
+            gap = 0.4
+            cw = min(3.6, (W - 2 * MX - gap * (n - 1)) / n)
+            total = n * cw + (n - 1) * gap
+            y = cy + d / 2 + 1.15
+            for i, it in enumerate(items):
+                x = (W - total) / 2 + i * (cw + gap)
+                card = self.box(x, y, cw, 0.55, self.c["surface"], shape="pill", shadow=self.shadows,
+                                line=self.surface_line())
+                self.label_in(card, cw, 0.55, it.get("title", ""), 16, self.c["text"])
+                self.text(x, y + 0.7, cw, BODY_BOTTOM - y - 0.6, it.get("text", ""), 15, self.c["muted"], align="c",
+                          minimum=12)
+        self.chrome()
+
+    def l_icon_tiles(self, s):
+        self.new_slide(s)
+        top = self.title(s)
+        tiles = s.get("tiles", [])[:5]
+        n = max(1, len(tiles))
+        gap = 0.35
+        cw = (W - 2 * MX - gap * (n - 1)) / n
+        d = min(1.6, cw * 0.62)
+        shape = self.t["style"].get("tile_shape", "circle")
+        dh = d * (0.88 if shape == "hexagon" else 1)
+        hi = s.get("highlight")
+        for i, tl in enumerate(tiles):
+            x = MX + i * (cw + gap)
+            on = hi == i
+            ty = top + 0.25 + (-0.15 if on else 0)
+            self.box(x + (cw - d) / 2, ty, d, dh, self.c["accent"] if on else self.c["surface"], shape=shape,
+                     shadow=True, line=None if on else self.surface_line())
+            isz = d * 0.36
+            self.icon(tl.get("icon", "sparkles"), x + (cw - isz) / 2, ty + (dh - isz) / 2, isz,
+                      self.c["on_accent"] if on else self.c["accent"])
+            yy = top + 0.25 + d + 0.35
+            self.text(x, yy, cw, 0.6, tl.get("title", ""), 19, self.c["text"], font=self.hfont, bold=True, align="c",
+                      minimum=14)
+            self.text(x + 0.1, yy + 0.6, cw - 0.2, BODY_BOTTOM - yy - 0.6, tl.get("text", ""), 16, self.c["muted"],
+                      align="c", minimum=12)
+        self.chrome()
+
+    def l_process(self, s):
+        self.new_slide(s)
+        top = self.title(s)
+        steps = s.get("steps", [])[:6]
+        n = max(1, len(steps))
+        ramp = self.ramp(n)
+        cw = (W - 2 * MX) / n
+        bh = 1.35
+        by = BODY_BOTTOM - bh
+        for i, st in enumerate(steps):
+            x = MX + i * cw
+            self.box(x, top, cw, by - top, self.c["surface"] if i % 2 == 0 else mix(self.c["surface"], self.c["line"], 0.5))
+            self.text(x + 0.3, top + 0.3, cw - 0.6, 0.8, f"{i + 1:02d}", 36, self.c["accent_text"], font=self.hfont,
+                      bold=True, fit=False)
+            self.text(x + 0.3, top + 1.15, cw - 0.6, by - top - 1.35, st.get("text", ""), 16, self.c["muted"], minimum=12)
+            self.box(x, by, cw, bh, ramp[i])
+            ink = ink_on(ramp[i], self.c["text"])
+            self.icon(st.get("icon"), x + (cw - 0.45) / 2, by + 0.22, 0.45, ink)
+            self.text(x + 0.15, by + 0.75, cw - 0.3, 0.45, st.get("title", ""), 16, ink, font=self.hfont, bold=True,
+                      align="c", minimum=11)
+        self.chrome()
+
+    def l_timeline(self, s):
+        self.new_slide(s)
+        top = self.title(s)
+        ev = s.get("events", [])[:6]
+        n = max(1, len(ev))
+        ly = (top + BODY_BOTTOM) / 2
+        self.box(MX, ly - 0.015, W - 2 * MX, 0.03, self.c["line"])
+        cw = (W - 2 * MX) / n
+        for i, e in enumerate(ev):
+            cx = MX + cw * (i + 0.5)
+            hero = s.get("highlight") == i
+            self.box(cx - 0.2, ly - 0.2, 0.4, 0.4, self.c["accent"] if hero else self.c["bg"], shape="circle",
+                     line=self.c["accent"], line_w=3)
+            y0 = ly - 1.95 if i % 2 == 0 else ly + 0.4
+            self.text(cx - cw / 2 + 0.1, y0, cw - 0.2, 0.45, e.get("date", ""), 20, self.c["accent_text"],
+                      font=self.hfont, bold=True, align="c", fit=False)
+            self.text(cx - cw / 2 + 0.1, y0 + 0.5, cw - 0.2, 0.45, e.get("title", ""), 17, self.c["text"],
+                      font=self.hfont, bold=True, align="c", minimum=12)
+            self.text(cx - cw / 2 + 0.1, y0 + 0.95, cw - 0.2, 0.7, e.get("text", ""), 14, self.c["muted"], align="c",
+                      minimum=12)
+        self.chrome()
+
+    def l_cycle(self, s):
+        self.new_slide(s)
+        top = self.title(s)
+        items = s.get("items", [])[:6]
+        n = max(2, len(items))
+        ramp = self.ramp(n)
+        d = min(4.2, BODY_BOTTOM - top - 0.1)
+        cx, cy = W / 2, (top + BODY_BOTTOM) / 2
+        span = 360.0 / n
+        for i in range(n):
+            a0 = (270 + i * span + 2) % 360
+            a1 = (270 + (i + 1) * span - 2) % 360
+            self.box(cx - d / 2, cy - d / 2, d, d, ramp[i], shape="arc", arc=(a0, a1, 0.17))
+            mid = math.radians(270 + (i + 0.5) * span)
+            rr = d / 2 - d * 0.085
+            bx, by = cx + rr * math.cos(mid), cy + rr * math.sin(mid)
+            ink = ink_on(ramp[i], self.c["text"])
+            if i < len(items) and items[i].get("icon"):
+                self.icon(items[i]["icon"], bx - 0.22, by - 0.22, 0.44, ink)
+            else:
+                self.text(bx - 0.4, by - 0.25, 0.8, 0.5, f"{i + 1:02d}", 16, ink, font=self.hfont, bold=True,
+                          align="c", anchor="m", fit=False)
+        if s.get("center"):
+            self.text(cx - d * 0.3, cy - 0.6, d * 0.6, 1.2, s["center"], 22, self.c["text"], font=self.hfont,
+                      bold=True, align="c", anchor="m", minimum=13)
+        right = [i for i in range(len(items)) if math.cos(math.radians(270 + (i + 0.5) * span)) >= -0.01]
+        left = [i for i in range(len(items)) if i not in right]
+        colw = cx - d / 2 - MX - 0.4
+        for side, idxs in (("r", right), ("l", left)):
+            idxs = sorted(idxs, key=lambda k: math.sin(math.radians(270 + (k + 0.5) * span)))
+            rh = (BODY_BOTTOM - top) / max(len(idxs), 2)
+            for j, k in enumerate(idxs):
+                y = top + j * rh + (rh - 1.3) / 2 + (0 if len(idxs) > 1 else rh / 2)
+                x = cx + d / 2 + 0.4 if side == "r" else MX
+                it = items[k]
+                head = f"[{k + 1:02d}]  {it.get('title', '')}" if side == "r" else f"{it.get('title', '')}  [{k + 1:02d}]"
+                self.text(x, y, colw, 0.45, head, 18, self.c["text"], font=self.hfont, bold=True, align=side,
+                          minimum=13)
+                self.text(x, y + 0.48, colw, 0.85, it.get("text", ""), 15, self.c["muted"], align=side, minimum=12)
+        self.chrome()
+
+    def l_pyramid(self, s):
+        self.new_slide(s)
+        top = self.title(s)
+        levels = s.get("levels", [])[:5]
+        n = max(1, len(levels))
+        ramp = self.ramp(n)
+        ph = BODY_BOTTOM - top - 0.1
+        pw = min(5.6, ph * 1.25)
+        x0 = MX + 0.2
+        lh = ph / n
+        gap = 0.06
+        for i, lv in enumerate(levels):
+            y = top + i * lh
+            wt, wb = pw * i / n, pw * (i + 1) / n
+            col = ramp[n - 1 - i]
+            if i == 0:
+                self.box(x0 + (pw - wb) / 2, y, wb, lh - gap, col, shape="triangle")
+            else:
+                self.box(x0 + (pw - wb) / 2, y, wb, lh - gap, col, shape="trapezoid", inset=(wb - wt) / 2)
+            ink = ink_on(col, self.c["text"])
+            if i == 0 and lv.get("icon"):
+                self.icon(lv["icon"], x0 + pw / 2 - 0.2, y + lh * 0.45, 0.4, ink)
+            elif i > 0:
+                self.text(x0 + (pw - wt) / 2, y, wt, lh - gap, lv.get("label", ""), 15, ink, font=self.hfont,
+                          bold=True, align="c", anchor="m", minimum=10)
+            tx = x0 + pw + 0.6
+            lx = x0 + pw / 2 + wb / 2 + 0.05
+            self.box(lx, y + (lh - gap) / 2, tx - lx - 0.15, 0.015, self.c["line"])
+            self.text(tx, y + 0.02, W - tx - MX, 0.42, lv.get("title", ""), 18, self.c["text"], font=self.hfont,
+                      bold=True, minimum=13)
+            self.text(tx, y + 0.44, W - tx - MX, lh - 0.5, lv.get("text", ""), 15, self.c["muted"], minimum=12)
+        self.chrome()
+
+    def l_venn(self, s):
+        self.new_slide(s)
+        top = self.title(s)
+        sets = s.get("sets", [])[:3]
+        n = max(2, len(sets))
+        ramp = self.ramp(n)
+        d = min(3.0, (BODY_BOTTOM - top) * 0.62)
+        cx, cy = W * 0.33, (top + BODY_BOTTOM) / 2 + 0.05
+        off = d * 0.32
+        angles = [-90, 30, 150] if n == 3 else [180, 0]
+        pts = [(cx + off * math.cos(math.radians(a)), cy + off * math.sin(math.radians(a))) for a in angles]
+        for i in range(n):
+            px_, py_ = pts[i]
+            self.box(px_ - d / 2, py_ - d / 2, d, d, ramp[i], shape="circle", alpha=72)
+        for i in range(min(n, len(sets))):
+            px_, py_ = pts[i]
+            lx, ly = px_ + (px_ - cx) * 0.9, py_ + (py_ - cy) * 0.9
+            self.text(lx - 0.9, ly - 0.3, 1.8, 0.6, sets[i].get("title", ""), 16, ink_on(ramp[i], self.c["text"]),
+                      font=self.hfont, bold=True, align="c", anchor="m", minimum=11)
+        if s.get("center"):
+            self.text(cx - 0.7, cy - 0.25, 1.4, 0.5, s["center"], 14, ink_on(ramp[-1], self.c["text"]),
+                      font=self.hfont, bold=True, align="c", anchor="m", minimum=10)
+        tx = W * 0.6
+        rh = (BODY_BOTTOM - top) / max(n, 3)
+        for i, st in enumerate(sets):
+            y = top + i * rh + 0.1
+            self.box(tx, y + 0.1, 0.22, 0.22, ramp[i], shape="circle")
+            self.text(tx + 0.4, y, W - tx - MX - 0.4, 0.45, st.get("title", ""), 18, self.c["text"], font=self.hfont,
+                      bold=True, minimum=13)
+            self.text(tx + 0.4, y + 0.45, W - tx - MX - 0.4, rh - 0.6, st.get("text", ""), 15, self.c["muted"],
+                      minimum=12)
+        self.chrome()
+
+    def l_chart(self, s):
+        self.new_slide(s)
+        top = self.title(s)
+        ch = s.get("chart", {})
+        side = s.get("takeaway") or ch.get("takeaway")
+        cw = (W - 2 * MX) * (0.66 if side else 1)
+        kind = ch.get("type", "column")
+        cats = ch.get("categories", [])
+        series = ch.get("series", [])
+        hi = ch.get("highlight")
+        if kind in ("pie", "doughnut"):
+            base = self.ramp(len(cats))[::-1]
+            pcs = [self.c["accent"] if hi == i else (base[i] if hi is None else mix(base[i], self.c["bg"], 0.45))
+                   for i in range(len(cats))]
+        else:
+            pcs = []
+        sc = [self.c["accent"]] if len(series) == 1 else self.ramp(max(2, len(series)))[::-1]
+        cfg = dict(x=MX, y=top, w=cw, h=BODY_BOTTOM - top, kind=kind, categories=cats, series=series,
+                   highlight=hi, number_format=ch.get("number_format"), font=self.bfont, text=self.c["text"],
+                   muted=self.c["muted"], line=self.c["line"], bg=self.c["bg"], accent=self.c["accent"],
+                   dim=mix(self.c["accent"], self.c["bg"], 0.72), series_colors=sc, point_colors=pcs)
+        for o in self.outs:
+            o.chart(cfg)
+        if side:
+            x = MX + cw + 0.4
+            sw = W - MX - x
+            self.box(x, top, sw, BODY_BOTTOM - top, self.c["surface"], shape="rounded", shadow=self.shadows,
+                     line=self.surface_line(), radius=0.12)
+            self.box(x, top + 0.35, 0.08, 1.1, self.c["accent"])
+            self.text(x + 0.4, top + 0.35, sw - 0.7, 1.2, side.get("value", ""), 54, self.c["accent_text"],
+                      font=self.hfont, bold=True, minimum=28, anchor="m")
+            self.text(x + 0.4, top + 1.8, sw - 0.7, BODY_BOTTOM - top - 2.1, side.get("text", ""), 17, self.c["text"],
+                      minimum=12)
+        self.chrome()
+
+    def l_table(self, s):
+        self.new_slide(s)
+        top = self.title(s)
+        cols = s.get("columns", [])
+        rows = s.get("rows", [])
+        nr, nc = len(rows) + 1, max(1, len(cols))
+        th = min(BODY_BOTTOM - top, 0.62 * nr)
+        hi = s.get("highlight_column")
+        fw = s.get("first_column_width")
+        total = W - 2 * MX
+        widths = [fw] + [(total - fw) / max(1, nc - 1)] * (nc - 1) if fw else [total / nc] * nc
+        cells = []
+        flat = contrast(self.c["surface"], self.c["bg"]) < 1.08
+        for i in range(nr):
+            row = []
+            for j in range(nc):
+                val = cols[j] if i == 0 else (rows[i - 1][j] if j < len(rows[i - 1]) else "")
+                head = i == 0
+                if head:
+                    fill = self.c["accent"] if (hi is None or hi == j) else self.c["dark_bg"]
+                elif hi == j:
+                    fill = mix(self.c["accent"], self.c["bg"], 0.88)
+                elif flat:
+                    fill = mix(self.c["line"], self.c["bg"], 0.55) if i % 2 == 1 else self.c["bg"]
+                else:
+                    fill = self.c["surface"] if i % 2 == 1 else self.c["bg"]
+                row.append(dict(runs=runs_of(val), fill=fill, font=self.hfont if head else self.bfont,
+                                bold=head or j == 0, align="l" if j == 0 else "c",
+                                color=ink_on(fill, self.c["text"]) if head else self.c["text"],
+                                accent=self.c["accent_text"]))
+            cells.append(row)
+        t = dict(x=MX, y=top, w=total, h=th, cells=cells, col_widths=widths, size=15 if nr <= 6 else 13)
+        for o in self.outs:
+            o.table(t)
+        self.chrome()
+
+    def l_columns(self, s):
+        """Side by side plans or options; one can be highlighted."""
+        self.new_slide(s)
+        top = self.title(s)
+        cols = s.get("columns", [])[:4]
+        n = max(1, len(cols))
+        gap = 0.3
+        cw = (W - 2 * MX - gap * (n - 1)) / n
+        hi = s.get("highlight")
+        ramp = self.ramp(n)
+        r = min(self.radius(cw, 3), 0.2)
+        for i, col in enumerate(cols):
+            x = MX + i * (cw + gap)
+            on = hi == i
+            y0 = top - (0.15 if on else 0)
+            hdr = self.c["accent"] if on else ramp[i]
+            self.box(x, y0, cw, BODY_BOTTOM - y0, self.c["surface"], shape="rounded", radius=r,
+                     shadow=self.shadows or on, line=None if on else self.surface_line())
+            hh = 1.45
+            self.box(x, y0, cw, hh, hdr, shape="rounded", radius=r)
+            self.box(x, y0 + hh / 2, cw, hh / 2, hdr)
+            ink = ink_on(hdr, self.c["text"])
+            self.text(x + 0.3, y0 + 0.18, cw - 0.6, 0.4, col.get("title", ""), 16, ink, font=self.hfont, bold=True,
+                      minimum=12)
+            self.text(x + 0.3, y0 + 0.6, cw - 0.6, 0.75, col.get("value", ""), 32, ink, font=self.hfont, bold=True,
+                      minimum=18)
+            yy = y0 + hh + 0.3
+            feats = col.get("features", [])
+            fh = min(0.5, (BODY_BOTTOM - yy - (0.8 if col.get("note") else 0.2)) / max(1, len(feats)))
+            for k, ft in enumerate(feats):
+                self.icon("circle-check", x + 0.3, yy + k * fh + 0.04, 0.26, self.c["accent"])
+                self.text(x + 0.7, yy + k * fh, cw - 1.0, fh, ft, 15, self.c["text"], minimum=12)
+            if col.get("note"):
+                self.text(x + 0.3, BODY_BOTTOM - 0.7, cw - 0.6, 0.5, col["note"], 13, self.c["accent_text"], bold=True,
+                          minimum=11)
+        self.chrome()
+
+    def l_matrix(self, s):
+        """Feature grid: rows of features, columns of options, filled dots for yes and rings for no."""
+        self.new_slide(s)
+        top = self.title(s)
+        cols = s.get("columns", [])
+        rows = s.get("rows", [])
+        n = max(1, len(cols))
+        lw = 3.6
+        cw = (W - 2 * MX - lw) / n
+        hi = s.get("highlight")
+        hh = 1.0
+        rh = min(0.55, (BODY_BOTTOM - top - hh - 0.15) / max(1, len(rows)))
+        ramp = self.ramp(n)
+        if hi is not None:
+            self.box(MX + lw + hi * cw + 0.1, top, cw - 0.2, hh + 0.15 + rh * len(rows),
+                     mix(self.c["accent"], self.c["bg"], 0.9), shape="rounded", radius=0.15)
+        for j, c in enumerate(cols):
+            x = MX + lw + j * cw
+            if hi is None:
+                fill = ramp[j]
+            else:  # keep the accent for the highlighted column only
+                fill = self.c["accent"] if hi == j else mix(self.c["dark_bg"], self.c["bg"], 0.25 * (j % 2))
+            hdr = self.box(x + 0.15, top, cw - 0.3, 0.7, fill, shape="pill")
+            self.label_in(hdr, cw - 0.3, 0.7, c, 15, ink_on(fill, self.c["text"]))
+        stripe = self.c["surface"] if contrast(self.c["surface"], self.c["bg"]) >= 1.08 else mix(self.c["line"], self.c["bg"], 0.5)
+        for i, r in enumerate(rows):
+            y = top + hh + 0.15 + i * rh
+            if i % 2 == 0:
+                self.box(MX, y, lw - 0.1, rh, stripe, shape="rounded", radius=0.08)
+            self.text(MX + 0.2, y, lw - 0.4, rh, r.get("label", ""), 15, self.c["text"], bold=True, anchor="m",
+                      minimum=11)
+            for j, v in enumerate(r.get("values", [])):
+                cx = MX + lw + j * cw + cw / 2
+                dd = 0.24
+                if v in (True, 1, "yes", "y"):
+                    self.box(cx - dd / 2, y + (rh - dd) / 2, dd, dd, self.c["accent"], shape="circle")
+                elif v in (False, 0, "no", "n", None, ""):
+                    self.box(cx - dd / 2, y + (rh - dd) / 2, dd, dd, None, shape="circle",
+                             line=mix(self.c["muted"], self.c["bg"], 0.35), line_w=1.5)
+                else:
+                    self.text(cx - cw / 2, y, cw, rh, str(v), 14, self.c["text"], align="c", anchor="m", minimum=10)
+        self.chrome()
+
+    def l_image_text(self, s):
+        self.new_slide(s)
+        side = s.get("side", "right")
+        shape = s.get("image_shape", "full")
+        icon = s.get("icon", "sparkles")
+        if shape == "full":
+            ix = W / 2 + 0.4 if side == "right" else 0
+            self.picture(s.get("image"), ix, 0, W / 2 - 0.4, H, placeholder_icon=icon)
+            tx = MX if side == "right" else W / 2 + MX
+        else:
+            ix = W - MX - 5.0 if side == "right" else MX
+            ih = 5.0 if shape == "circle" else 5.4
+            self.picture(s.get("image"), ix, 1.2 if shape == "circle" else 1.0, 5.0, ih, shape=shape,
+                         placeholder_icon=icon)
+            tx = MX if side == "right" else MX + 5.6
+        tw = W / 2 - MX - 0.4
+        top = self.title(s, width=tw, x=tx)
+        body = s.get("bullets") or s.get("text", "")
+        self.text(tx, top, tw, BODY_BOTTOM - top, body, 20, self.c["text"] if s.get("bullets") else self.c["muted"],
+                  bullets=bool(s.get("bullets")), minimum=14, gap=0.5)
+        self.chrome()
+
+    def l_team(self, s):
+        self.new_slide(s)
+        top = self.title(s)
+        people = s.get("people", [])[:5]
+        n = max(1, len(people))
+        gap = 0.4
+        cw = (W - 2 * MX - gap * (n - 1)) / n
+        d = min(2.1, cw * 0.72)
+        ramp = self.ramp(n)
+        for i, p in enumerate(people):
+            x = MX + i * (cw + gap)
+            cx = x + cw / 2
+            y = top + 0.2
+            self.box(cx - d / 2 - 0.08, y - 0.08, d + 0.16, d + 0.16, None, shape="circle",
+                     line=self.c["accent"] if i == s.get("highlight") else self.c["line"], line_w=2)
+            if p.get("photo") and self.resolve(p["photo"]):
+                self.picture(p["photo"], cx - d / 2, y, d, d, shape="circle")
+            else:
+                circ = self.box(cx - d / 2, y, d, d, ramp[i], shape="circle")
+                initials = "".join(w[0] for w in p.get("name", "?").split()[:2]).upper()
+                self.label_in(circ, d, d, initials, 40, ink_on(ramp[i], self.c["text"]))
+            yy = y + d + 0.35
+            self.text(x, yy, cw, 0.45, p.get("name", ""), 19, self.c["text"], font=self.hfont, bold=True, align="c",
+                      minimum=13)
+            self.text(x, yy + 0.45, cw, 0.4, p.get("role", ""), 14, self.c["accent_text"], bold=True, align="c",
+                      minimum=11)
+            self.text(x + 0.1, yy + 0.9, cw - 0.2, BODY_BOTTOM - yy - 0.9, p.get("text", ""), 15, self.c["muted"],
+                      align="c", minimum=12)
+        self.chrome()
+
+    def l_quote(self, s):
+        dark = s.get("dark", True)
+        self.new_slide(s, dark)
+        acc = self.c["accent_on_dark"] if dark else self.c["accent_text"]
+        if s.get("image"):
+            self.picture(s["image"], W - MX - 3.2, 1.6, 3.2, 3.2, shape="circle")
+            qw = W - 2 * MX - 4.0
+        else:
+            qw = W - 2 * MX - 1.0
+        self.text(MX, 0.6, 2, 1.8, "\u201C", 160, acc, font="Georgia", bold=True, fit=False)
+        self.text(MX + 0.1, 2.2, qw, 3.0, s.get("quote", ""), 34, self.c["dark_text"] if dark else self.c["text"],
+                  font=self.hfont, accent=acc, minimum=20, spacing=1.1, anchor="m")
+        self.box(MX + 0.1, 5.5, 0.7, 0.05, self.c["accent"])
+        self.text(MX + 0.1, 5.7, qw, 0.4, s.get("author", ""), 18, self.c["dark_text"] if dark else self.c["text"],
+                  bold=True, fit=False)
+        self.text(MX + 0.1, 6.1, qw, 0.4, s.get("role", ""), 14, self.c["dark_muted"] if dark else self.c["muted"],
+                  fit=False)
+        self.chrome(dark)
+
+
+# ---------------------------------------------------------------- export helpers
+
+def pip_hint(pkgs="python-pptx Pillow"):
+    return (f"Install with:  python3 -m pip install {pkgs}\n"
+            "If pip says the environment is \"externally managed\" (common with Homebrew Python on a Mac),\n"
+            "use a private environment instead, then run the script with that Python:\n"
+            f"    python3 -m venv ~/.gilded-env && ~/.gilded-env/bin/pip install {pkgs}\n"
+            f"    ~/.gilded-env/bin/python {os.path.abspath(__file__)} doctor")
+
+def find_chrome():
+    for p in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+              "/Applications/Chromium.app/Contents/MacOS/Chromium",
+              "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"):
+        if os.path.exists(p):
+            return p
+    for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "msedge", "chrome"):
+        p = shutil.which(name)
+        if p:
+            return p
+    return None
+
+
+def find_soffice():
+    for name in ("soffice", "libreoffice"):
+        p = shutil.which(name)
+        if p:
+            return p
+    mac = "/Applications/LibreOffice.app/Contents/MacOS/soffice"
+    return mac if os.path.exists(mac) else None
+
+
+def chrome_run(args):
+    chrome = find_chrome()
+    if not chrome:
+        return False
+    prof = tempfile.mkdtemp(prefix="gilded-chrome-")
+    r = subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={prof}"] + args,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
+    return r.returncode == 0
+
+
+def pdf_export(html_path, pptx_path, pdf_path):
+    """PDF from the HTML deck with Chrome, or from the PowerPoint file with LibreOffice."""
+    url = "file://" + os.path.abspath(html_path) + "?print"
+    if html_path and chrome_run(["--no-pdf-header-footer", "--virtual-time-budget=4000",
+                                 f"--print-to-pdf={os.path.abspath(pdf_path)}", url]) and os.path.exists(pdf_path):
+        return "Chrome"
+    sof = find_soffice()
+    if pptx_path and sof:
+        outdir = tempfile.mkdtemp(prefix="gilded-pdf-")
+        prof = tempfile.mkdtemp(prefix="lo-profile-")
+        subprocess.run([sof, f"-env:UserInstallation=file://{prof}", "--headless", "--convert-to", "pdf",
+                        "--outdir", outdir, pptx_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       timeout=300)
+        made = os.path.join(outdir, os.path.splitext(os.path.basename(pptx_path))[0] + ".pdf")
+        if os.path.exists(made):
+            shutil.move(made, pdf_path)
+            return "LibreOffice"
+    return None
+
+
+def sheet_export(html_path, png_path, n):
+    rows = (n + 2) // 3
+    height = 16 + rows * (225 + 16)
+    url = "file://" + os.path.abspath(html_path) + "?sheet"
+    return chrome_run([f"--screenshot={os.path.abspath(png_path)}", f"--window-size=1264,{height}",
+                       "--virtual-time-budget=4000", url]) and os.path.exists(png_path)
+
+
+# ---------------------------------------------------------------- commands
+
+def cmd_build(a):
+    with open(a.spec) as f:
+        spec = json.load(f)
+    base = os.path.dirname(os.path.abspath(a.spec))
+    if a.no_notes:
+        for sl in spec.get("slides", []):
+            sl.pop("notes", None)
+    theme = load_theme(a.theme or spec.get("theme", "cobalt"), spec.get("brand"), base)
+    formats = [x.strip().lower() for x in a.formats.split(",") if x.strip()]
+    stem = a.out or os.path.splitext(a.spec)[0]
+    if os.path.isdir(stem) or stem.endswith(("/", os.sep)):
+        stem = os.path.join(stem, os.path.splitext(os.path.basename(a.spec))[0])
+    if os.path.dirname(stem):
+        os.makedirs(os.path.dirname(stem), exist_ok=True)
+    want_pptx = "pptx" in formats or ("pdf" in formats and not find_chrome())
+    want_html = "html" in formats or a.sheet or ("pdf" in formats and find_chrome())
+    outs = []
+    skipped = None
+    html_out = pptx_out = None
+    if want_pptx:
+        try:
+            from out_pptx import PptxOut
+        except ImportError:
+            skipped = "Skipped the .pptx: PowerPoint output needs python-pptx.\n" + pip_hint()
+            want_pptx = False
+            if "pdf" in formats:
+                want_html = True
+            formats = [x for x in formats if x != "pptx"]
+            if not formats and not a.sheet:
+                sys.exit(skipped)
+    if want_html:
+        html_out = HtmlOut(W, H, title=spec.get("title") or strip_marks(spec["slides"][0].get("title", "Deck")))
+        outs.append(html_out)
+    if want_pptx:
+        pptx_out = PptxOut(W, H)
+        outs.append(pptx_out)
+    deck = Deck(theme, spec, outs, base)
+    deck.build()
+    made = []
+    scratch = tempfile.mkdtemp(prefix="gilded-")
+    html_path = (stem + ".html" if "html" in formats else os.path.join(scratch, "deck.html")) if html_out else None
+    pptx_path = (stem + ".pptx" if "pptx" in formats else os.path.join(scratch, "deck.pptx")) if pptx_out else None
+    if html_out:
+        html_out.save(html_path)
+        if "html" in formats:
+            made.append(html_path)
+    if pptx_out:
+        pptx_out.save(pptx_path)
+        if "pptx" in formats:
+            made.append(pptx_path)
+    if "pdf" in formats:
+        how = pdf_export(html_path, pptx_path, stem + ".pdf")
+        if how:
+            made.append(stem + ".pdf")
+        else:
+            print("Could not make a PDF here: no Chrome, Edge or LibreOffice found. Open the HTML file in a browser "
+                  "and print it to PDF, or export the .pptx to PDF from PowerPoint, Keynote or Google Slides.")
+    if a.sheet:
+        png = stem + "-sheet.png"
+        if sheet_export(html_path, png, len(spec["slides"])):
+            made.append(png)
+        else:
+            print("No headless Chrome for a contact sheet; open the HTML file and press G for the grid instead.")
+    shutil.rmtree(scratch, ignore_errors=True)
+    print(f"Built {len(spec['slides'])} slides in the {theme['name']} theme:")
+    for m in made:
+        print("  " + m)
+    for w in deck.warnings:
+        print("WARNING:", w)
+    if skipped:
+        print(skipped)
+        sys.exit(1)
+
+
+def cmd_doctor(a):
+    """Say what is installed, what is missing and what each piece is for."""
+    ok = "  OK      "
+    miss = "  MISSING "
+    print("Gilded setup check\n")
+    missing_pkgs = []
+    v = sys.version_info
+    print((ok if v >= (3, 9) else miss) + f"Python {v.major}.{v.minor}" +
+          ("" if v >= (3, 9) else "  (needs 3.9 or newer: python.org)"))
+    print(ok + "HTML preview and HTML export (needs nothing else)")
+    try:
+        import pptx
+        print(ok + f"python-pptx {pptx.__version__}: PowerPoint export and reading old decks")
+    except ImportError:
+        print(miss + "python-pptx: needed for PowerPoint export and for polishing old decks.")
+        missing_pkgs.append("python-pptx")
+    if Image is not None:
+        import PIL
+        print(ok + f"Pillow {PIL.__version__}: icon colors, photo cropping, exact text fitting, logo colors")
+    else:
+        print(miss + "Pillow: recommended. Without it icons in PowerPoint rely on the app to recolor them,")
+        print("          text fitting uses estimates, and the brand command can't read logos.")
+        missing_pkgs.append("Pillow")
+    chrome, sof = find_chrome(), find_soffice()
+    if chrome:
+        print(ok + "Chrome or Edge: PDF export and the contact sheet")
+    elif sof:
+        print(ok + "LibreOffice: PDF export (from the PowerPoint file)")
+        print("  NOTE    No Chrome or Edge, so no contact sheet image. The HTML preview still works.")
+    else:
+        print(miss + "Chrome, Edge or LibreOffice: needed only for PDF export and the contact sheet.")
+        print("          Everything else works. To get a PDF, open the HTML in a browser and print to PDF,")
+        print("          or export the .pptx from PowerPoint, Keynote or Google Slides.")
+    found = [f for f in ("Arial", "Georgia", "Verdana", "Trebuchet MS") if _pil_font(f, False) is not None]
+    if Image is not None and len(found) < 4:
+        print("  NOTE    Some theme fonts aren't installed here, so text fitting uses close estimates.")
+        print("          The deck still uses fonts every viewer's computer has.")
+    try:
+        test = os.path.join(CACHE, "write-test")
+        with open(test, "w") as f:
+            f.write("ok")
+        os.remove(test)
+        print(ok + f"Cache folder is writable: {CACHE}")
+    except OSError:
+        print(miss + f"Can't write to {CACHE}. Set the TMPDIR environment variable to a writable folder.")
+    if missing_pkgs:
+        print("\n" + pip_hint(" ".join(missing_pkgs)))
+    print("\nNothing was installed or changed. Ask before installing anything.")
+
+
+def cmd_themes(a):
+    for n in theme_names():
+        with open(os.path.join(SKILL, "themes", n + ".json")) as f:
+            t = json.load(f)
+        c = t["colors"]
+        print(f"{n:8s} {t['fonts']['heading']} / {t['fonts']['body']}  accent #{c['accent']}  bg #{c['bg']}")
+        print(f"         {t.get('good_for', '')}")
+
+
+def cmd_brand(a):
+    """Suggest an accent color (and two more) from a logo image."""
+    if Image is None:
+        sys.exit("The brand command needs Pillow.\n" + pip_hint("Pillow"))
+    im = Image.open(a.logo).convert("RGBA")
+    im.thumbnail((200, 200))
+    import colorsys
+    counts = {}
+    for r, g, b, al in im.getdata():
+        if al < 128:
+            continue
+        h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+        if s < 0.25 or l < 0.12 or l > 0.92:
+            continue  # skip grays, black and white
+        key = (r // 24, g // 24, b // 24)
+        counts[key] = counts.get(key, 0) + 1
+    if not counts:
+        print("The logo looks black, white or gray. Use a theme as is, or give the brand color as a hex code.")
+        return
+    top = sorted(counts.items(), key=lambda kv: -kv[1])
+    picks = []
+    for (r, g, b), _ in top:
+        hexc = "%02X%02X%02X" % (r * 24 + 12, g * 24 + 12, b * 24 + 12)
+        if all(contrast(hexc, p) > 1.6 for p in picks):
+            picks.append(hexc)
+        if len(picks) == 3:
+            break
+    print("Suggested accent: #" + picks[0])
+    if len(picks) > 1:
+        print("Other brand colors: " + ", ".join("#" + p for p in picks[1:]))
+    print('Add to the deck spec: "brand": {"logo": "%s", "colors": {"accent": "%s"}}' % (a.logo, picks[0]))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build", help="build the deck")
+    b.add_argument("spec", help="deck spec JSON file")
+    b.add_argument("-f", "--formats", default="html", help="comma list of html, pptx, pdf (default html)")
+    b.add_argument("-o", "--out", help="output path without extension, or a folder")
+    b.add_argument("--theme", help="theme name or path, overrides the spec")
+    b.add_argument("--sheet", action="store_true", help="also save a contact sheet PNG of every slide")
+    b.add_argument("--no-notes", action="store_true", help="leave speaker notes out (some Keynote versions refuse decks with notes)")
+    b.set_defaults(fn=cmd_build)
+    d = sub.add_parser("doctor", help="check what is installed and what is missing")
+    d.set_defaults(fn=cmd_doctor)
+    t = sub.add_parser("themes", help="list the themes")
+    t.set_defaults(fn=cmd_themes)
+    br = sub.add_parser("brand", help="suggest brand colors from a logo")
+    br.add_argument("logo")
+    br.set_defaults(fn=cmd_brand)
+    a = ap.parse_args()
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    main()

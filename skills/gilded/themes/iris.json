@@ -1,0 +1,20 @@
+{
+  "name": "iris",
+  "label": "Iris",
+  "good_for": "Company overviews, business plans, team and culture decks. Friendly and modern, with charcoal feature slides.",
+  "fonts": {"heading": "Trebuchet MS", "body": "Trebuchet MS"},
+  "colors": {
+    "bg": "FFFFFF",
+    "surface": "F4F4FB",
+    "text": "2B2D35",
+    "muted": "6E7180",
+    "line": "E4E4EF",
+    "accent": "6366F1",
+    "on_accent": "FFFFFF",
+    "dark_bg": "34353D",
+    "dark_text": "FFFFFF",
+    "dark_muted": "B4B6C4",
+    "ramp": ["C7C8FB", "A5A7F8", "8486F5", "6366F1", "4B4DD6", "3A3BB0"]
+  },
+  "style": {"corners": "pill", "shadow": false, "background": "plain", "chrome": "footer", "tile_shape": "circle"}
+}
