@@ -11,9 +11,11 @@ Find out whether your resume would get through a company's hiring system and rec
    * **ChatGPT:** open Skills and upload the zip.
 3. Try it: attach your resume, paste a job post or its link, and say *"Will my resume get through the ATS for this job?"*
 
+In Claude Code, the skill ends up in `~/.claude/skills/touchstone/`, so it works in every project. Claude asks before writing there; say yes. If a session was already open, start a new one so it picks the skill up.
+
 To find roles instead, try *"Find roles that fit my resume in fintech in New York or remote, posted in the last two weeks."* Swap in your own industry and city.
 
-**What you'll get:** for one job, in two to five minutes, a verdict (Strong, Good, Borderline, Unlikely or Knockout), a score out of 100 with a breakdown, the knockouts, keyword gaps, a recruiter's note and the honest best score you could reach. Say yes to the rewrite and you get a Word file and a list of every change. Finding roles takes about 15 to 20 minutes for 25 to 30 companies and ends in a ranked shortlist with links. See the [demo](../../examples/touchstone/README.md).
+**What you'll get:** for one job, in two to five minutes, a verdict (Strong, Good, Borderline, Unlikely or Knockout), a score out of 100 with a breakdown, the knockouts, keyword gaps, a recruiter's note and the honest best score you could reach. Say yes to the rewrite and you get a Word file and a list of every change. Finding roles takes about 15 to 20 minutes for 25 to 30 companies and ends in a ranked shortlist with links. See the [demo](https://github.com/tylerseminetta/midas-toolkit/tree/main/examples/touchstone).
 
 ## What you need
 

@@ -72,7 +72,7 @@ Pull the full description for each role, never just the title.
 **When code can run with internet access (usually a coding agent's shell):** put the boards in a text file, one per line, like `Acme | greenhouse acme` or a full careers address, and run:
 
 ```bash
-python3 scripts/find_roles.py boards.txt --days 14 --where "New York" --where Remote --terms fit_terms.txt --out roles.json
+python3 <skill folder>/scripts/find_roles.py boards.txt --days 14 --where "New York" --where Remote --terms fit_terms.txt --out roles.json
 ```
 
 What it does:
@@ -85,7 +85,7 @@ What it does:
 * Strips descriptions to plain text, counts which fit terms show up, and saves everything to `roles.json`
 * Prints the company name each board reports, and warns when it doesn't look like the company you named, so you can catch a wrong board
 
-It goes slowly on purpose (one request a second per site) and stops reading a site that says to slow down. Run `python3 scripts/find_roles.py --help` for every option.
+It goes slowly on purpose (one request a second per site) and stops reading a site that says to slow down. Run `python3 <skill folder>/scripts/find_roles.py --help` for every option.
 
 **When it can't (usually a chat app, whose code sandbox has no internet):** fetch the same public feeds with your web browsing or fetch tool. They're plain addresses that return the full listings:
 

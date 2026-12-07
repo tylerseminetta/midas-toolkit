@@ -24,7 +24,7 @@ Start at 30. For each requirement in the table:
 * Preferred and partly met: minus 1
 * Preferred and missing: minus 2
 
-Floor at 0. Rows come from the posting's qualification lists ("Requirements", "Minimum qualifications", "Nice to have" and the like). The duties list ("What you'll do") feeds the keywords, not this table. Only concrete, checkable requirements get a row: skills, tools, years, domains, credentials, kinds of work. Soft lines like "strong communicator", "ownership mindset" or "thrives in ambiguity" don't get a row and don't cost points; they show up in the recruiter's read of the bullets instead. Score each row on the facts as a person reading the page would see them: something that's on the page but hidden from the parser (in a text box, say) counts as met here, and the parse part takes the hit. A failed knockout sets this part to 0 and makes the verdict **Knockout** no matter what else scores. Say which knockout, and whether it failed on the facts or only on the wording.
+Floor at 0. Knockout rows that are met cost nothing; a failed one is covered below. Rows come from the posting's qualification lists ("Requirements", "Minimum qualifications", "Nice to have" and the like). The duties list ("What you'll do") feeds the keywords, not this table. Only concrete, checkable requirements get a row: skills, tools, years, domains, credentials, kinds of work. Soft lines like "strong communicator", "ownership mindset" or "thrives in ambiguity" don't get a row and don't cost points; they show up in the recruiter's read of the bullets instead. Score each row on the facts as a person reading the page would see them: something that's on the page but hidden from the parser (in a text box, say) counts as met here, and the parse part takes the hit. A failed knockout sets this part to 0 and makes the verdict **Knockout** no matter what else scores. Say which knockout, and whether it failed on the facts or only on the wording.
 
 ### Coverage, out of 20
 
@@ -57,7 +57,7 @@ For a big company or agency recruiter, anything that needs interpreting costs a 
 
 ### Parse and layout, out of 10
 
-Take the parse score from `parse_check.py`, divide by 10 and round to the nearest whole point. Take off 2 if it's longer than the level calls for, and 2 if there are no clear section headings. Floor at 0. If you checked by hand, score it the same way and say it was a hand check.
+Take the parse score from `parse_check.py`, divide by 10 and round to the nearest whole point. Take off 2 if it's longer than the level calls for, and 2 if there are no section headings at all (a heading with an unusual name is a parse problem, already counted in the parse score). Floor at 0. If you checked by hand, score it the same way and say it was a hand check.
 
 ## The bar and the verdict
 
@@ -82,7 +82,7 @@ For regulated work, treat every stated minimum as a knockout.
 
 The ceiling matters most. If it's still under the bar, say it plainly: "Even after honest fixes this tops out around 62. Your time is better spent on a posting that fits."
 
-**Ceiling if confirmed.** Some gaps are probably true but just not on the page: a regulation someone in that job would know, a tool their team surely used. Don't count those in the ceiling, but don't let them make the role look hopeless either. Ask the person, and give a second number: "Ceiling 56, or about 74 if you've worked with Reg E and Reg Z." Only the person's answer can move a gap out of the real bucket.
+**Ceiling if confirmed.** Some gaps are probably true but just not on the page: a regulation someone in that job would know, a tool their team surely used. Don't count those in the ceiling, but don't let them make the role look hopeless either. Ask the person, and give a second number: "Ceiling 56, or about 74 if you've worked with Reg E and Reg Z." Only the person's answer can move a gap out of the real bucket. To work out the second number, rescore with just those items moved to met (and, if they'd supply numbers, evidence raised one band), and change nothing else.
 
 ## In find mode
 

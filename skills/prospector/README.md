@@ -11,9 +11,11 @@ Find roles that fit you, screen each one honestly, tailor your resume, and fill 
    * **ChatGPT:** open Skills and upload the zip.
 3. Try it: attach your resume and say *"Find roles that fit my resume in my industry near my city, and help me apply. Let me click submit myself."* Swap in your own industry and city.
 
+In Claude Code, the skills end up in `~/.claude/skills/`, so they work in every project. Claude asks before writing there; say yes. If a session was already open, start a new one so it picks them up.
+
 **Prospector needs Touchstone.** Download [touchstone.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/touchstone.zip) and add it the same way. Prospector uses it to find and screen roles and to tailor your resume.
 
-**What you'll get:** the first time, a few short rounds of questions to build your applicant profile (contact details, work authorization, pay expectation, how hands on to be), saved so it doesn't ask again. Then a shortlist of roles, a tailored resume for each one you pick, and for each application a filled form stopped on the last page with a review sheet of every answer and where it came from. See the [demo](../../examples/prospector/README.md).
+**What you'll get:** the first time, a few short rounds of questions to build your applicant profile (contact details, work authorization, pay expectation, how hands on to be), saved so it doesn't ask again. Then a shortlist of roles, a tailored resume for each one you pick, and for each application a filled form stopped on the last page with a review sheet of every answer and where it came from. See the [demo](https://github.com/tylerseminetta/midas-toolkit/tree/main/examples/prospector).
 
 You pick how hands on it is:
 

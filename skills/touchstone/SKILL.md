@@ -71,7 +71,7 @@ Ask one more thing if they haven't said: "Is there anything true about your expe
 If code can run:
 
 ```bash
-python3 scripts/parse_check.py <resume file>
+python3 <skill folder>/scripts/parse_check.py <resume file>
 ```
 
 It returns the text in the order a parser reads it, a guess at the fields a system would fill in (name, email, phone, employers, dates, sections), a list of parse problems with plain explanations, and a parse score out of 100.
@@ -112,7 +112,7 @@ Offer it when the ceiling clears the bar, or whenever the person asks. Follow `r
 
 * Only fix wording and buried gaps. Never touch real gaps.
 * Give a **change list**: each changed line before and after, and where the fact came from (the original resume, or something the person told you in this chat).
-* Build the file. With code, write the spec to a temporary file (not the person's folder) and run `python3 scripts/make_docx.py spec.json "<Name> Resume <Company> <Role>.docx" --like <original.docx>`, then run `parse_check.py` on the result to prove it parses cleanly. To check it didn't grow, compare the `page_estimate` of the old and new files, which is worked out the same way for both. Without code, give the full resume as clean text they can paste into their own file.
+* Build the file. With code, write the spec to a temporary file (not the person's folder) and run `python3 <skill folder>/scripts/make_docx.py spec.json "<Name> Resume <Company> <Role>.docx" --like <original.docx>`, then run `parse_check.py` on the result to prove it parses cleanly. To check it didn't grow, compare the `page_estimate` of the old and new files, which is worked out the same way for both. Without code, give the full resume as clean text they can paste into their own file.
 * Rescreen the new version and show the before and after scores side by side. If the score didn't move, the rewrite failed. Try again or say so.
 
 Write a cover letter only if the person asks. The rules for it are in `references/writing_rules.md`.

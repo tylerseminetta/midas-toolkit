@@ -1,6 +1,6 @@
 # Report templates
 
-Reports go in the chat as plain Markdown, so they work in any chat app or agent. If files can be saved, also save the report as `<Company> <Role> screen.md` next to the tailored resume.
+Reports go in the chat as plain Markdown, so they work in any chat app or agent. If the person asked for files or you built a tailored resume, also save the report as `<Company> <Role> screen.md` next to it. Otherwise the chat is enough.
 
 Keep every section short. Tables over paragraphs. The verdict goes first, always.
 
