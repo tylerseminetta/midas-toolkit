@@ -1,72 +1,47 @@
-# Sluice
+# Sluice - Web Scraper
 
-A polite web scraper for your AI agent. Ask for data from a public website, like prices, listings, a table or a list of articles, and get back a clean CSV and JSON file.
-
-This whole folder is the skill. Grab the `sluice` folder, not the files inside it. `SKILL.md` is what your agent reads. `scripts/scrape.py` does the fetching and saving.
-
-## What you need
-
-* Python 3.8 or newer. Macs and most Linux machines already have it. On Windows, get it free from python.org.
-* Nothing else. No packages to install, no API keys, no accounts.
+Ask your AI for data from a public website, like prices, listings, a table or a list of articles, and get back a clean spreadsheet (CSV) and a JSON file. It's polite by default: it checks each site's robots.txt, waits between pages and stops at logins and CAPTCHAs.
 
 ## Install
 
-The quickest way to get just this folder is to download the repo and copy it out. In a terminal:
+1. Download [sluice.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/sluice.zip). You don't need to unzip it.
+2. Add it to your AI:
+   * **Claude Code or Codex:** tell it *"Install the skill from sluice.zip in my Downloads folder."*
+   * **Claude.ai:** open Settings, make sure code execution is on, then find Skills and upload the zip.
+   * **ChatGPT:** open Skills and upload the zip.
+3. Try it: *"Use Sluice to get every book title, price and rating from the first 3 pages of books.toscrape.com into a spreadsheet."*
 
-```bash
-git clone --depth 1 https://github.com/tylerseminetta/midas-toolkit.git ~/midas-toolkit
-```
+books.toscrape.com is a practice site made for scraping. The first time, your AI checks that everything's ready and asks four quick setup questions. "Defaults are fine" is a fine answer. A good first result is a spreadsheet with 60 books, in a `scrapes` folder, in under a minute.
 
-No git? Use the green Code button on the repo page, choose Download ZIP, and unzip it. The folder you want is `skills/sluice`.
+## What you need
 
-**Claude Code.** Copy the folder into your skills folder, then start a new session.
-
-```bash
-mkdir -p ~/.claude/skills && cp -R ~/midas-toolkit/skills/sluice ~/.claude/skills/
-```
-
-To use it in one project only, copy it into that project's `.claude/skills/` folder instead.
-
-**Claude.ai.** Zip the folder so `sluice` sits at the top of the zip, then upload it in Settings, under Skills. Code execution needs to be on.
-
-```bash
-cd ~/midas-toolkit/skills && zip -r ~/Desktop/sluice.zip sluice
-```
-
-**Codex.** Copy the folder into `~/.agents/skills/` for every project, or `.agents/skills/` inside one project.
-
-```bash
-mkdir -p ~/.agents/skills && cp -R ~/midas-toolkit/skills/sluice ~/.agents/skills/
-```
-
-**ChatGPT.** If your ChatGPT app has a Skills area, add the folder or the zip above there. Its code sandbox usually can't reach websites, so Sluice reads pages with ChatGPT's browsing instead. That's fine for small jobs. For big ones, use Claude Code or Codex.
-
-**Any other agent.** Point it at `SKILL.md`, or paste that file into its instructions.
-
-## First run
-
-Ask for something like:
-
-> Use Sluice to get every book title, price and rating from books.toscrape.com into a spreadsheet.
-
-books.toscrape.com is a practice site made for this. The first time, your agent checks that Python works, then asks four quick setup questions. "Defaults are fine" is a fine answer. Your app may ask permission to run the script with Python and to save a small job file in `scrapes/`. Those are all it needs. Expect about 7 or 8 steps for a first job.
-
-A good result: `scrapes/books.csv` and `scrapes/books.json` in your current folder, with 1000 rows from 50 pages. That takes about 2 minutes, because Sluice waits 2 seconds between pages to be polite.
+Python 3.8 or newer. Macs and most Linux machines already have it. On Windows, get it free from python.org. Claude.ai and ChatGPT bring their own. Nothing else: no packages to install, no API keys, no accounts.
 
 ## What it touches
 
-* **Reads** only the pages the job needs, plus each site's robots.txt.
-* **Writes** only inside `scrapes/` where you run it (results, job specs and a one day page cache), plus `settings.json` in this folder if you agree during setup.
-* **Sends** ordinary page requests to the sites you name, with an ID that says it's Sluice and links back here. Nothing else, nowhere else.
-* **Never** logs in, gets past CAPTCHAs or bot checks, or collects personal details about private people.
+* **Reads:** only the web pages the job needs, plus each site's robots.txt. Never your browser, cookies, passwords or other files.
+* **Writes:** only inside a `scrapes` folder where it runs: your results, the small job files it writes for each scrape, and a one day page cache so a rerun doesn't hit the site again. If you agree during setup, it also saves your answers as `settings.json` in the skill's folder.
+* **Sends over the internet:** ordinary page requests to the sites you name, with an ID that says it's Sluice and links back here, plus your contact if you choose to add one. Nothing else, nowhere else.
+* **Never does without asking:** scrape more pages than you agreed to. And it never logs in, gets past CAPTCHAs or bot checks, or collects personal details about private people, even if asked.
 
-## When something goes wrong
+## Where it works
 
-* **"robots.txt does not allow bots"**: the site asked bots to stay off those pages, so Sluice stops. Look for an official download or API instead.
-* **"could not reach"**: your agent's sandbox can't get to the web. It switches to reading pages with its own web tool.
-* **"CAPTCHA or bot check"**: the site wants a human. Sluice stops and won't try to get past it.
-* **No rows**: the page probably builds itself with JavaScript. Your agent tries the page's built in data, then a browser tool if it has one.
+| App | How well |
+|---|---|
+| Claude Code | Fully. Fetches pages itself, any size of job. |
+| Claude.ai | Well. If your account's code sandbox can't reach websites, Claude reads the pages with its own web tool and Sluice cleans and saves the rows. Best for smaller jobs then. |
+| ChatGPT | For small jobs. Its code sandbox usually can't reach websites, so ChatGPT reads the pages with its browsing and Sluice cleans and saves the rows. |
+| Codex | Fully, once you let it use the network. Codex asks first, or you can allow it in its settings. |
+
+## If something goes wrong
+
+* **"robots.txt does not allow bots":** the site asked bots to stay off those pages, so Sluice stops. Look for an official download or API instead.
+* **"could not reach":** your AI's sandbox can't get to the web. It switches to reading pages with its own web tool.
+* **"CAPTCHA or bot check":** the site wants a human. Sluice stops and won't try to get past it.
+* **No rows:** the page probably builds itself with JavaScript. Your AI tries the data built into the page, then a browser tool if it has one.
 
 ## Remove it
 
-Delete the `sluice` folder from wherever you copied it, and any `scrapes/` folders it made. Nothing else was installed.
+Delete the `sluice` folder from your skills folder, or remove it from Skills in Claude.ai or ChatGPT. Then delete any `scrapes` folders it made where you used it. Nothing else was installed.
+
+See it in action: [examples](../../examples/sluice).
