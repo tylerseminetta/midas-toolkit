@@ -63,7 +63,7 @@ The short version:
 * Titles say the point as a sentence, in 12 words or fewer: "Revenue grew [4x] in six months", not "Revenue". Wrap one or two key words in square brackets to color them.
 * About 40 words of body text at most, five bullets at most, each under 12 words. Extra detail goes in `notes`, so nothing is lost.
 * Pick the layout from the content: a number becomes `stats` or `big_number`, steps become `process`, dates become `timeline`, options become `columns` or `matrix`, data becomes `chart`.
-* Never invent numbers, quotes, names or logos. If a slide needs data you don't have, ask, or mark it plainly as a placeholder in the text and tell the person.
+* Never invent numbers, quotes, names or logos. If a slide needs data you don't have, ask, or mark it plainly as a placeholder in round brackets, like (Your name), and tell the person. Square brackets would color the words instead.
 * Vary the layouts. Avoid three bullet slides in a row.
 
 ### 3. Build the preview and check it
@@ -151,7 +151,7 @@ It says what's installed, what's missing, what each missing piece is for, and th
 
 If a piece is missing, keep going with what works: a build still makes the HTML, the PDF and the contact sheet, and says plainly that it skipped the .pptx. Offer the install once, with what it's for.
 
-If pip refuses with "externally managed environment" (Homebrew Python on a Mac does this), make a private environment in the person's home folder, with their yes, and use its Python from then on:
+If pip refuses with "externally managed environment" (Homebrew Python on a Mac does this), make a private environment in the person's home folder, with their yes, and use its Python for every Gilded command from then on, not just the doctor:
 
 ```bash
 python3 -m venv ~/.gilded-env
@@ -159,7 +159,7 @@ python3 -m venv ~/.gilded-env
 ~/.gilded-env/bin/python scripts/gilded.py doctor
 ```
 
-It takes a few seconds and touches nothing else on the computer. To remove it later, delete the `~/.gilded-env` folder. Installing and removing the skill itself is covered in README.md.
+It takes a few seconds and touches nothing else on the computer. When everything is ready, `doctor` prints the exact Python and script path to use. To remove it later, delete the `~/.gilded-env` folder. Installing and removing the skill itself is covered in README.md.
 
 Common problems:
 

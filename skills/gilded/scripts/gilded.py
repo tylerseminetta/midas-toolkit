@@ -15,6 +15,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -222,6 +223,20 @@ def runs_of(s):
 
 
 # ---------------------------------------------------------------- engine
+
+def strings_in(v):
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, dict):
+        for x in v.values():
+            yield from strings_in(x)
+    elif isinstance(v, list):
+        for x in v:
+            yield from strings_in(x)
+
+
+PLACEHOLDER = re.compile(r"^(your|add|insert|tbd|todo|name|date|xx)\b|placeholder", re.I)
+
 
 class Deck:
     """Lays out slides and sends every shape to each output (HTML, PowerPoint)."""
@@ -462,6 +477,10 @@ class Deck:
                 self.warnings.append(f"slide {i + 1}: unknown layout '{layout}', used bullets")
                 fn = self.l_bullets
             fn(s)
+            for m in (m for t in strings_in(s) for m in re.findall(r"\[([^\]]+)\]", t)):
+                if PLACEHOLDER.search(m):
+                    self.warnings.append(f"slide {i + 1}: '[{m}]' looks like a placeholder, but square brackets "
+                                         "only color words. Write placeholders in round brackets, like (Your name).")
 
     def _decor(self, image=None, light=False):
         """Big rotated pills on the right edge, for covers and closers."""
@@ -1147,7 +1166,7 @@ def cmd_build(a):
     if os.path.dirname(stem):
         os.makedirs(os.path.dirname(stem), exist_ok=True)
     want_pptx = "pptx" in formats or ("pdf" in formats and not find_chrome())
-    want_html = "html" in formats or a.sheet or ("pdf" in formats and find_chrome())
+    want_html = True  # the preview is rebuilt on every export so it always matches the files
     outs = []
     skipped = None
     html_out = pptx_out = None
@@ -1172,12 +1191,10 @@ def cmd_build(a):
     deck.build()
     made = []
     scratch = tempfile.mkdtemp(prefix="gilded-")
-    html_path = (stem + ".html" if "html" in formats else os.path.join(scratch, "deck.html")) if html_out else None
+    html_path = stem + ".html"
     pptx_path = (stem + ".pptx" if "pptx" in formats else os.path.join(scratch, "deck.pptx")) if pptx_out else None
-    if html_out:
-        html_out.save(html_path)
-        if "html" in formats:
-            made.append(html_path)
+    html_out.save(html_path)
+    made.append(html_path + ("" if "html" in formats else "  (the preview, kept up to date)"))
     if pptx_out:
         pptx_out.save(pptx_path)
         if "pptx" in formats:
@@ -1253,6 +1270,8 @@ def cmd_doctor(a):
         print(miss + f"Can't write to {CACHE}. Set the TMPDIR environment variable to a writable folder.")
     if missing_pkgs:
         print("\n" + pip_hint(" ".join(missing_pkgs)))
+    else:
+        print(f"\nRun every Gilded command with this Python and path:\n    {sys.executable} {os.path.abspath(__file__)}")
     print("\nNothing was installed or changed. Ask before installing anything.")
 
 

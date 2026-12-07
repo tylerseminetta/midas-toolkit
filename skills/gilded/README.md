@@ -11,6 +11,8 @@ Gilded builds a slide deck that looks like a designer made it, from a topic, you
    * **ChatGPT:** open Skills and upload the zip.
 3. Try it: *"Use Gilded to make a 6 slide deck on why our office should start a recycling program. Use your defaults and give me a PowerPoint."*
 
+If you'd rather install it by hand, unzip it so the `gilded` folder sits in `~/.claude/skills/` for Claude Code or `~/.agents/skills/` for Codex.
+
 ## What you need
 
 * **Python 3.9 or newer.** Macs and Claude.ai already have it. On Windows, get it from python.org.
