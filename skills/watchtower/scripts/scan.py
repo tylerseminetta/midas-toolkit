@@ -722,9 +722,13 @@ def write_html(data, out_path, force=False):
     payload = payload.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     html = tpl.replace("__CC_DATA__", payload, 1)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out_path.with_suffix(out_path.suffix + ".tmp")
-    tmp.write_text(html, encoding="utf-8")
-    os.replace(tmp, out_path)
+    tmp = out_path.with_name(out_path.name + ".tmp")
+    try:
+        tmp.write_text(html, encoding="utf-8")
+        os.replace(tmp, out_path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
 
 
 def discover(args):
@@ -822,7 +826,13 @@ def main():
         return 2
     started = time.time()
     data = build(cfg, config_path, args)
-    out = expand(args.out).resolve() if args.out else config_path.parent / "index.html"
+    if args.out:
+        out = expand(args.out).resolve()
+        # A folder (or a path ending in a slash) means "put index.html in there".
+        if out.is_dir() or str(args.out).endswith(("/", "\\")):
+            out = out / "index.html"
+    else:
+        out = config_path.parent / "index.html"
     try:
         write_html(data, out, args.force)
     except Refused as e:
@@ -836,9 +846,10 @@ def main():
     def short(x):
         return "%.1fB" % (x / 1e9) if x >= 1e9 else "%.1fM" % (x / 1e6) if x >= 1e6 else "{:,}".format(x)
 
-    print("Built %s in %.1fs: %d projects, %d thing%s need%s you%s." % (
-        out, time.time() - started, len(data["projects"]), n, "" if n == 1 else "s", "s" if n == 1 else "",
-        ", %s Claude tokens" % short(data["usage"]["total"]) if data.get("usage") else ""), file=say)
+    np_ = len(data["projects"])
+    print("Built %s in %.1fs: %d project%s, %d thing%s need%s you%s." % (
+        out, time.time() - started, np_, "" if np_ == 1 else "s", n, "" if n == 1 else "s", "s" if n == 1 else "",
+        ", %s Claude tokens in %d days" % (short(data["usage"]["total"]), data["usage"]["windowDays"]) if data.get("usage") else ""), file=say)
     return 0
 
 

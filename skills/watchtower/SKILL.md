@@ -14,7 +14,7 @@ It works in Claude Code, Codex and other coding agents that run commands on the 
 Before you run anything, tell the user in a few plain lines:
 
 * **What it reads.** Their project folders: git status and history only, never file contents. Also the names of their skills, agents and connectors (never their settings or keys), and Claude Code's usage logs if they have any.
-* **What it writes.** Only two files, both in one folder they choose (`~/watchtower/` unless they say otherwise): the page `index.html` and its settings `watchtower.json`.
+* **What it writes.** Only files in one folder they choose (`~/watchtower/` unless they say otherwise): the page `index.html`, its settings `watchtower.json`, and a backup `watchtower.json.bak` whenever the settings change.
 * **What it changes elsewhere.** Nothing. It never edits a project or their agent's settings. A daily refresh is only set up if they say yes, and you'll say exactly what it adds.
 * **What it sends over the internet.** Nothing, except asking GitHub's own `gh` tool for their open PRs, and only if `gh` is already signed in.
 * **How to remove it.** Delete that folder and the skill's folder. That's all of it.
@@ -70,7 +70,9 @@ The user needs this whole folder, not only SKILL.md. The script and the template
 
 ## Steps
 
-Paths below are relative to this skill's folder. Run the script with `python3`, or with `python` on Windows if `python3` isn't found. The first time, the agent will probably ask the user for permission to run it. Say that's expected, and that the script only reads until it writes the page.
+Run the script by its full path. It lives in `scripts/scan.py` inside this skill's folder, which is the folder this SKILL.md is in. For example: `python3 "<this skill's folder>/scripts/scan.py" --check`. Your working folder is usually the user's project, so a short relative path won't work. Use `python3`, or `python` on Windows if `python3` isn't found.
+
+The agent may ask the user for permission before each new kind of command (check, discover, build). Say that's expected, that the script only reads until it writes the page, and that allowing `python3` for the session saves them clicks. The commands below write `scripts/scan.py` for short.
 
 ### 1. Check the computer
 
@@ -90,7 +92,7 @@ It says, in plain words, what's there and what's missing:
 Look for `~/watchtower/watchtower.json`. If it isn't there but the user says they set one up before, ask which folder it's in.
 
 * **If it's there and they asked for a refresh,** jump to step 6. Don't ask the questions again, and skip step 8.
-* **If they want a different look or different modules,** change those fields in the config (step 5 says how to keep a backup) and jump to step 6. A new look in the config replaces whatever they picked with the Look button.
+* **If they want a different look or different modules,** copy the config to `watchtower.json.bak`, change those fields, and jump to step 6. Skip step 8, and afterwards just say what changed. A new look in the config replaces whatever they picked with the Look button.
 * **Otherwise,** carry on.
 
 ### 3. Find what's already there
@@ -106,7 +108,7 @@ The script prints JSON listing:
 * which agent commands are installed (`claude`, `codex`);
 * the apps installed on a Mac.
 
-Also look at the connectors in your own tool list, such as Gmail, Calendar or Notion. The scan can't see those, so put their names (names only) in the config's `connectors` list. Connectors the scan already found get added on their own, so don't repeat them.
+Also look at the connectors in your own tool list, such as Gmail, Calendar or Notion. The scan can't see those. Name each by the service a person would recognize (Gmail, not a server id), and confirm with the user that these are theirs before you add them to the config's `connectors` list. Connectors the scan already found get added on their own, so don't repeat them.
 
 ### 4. Ask a few questions, in one message
 
@@ -117,7 +119,7 @@ Put what you found in front of them as ready answers, so most replies can be "ye
 3. **Focus:** what are they working toward right now, in one line, and why? Ask for up to three goals, and any deadlines with dates.
 4. **Launchpad:** which apps and sites they open every day.
    * Suggest the web addresses of apps you saw installed and of their connectors. For example, the Gmail connector suggests `https://mail.google.com`, and an installed Figma suggests `https://www.figma.com`.
-   * For anything else they name, use the address they'd type to open it in a browser. Ask if you're not sure.
+   * For anything else they name, use the service's main web address, the one they'd type to open it in a browser. If you're not sure of it, ask rather than guess.
    * Let them group the links, such as "Every day," "Build" and "Money."
 5. **Look:** a colorway and a layout from the tables above, plus dark, light or matching their system. Say they can change this later with the Look button.
 
@@ -125,7 +127,7 @@ Turn every module on by default. Only ask about modules if they bring it up.
 
 ### 5. Write the config
 
-Save their answers to `~/watchtower/watchtower.json`, or to a folder they name.
+Save their answers to `~/watchtower/watchtower.json`, or to a folder they name. Create the folder first if it doesn't exist.
 
 **Never overwrite their files without asking:**
 
@@ -234,12 +236,13 @@ These parts depend on Claude. Everywhere else they quietly do nothing.
 | 0 projects | Add their code folders to `roots` or `projects.include` |
 | "Open PRs not checked" | Optional. They can run `gh auth login` to see PRs |
 | The page looks out of date | Build again. The top bar says when it was last built |
+| The refresh command on the page stopped working | The skill folder moved. Build once from its new place and the page picks up the new command |
 
 ## Removing it
 
 Everything Watchtower adds lives in two places, so removing it takes three steps:
 
-1. Delete the output folder, `~/watchtower/` unless they chose another.
+1. Delete the output folder, `~/watchtower/` unless they chose another. It holds the page, the settings and any backup.
 2. Delete the skill's folder from wherever they copied it.
 3. If they said yes to a daily refresh, delete that scheduled task or `crontab` line too.
 
