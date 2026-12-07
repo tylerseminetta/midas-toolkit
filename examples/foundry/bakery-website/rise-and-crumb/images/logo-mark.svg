@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Rise and Crumb">
+  <circle cx="24" cy="24" r="23" fill="#7a3e1d"/>
+  <path d="M10 32c0-10 6-17 14-17s14 7 14 17c0 2-1.5 3-3.5 3h-21C11.5 35 10 34 10 32z" fill="#e3a33b"/>
+  <path d="M17 24c3 2.6 11 2.6 14 0M16 29c3.5 2.6 12.5 2.6 16 0" stroke="#7a3e1d" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>
