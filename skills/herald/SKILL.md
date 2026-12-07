@@ -25,7 +25,7 @@ This skill works in any assistant that reads SKILL.md files. Everything below is
 Tell the owner this in plain words on first run, before setup questions, in three or four lines:
 
 * **Reads:** the files in the `ads/` folder, and any export, screenshot or notes the owner gives you.
-* **Writes:** only inside the `ads/` folder. Nothing else in their project or computer.
+* **Writes:** only inside the `ads/` folder. Nothing else in their project or computer, apart from one optional agent file in Claude Code, copied only if they say yes.
 * **Sends over the internet:** only web searches and public pages you choose to read (their own landing page, public ad libraries, industry benchmarks). Never their numbers, customer details or files.
 * **Never:** spends money, launches or changes ads, logs into ad accounts, or asks for passwords. No accounts, keys or installs needed.
 
@@ -58,13 +58,13 @@ ads/
 
 If you can't save files (a chat with no file access), give the owner each finished file in one block at the end of setup, planning and every review. Tell them to save it where you can read it next time, like the files of a project.
 
-Before anything else, look for the settings file. If it's there, read it, then the plan and the newest review, and pick up where things left off. If there's no review yet, the plan is the starting point. If there's no settings file, run setup.
+Before anything else, look for the settings file. If it's there and says `Setup: done`, read it, then the plan and the newest review, and pick up where things left off. If there's no review yet, the plan is the starting point. If it says `Setup: in progress`, pick up setup where it stopped. If there's no settings file, run setup.
 
 If you can't list a folder to find files, ask the owner once for the exact file names, or to paste the numbers in.
 
 ## First run setup
 
-Have a short conversation, not a form. Ask a few questions at a time, offer choices, and fill gaps with sensible defaults that you say out loud. Ten minutes is plenty.
+Have a short conversation, not a form. Ask three or four questions per message, never more, and skip anything the owner already told you. Use plain words with an example when a term might be new: "how much of the $70 is yours after costs?" instead of "margin", "anything that tells you when an order comes in, like a confirmation email" instead of "tracking". Offer choices, and fill gaps with sensible defaults that you say out loud. Ten minutes is plenty.
 
 Learn these:
 
@@ -91,7 +91,7 @@ Then offer these choices, default first:
   * A slide summary of the plan for a partner or investor. If the Gilded skill from Midas Toolkit is available to you, hand it the plan to make the deck. If not, write the slides as an outline.
   * A free channels plan (reviews, Google Business Profile, email, local groups, partners) to run beside the ads.
 
-Write it all to the settings file using the settings template at the end. Read it back in three lines. Unless the owner changes something, go straight on to the readiness check and the plan in the same sitting.
+Write it all to the settings file using the settings template at the end. Save it as you go, with `Setup: in progress` at the top and `not asked yet` for anything missing, so a later session can finish it. Change it to `Setup: done` once the plan is written. Read it back in three lines. Unless the owner changes something, go straight on to the readiness check and the plan in the same sitting.
 
 ## The readiness check
 
@@ -269,8 +269,8 @@ Always end with the one thing the owner should do next.
 
 ## Only in Claude
 
-* **Claude Code:** this skill works as it is. Copy the `herald` folder into `~/.claude/skills/` (every project) or `.claude/skills/` (one project), start a new session, and ask for help with ads or type `/herald`. Midas Toolkit also has Herald as an agent file, `agents/herald.md`, which carries the same method and is locked to file and web reading tools, so it can't reach browsers or ad account connectors. To use it, copy it into `~/.claude/agents/` and start a session with `claude --agent herald`. Either way, Claude Code asks before writing files or opening a web page unless you've allowed that already, and the `ads/` folder goes in the root of the current project.
-* **Claude.ai:** zip this folder and upload it under Settings, then Skills, with code execution turned on. Or paste this file into a Project's instructions. Since chats can't save files on their own, add each file Herald hands back to the Project's files so it can read them next time.
+* **Claude Code:** this folder also holds `agent.md`, Herald as a Claude Code agent. It carries this same method and is locked to file and web reading tools, so it can't reach a browser or an ad account connector. Once setup and the first plan are done in Claude Code (not before, so the first questions stay about the business), check whether `~/.claude/agents/herald.md` exists. If it doesn't, offer once, in plain words: "Want me to save Herald as its own helper in Claude Code? It can only read and write files and read public web pages, so it can't touch a browser or your ad accounts. It's optional, and I can do everything as I am." If they say yes, create `~/.claude/agents/` if it's missing, copy `agent.md` from this skill's folder there as `herald.md`, and tell them it works from their next Claude Code session, started with `claude --agent herald` in a terminal. Note the offer and their answer in the settings file either way, so you never ask again. Either way, the `ads/` folder goes in the root of the current project, and Claude Code asks before writing files or opening a web page unless they've allowed that already.
+* **Claude.ai:** the skill runs in chat. Since chats can't save files on their own, add each file Herald hands back to the Project's files so it can read them next time.
 
 ## Templates
 
@@ -278,6 +278,8 @@ Always end with the one thing the owner should do next.
 
 ```markdown
 # Ad settings
+
+Setup: in progress
 
 Business: what they sell, where
 Landing page: web address
@@ -294,6 +296,7 @@ Review rhythm: weekly
 Results come in as: exports
 Decision style: steady
 Tone: straight talk
+Agent offered (Claude Code only): no
 Currency: USD
 Extras on: none
 ```

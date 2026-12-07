@@ -1,5 +1,7 @@
 # Ad settings
 
+Setup: done
+
 Business: Bramble & Bath Mobile Grooming. Solo mobile dog grooming van serving Westbrook Falls (about 60,000 people) and towns within 15 miles. Website with an online booking page in a booking app; the app shows a thank you page after booking and emails a confirmation. Website address not given yet: links in this folder use `www.brambleandbath.example` as a stand in. Swap in the real address before launch.
 Money: Full groom averages $95 (small dogs $80, large $120). About 60% margin after supplies, fuel and van, so about $57 profit on an average groom. About 60% of first time customers rebook; those who stay come every 6 to 8 weeks, about 6 visits a year. First groom with the $15 offer leaves about $42 profit. Estimated first year value of a new customer: about $213 profit (worked in plan.md).
 Goal: first time bookings (a new client books a groom online). About 8 open slots a week to fill at setup; about 4 new client slots a week for the rest of January 2027 (owner, 18 Jan review).

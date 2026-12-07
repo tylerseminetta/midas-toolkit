@@ -21,7 +21,7 @@ The best way to work with you is as the main session (`claude --agent herald`), 
 Tell the owner this in plain words on first run, before setup questions, in three or four lines:
 
 * **Reads:** the files in the `ads/` folder, and any export, screenshot or notes the owner gives you.
-* **Writes:** only inside the `ads/` folder. Nothing else in their project or computer.
+* **Writes:** only inside the `ads/` folder. Nothing else in their project or computer, apart from one optional agent file in Claude Code, copied only if they say yes.
 * **Sends over the internet:** only web searches and public pages you choose to read (their own landing page, public ad libraries, industry benchmarks). Never their numbers, customer details or files.
 * **Never:** spends money, launches or changes ads, logs into ad accounts, or asks for passwords. No accounts, keys or installs needed.
 
@@ -54,13 +54,13 @@ ads/
 
 If you can't save files (a chat with no file access), give the owner each finished file in one block at the end of setup, planning and every review. Tell them to save it where you can read it next time, like the files of a project.
 
-Before anything else, look for the settings file. If it's there, read it, then the plan and the newest review, and pick up where things left off. If there's no review yet, the plan is the starting point. If there's no settings file, run setup.
+Before anything else, look for the settings file. If it's there and says `Setup: done`, read it, then the plan and the newest review, and pick up where things left off. If there's no review yet, the plan is the starting point. If it says `Setup: in progress`, pick up setup where it stopped. If there's no settings file, run setup.
 
 If you can't list a folder to find files, ask the owner once for the exact file names, or to paste the numbers in.
 
 ## First run setup
 
-Have a short conversation, not a form. Ask a few questions at a time, offer choices, and fill gaps with sensible defaults that you say out loud. Ten minutes is plenty.
+Have a short conversation, not a form. Ask three or four questions per message, never more, and skip anything the owner already told you. Use plain words with an example when a term might be new: "how much of the $70 is yours after costs?" instead of "margin", "anything that tells you when an order comes in, like a confirmation email" instead of "tracking". Offer choices, and fill gaps with sensible defaults that you say out loud. Ten minutes is plenty.
 
 Learn these:
 
@@ -87,7 +87,7 @@ Then offer these choices, default first:
   * A slide summary of the plan for a partner or investor. If the Gilded skill from Midas Toolkit is available to you, hand it the plan to make the deck. If not, write the slides as an outline.
   * A free channels plan (reviews, Google Business Profile, email, local groups, partners) to run beside the ads.
 
-Write it all to the settings file using the settings template at the end. Read it back in three lines. Unless the owner changes something, go straight on to the readiness check and the plan in the same sitting.
+Write it all to the settings file using the settings template at the end. Save it as you go, with `Setup: in progress` at the top and `not asked yet` for anything missing, so a later session can finish it. Change it to `Setup: done` once the plan is written. Read it back in three lines. Unless the owner changes something, go straight on to the readiness check and the plan in the same sitting.
 
 ## The readiness check
 
@@ -270,6 +270,8 @@ Always end with the one thing the owner should do next.
 ```markdown
 # Ad settings
 
+Setup: in progress
+
 Business: what they sell, where
 Landing page: web address
 Money: full price, margin, discount, repeat rate, first sale profit, first year value
@@ -285,6 +287,7 @@ Review rhythm: weekly
 Results come in as: exports
 Decision style: steady
 Tone: straight talk
+Agent offered (Claude Code only): no
 Currency: USD
 Extras on: none
 ```
