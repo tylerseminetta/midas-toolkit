@@ -1,89 +1,54 @@
-# Midas Touch: Daily Automator
+# Midas Touch - Daily Automator
 
-Midas Touch looks at how you actually work, spots the things you keep doing by hand, and suggests the few your AI could take over. You get a short ranked list, easy wins first, with how each one would run and how much time it saves. It never sets anything up until you pick one and say yes.
-
-See a full sample list in [examples/midas-touch](../../examples/midas-touch/sample-suggestions.md).
-
-## What it reads, and what it never reads
-
-It asks before it reads anything, and tells you exactly what it's about to look at.
-
-* **By default:** what you typed to Claude Code and the commands that ran (with dates and times), the `/insights` summary if you've run it, your git commit messages, and what you've already automated (the names and descriptions of your skills and agents, your hook commands, scheduled tasks and cron jobs) so it never suggests something twice.
-* **Only if you say yes:** your shell history, and your calendar or email (subjects and timing only) if those tools are already connected.
-* **Never:** file contents, tool output, attachments, `.env` files, keychains, password managers, SSH keys or browser data. The scanner hides anything that looks like a password, key, token or email address before the AI sees it, and tells you where it found one (like "shell history, line 28") so you can clean it out.
-* **Nothing leaves your computer.** The scanner is one small Python file you can read. It makes no network calls.
-
-## Which file do I grab?
-
-| You use | Grab | Put it in |
-|---|---|---|
-| Claude Code (desktop app, or you want to type `/midas-touch` in any chat) | this whole `skills/midas-touch` folder | `~/.claude/skills/` |
-| Claude Code in a terminal, as its own session | [`agents/midas-touch.md`](../../agents/midas-touch.md), one file with everything built in | `~/.claude/agents/` |
-| Claude.ai | this whole `skills/midas-touch` folder, zipped | Settings, then Skills |
-| ChatGPT | this whole `skills/midas-touch` folder | Skills, under Plugins |
-| Codex | this whole `skills/midas-touch` folder | `~/.agents/skills/` |
-
-Both Claude Code options work on their own, so you only need one. Not sure? Take the skill: it chats with you right in your normal session.
+Midas Touch looks at how you actually work, spots the things you keep doing by hand, and suggests the few your AI could take over. You get a short ranked list, easy wins first, with how each one would run and how much time it saves. It never sets anything up until you pick one and say yes. See a [sample list](https://github.com/tylerseminetta/midas-toolkit/blob/main/examples/midas-touch/sample-suggestions.md).
 
 ## Install
 
-### Claude Code, the skill
+1. Download [midas-touch.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/midas-touch.zip). You don't need to unzip it.
+2. Add it to your AI:
+   * **Claude Code or Codex:** tell it *"Install the skill from midas-touch.zip in my Downloads folder."*
+   * **Claude.ai:** open Settings, make sure code execution is on, then find Skills and upload the zip.
+   * **ChatGPT:** open Skills and upload the zip.
+3. Try it: *"Find the busywork I keep doing that you could take over."*
 
-Download the repo (green Code button, then Download ZIP) and unzip it, or clone it. Then from the repo's folder:
+In Claude Code, the first time you use it, it offers to add the agent to your agents folder too. Say no and the skill still does the whole job.
 
-```bash
-mkdir -p ~/.claude/skills && cp -R skills/midas-touch ~/.claude/skills/
-```
+In Claude Code the skill lands in `~/.claude/skills/midas-touch/`. If it doesn't show up right away, start a new session.
 
-To use it in one project only, copy it into that project's `.claude/skills/` folder instead. Start a new session and type `/midas-touch`, or just ask "what could I automate?"
-
-### Claude Code, the agent (one file)
-
-```bash
-mkdir -p ~/.claude/agents && curl -fsSL https://raw.githubusercontent.com/tylerseminetta/midas-toolkit/main/agents/midas-touch.md -o ~/.claude/agents/midas-touch.md
-```
-
-Then start it in a terminal so it can ask you its setup questions:
-
-```bash
-claude --agent midas-touch
-```
-
-You can also ask in any Claude Code session: "Use midas-touch to find busywork I could hand off." When Claude hands the job to it that way, it can't stop to ask you things, so it uses the safe defaults (nothing opt in) and lists its setup questions at the end.
-
-### Claude.ai
-
-1. Download the repo zip and unzip it.
-2. Zip just the `midas-touch` folder from `skills/` (on a Mac, right click it and choose Compress). The zip should have the `midas-touch` folder at the top with `SKILL.md` inside.
-3. In Claude.ai, open Settings, find Skills, and upload the zip. Make sure code execution is on.
-4. In a chat, ask "what could I automate?"
-
-Claude.ai can't see your computer, so Midas Touch will offer two ways in: upload your Claude.ai data export (`conversations.json`, from Settings, then Privacy, then Export data), or a ten minute chat about your week.
-
-### ChatGPT
-
-Download and unzip the repo, then in ChatGPT open Plugins in the sidebar, go to Skills, and upload the `skills/midas-touch` folder. The menu names move around a bit, so look for Skills if they don't match. Like Claude.ai, it works from your ChatGPT data export or a short interview about your week.
-
-### Codex
-
-Copy the `skills/midas-touch` folder into `~/.agents/skills/` (older Codex versions use `~/.codex/skills/`), restart Codex, and ask "use midas-touch to find busywork I could hand off." In Codex it reads your git commits, what you've already automated and, if you say yes, your shell history. It can't read Codex's own session logs yet, so it asks you a few questions to fill that gap.
+The first time, it asks six quick questions (what your work is, what it may look at, how far back, anything off limits, how hands on, how often to check), each with a default you can accept with "yes". Then it tells you exactly what it's about to read and waits for your OK. In Claude Code you'll see a few permission prompts: to run the scanner, to save your settings and report, and to copy the agent if you said yes to it. Each shows exactly what's about to happen. The scan takes a second on a light history and a minute or two on a heavy one.
 
 ## What you need
 
-* **Python 3** to scan your history. Most Macs and Linux machines already have it. To check, run `python3 --version`. If it's missing: on a Mac run `xcode-select --install`, on Windows get it from python.org or the Microsoft Store, on Linux use your package manager.
-* No Python? It still works. Midas Touch will offer the ten minute interview instead.
+* **Python 3**, to scan your history. Most Macs and Linux machines already have it; check with `python3 --version`. If it's missing: on a Mac run `xcode-select --install`, on Windows get it from python.org or the Microsoft Store, on Linux use your package manager.
+* No Python, or no history to scan? It still works: it offers a ten minute chat about your week instead.
 * No accounts, no API keys, nothing to pay for.
 
-## Your first run
+## What it touches
 
-1. Start it (see above) and say something like "find busywork I could hand off."
-2. It asks six short questions: what your work is, what it may look at, how far back, anything off limits, how hands on you want things, and how often it should check. Each one has a default you can accept with "yes".
-3. It shows you exactly what it's about to read and waits for your OK.
-4. In Claude Code you'll get a few permission prompts: running the scanner and saving your settings and report (the agent version also asks to save the scanner first, since it carries its own copy). Each prompt shows exactly what's about to happen.
-5. The scan takes a second on a light history and a minute or two on a heavy one.
-6. You get the list. Pick a number, and it shows you exactly what it would set up, where, and how to undo it, before it touches anything.
+* **Reads, only after you say OK:**
+  * In Claude Code: what you typed and the commands that ran, with dates and times; the `/insights` summary if you've run it; your git commit messages; and what you've already automated (the names and descriptions of your skills and agents, your hook commands, scheduled tasks and cron jobs, plus the CLAUDE.md it would add a line to) so it never suggests something twice.
+  * Only if you say yes: your shell history, and your calendar or email (subjects and timing only) if those tools are already connected.
+  * In Claude.ai or ChatGPT: the data export you choose to upload (`conversations.json`), or just your answers in the chat.
+  * Never: file contents, tool output, attachments, `.env` files, keychains, password managers, SSH keys or browser data.
+* **Writes:** a `~/.midas-touch/` folder with your settings, a ledger of what it suggested and built, and each report. In Claude Code, the agent file in `~/.claude/agents/` if you say yes to it. Nothing else until you say yes to a suggestion.
+* **Sends over the internet:** nothing. The scanner is one small Python file you can read, and it makes no network calls. It hides anything that looks like a password, key, token or email address before the AI sees it, and tells you where it found one (like "shell history, line 28") so you can clean it out.
+* **Never does without asking:** read anything, or set up, schedule, install or change anything. Each suggestion needs its own yes, and it shows you exactly what it will create first. Anything that sends messages, spends money, deletes things or deploys only ever comes as a draft, a reminder, or something that stops and asks first.
 
-Your settings, its list of past suggestions and every report live in `~/.midas-touch/`.
+## Where it works
+
+| App | How well |
+|---|---|
+| Claude Code | Best. Reads your Claude Code sessions, git and (with a yes) shell history, and can set up skills, hooks, scheduled tasks and CLAUDE.md rules for you. |
+| Claude.ai | Works from your Claude.ai data export or a short interview about your week. Suggestions lean on projects, saved prompts, skills and reminders. |
+| ChatGPT | Same as Claude.ai, using your ChatGPT data export or the interview. |
+| Codex | Reads git, what you've already automated and (with a yes) shell history, then asks a few questions to fill in the rest. Suggests AGENTS.md lines, skills, scripts and aliases. |
+
+## Remove it
+
+1. Ask Midas Touch to *"remove everything you set up."* It reads its ledger, shows you each thing it built and where (including the agent file if you added it), removes what you confirm, and offers to delete its `~/.midas-touch/` folder.
+2. Delete the `midas-touch` folder from your skills folder, or remove it from Skills in Claude.ai or ChatGPT.
+
+That's everything. It doesn't install anything else.
 
 ## If something goes wrong
 
@@ -92,12 +57,4 @@ Your settings, its list of past suggestions and every report live in `~/.midas-t
 | `python3: command not found` | Python isn't installed. See What you need, or ask for the interview instead. |
 | "No Claude Code history at ..." | You haven't used Claude Code on this computer, or your history lives somewhere else. Tell it where, or pick other sources. |
 | A short list, or "not enough to go on" | There isn't much history yet. Try again after a few more weeks of work. |
-| The agent doesn't show up in Claude Code | Check the file is at `~/.claude/agents/midas-touch.md`, then restart Claude Code. |
 | A suggestion that's wrong for you | Say no. It's noted, and it won't come back unless the evidence grows a lot. |
-
-## Removing it
-
-1. Ask Midas Touch to "remove everything you set up." It reads its ledger, shows you each thing it built and where, removes what you confirm, and offers to delete its own `~/.midas-touch/` folder.
-2. Delete the `midas-touch` skill folder or `~/.claude/agents/midas-touch.md`, wherever you put it.
-
-That's everything. It doesn't install anything else.
