@@ -49,6 +49,8 @@ class PptxOut:
     # ---- shapes
 
     def box(self, b):
+        if b["shape"] == "poly":
+            return self._poly(b)
         shp = self.slide.shapes.add_shape(SHAPES[b["shape"]], Inches(b["x"]), Inches(b["y"]),
                                           Inches(b["w"]), Inches(b["h"]))
         style = shp._element.find(qn("p:style"))
@@ -66,6 +68,29 @@ class PptxOut:
             shp.adjustments[0] = a0 * ANGLE
             shp.adjustments[1] = a1 * ANGLE
             shp.adjustments[2] = t
+        return self._style(shp, b)
+
+    def _poly(self, b):
+        """A native freeform: still a shape you can recolor or reshape in PowerPoint and Keynote."""
+        k = 1000  # local units per inch
+        pts = [(round(x * k), round(y * k)) for x, y in b["pts"]]
+        fb = self.slide.shapes.build_freeform(pts[0][0], pts[0][1], scale=Inches(1) / k)
+        fb.add_line_segments(pts[1:], close=b.get("closed", True))
+        shp = fb.convert_to_shape()
+        style = shp._element.find(qn("p:style"))
+        if style is not None:
+            shp._element.remove(style)
+        self._style(shp, b)
+        if not b.get("closed", True):
+            ln = shp._element.spPr.find(qn("a:ln"))
+            if ln is not None:
+                ln.set("cap", "rnd")
+                if b.get("alpha") is not None:
+                    clr = ln.find(qn("a:solidFill")).find(qn("a:srgbClr"))
+                    etree.SubElement(clr, qn("a:alpha"), val=str(int(b["alpha"] * 1000)))
+        return shp
+
+    def _style(self, shp, b):
         if b.get("gradient"):
             c1, c2 = b["gradient"]
             shp.fill.gradient()

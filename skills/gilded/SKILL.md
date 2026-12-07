@@ -1,6 +1,6 @@
 ---
 name: gilded
-description: Builds a polished slide deck from a topic, outline, notes or document, or restyles and tightens an existing deck, then exports it as PowerPoint (.pptx), PDF or HTML. Use it when someone asks for a deck, slides, a presentation or a pitch deck, wants a PowerPoint or Google Slides file, or wants an old deck cleaned up, redesigned, made consistent, shortened or put on brand. Ships six themes, about twenty five layouts and free icons, and only uses fonts that are already on every computer.
+description: Builds a polished slide deck from a topic, outline, notes or document, or restyles and tightens an existing deck, then exports it as PowerPoint (.pptx), PDF or HTML. Use it when someone asks for a deck, slides, a presentation or a pitch deck, wants a PowerPoint or Google Slides file, or wants an old deck cleaned up, redesigned, made consistent, shortened or put on brand. Ships six themes, about thirty five layouts (including infographics like loops, stacks, targets and honeycombs) and free icons, and only uses fonts that are already on every computer.
 ---
 
 # Gilded: deck builder and polisher
@@ -65,7 +65,7 @@ The short version:
 * About 40 words of body text at most, five bullets at most, each under 12 words. Extra detail goes in `notes`, so nothing is lost.
 * Pick the layout from the content: a number becomes `stats` or `big_number`, steps become `process`, dates become `timeline`, options become `columns` or `matrix`, data becomes `chart`.
 * Never invent numbers, quotes, names or logos. If a slide needs data you don't have, ask, or mark it plainly as a placeholder in round brackets, like (Your name), and tell the person. Square brackets would color the words instead.
-* Vary the layouts. Avoid three bullet slides in a row, and use at least one showpiece (`hub`, `bento`, `showcase`, `feature` or `mosaic`) in a longer deck.
+* Vary the layouts. Avoid three bullet slides in a row, and use at least one showpiece (`hub`, `bento`, `showcase`, `feature` or `mosaic`) in a longer deck. When points have a shape, like a loop, a path, layers or a goal, use an infographic layout such as `loop`, `wave`, `stack`, `target`, `honeycomb`, `pillars`, `climb` or `petals`.
 * For a deck of eight slides or more, add an `agenda` and give each slide a `kicker` that matches one of its items. A tracker then shows the sections at the top of every slide, with the current one lit.
 
 ### 3. Build the preview and check it

@@ -66,7 +66,27 @@ Paths to images are relative to the plan file. A missing image shows as a tinted
 
 **timeline**: three to six dated moments on a line. `events`: `{"date", "title", "text"}`. `highlight` fills one dot.
 
-**cycle**: two to six stages around a ring. `items`: `{"icon", "title", "text"}`, `center` (text in the middle).
+**cycle**: two to six stages around a thick ring whose pieces point into each other, so it reads as turning, with a white disc in the middle. `items`: `{"icon", "title", "text"}` (the icon sits on its piece), `center` (text in the middle). `"style": "arcs"` draws thin arcs on a plate instead.
+
+The next nine layouts are infographics. Their shapes are drawn as native shapes, so they stay editable in PowerPoint and Keynote, and their colors drift from the accent toward a deeper neighbor (blue toward indigo, orange toward red), one shade per piece. Every one takes `items`: `{"icon", "title", "text"}`, with a short `text` of one line or two.
+
+**loop**: an infinity loop for two sides that feed each other, like plan and learn, or make and sell. Two to six `items`; the first half runs round the left loop, the rest round the right. Each piece gets a white badge with its icon. Optional `center`, a small line under the crossing.
+
+**wave**: a journey along a wave, with stops alternating above and below the line. Three to six `items`, each in a ringed circle with its icon.
+
+**stack**: layers stacked like plates seen from above, for a platform, a tech stack or levels that build on each other. Two to six `items`, the first on top; `icon` on the first shows on the top plate. Labels alternate left and right.
+
+**target**: a bullseye with an arrow in it, for narrowing down: a market to a first customer, or many ideas to one goal. Two to five `items`, from the outer ring in; the last is the center. The list sits on the left.
+
+**honeycomb**: hexagons that lock together in a zigzag, for pieces that fit together. Three to seven `items`, labels above and below.
+
+**pillars**: tall capsules that step up and down across the slide, joined by a soft line, each with a number badge and its icon. Three to six `items`; good for steps when `process` feels too plain.
+
+**climb**: steps that rise toward a goal, each with a big number, labels above. Three to six `items`; the last step shows a trophy unless it has its own `icon`.
+
+**numbered**: big numbers on floating cards, one point each, in one row of up to four or two rows of up to eight. `items`: `{"title", "text"}`. Good for rules, principles or tips.
+
+**petals**: four petals around a center idea, like quarters of a flower. Exactly four `items`, and a short `center` word.
 
 **pyramid**: three to five levels, from the top. `levels`: `{"title", "text", "label"}`; `label` is the short word inside the level, `icon` works for the top one.
 

@@ -119,6 +119,66 @@ def ramp_from(accent):
             hex_clean(accent), mix(accent, "000000", 0.25), mix(accent, "000000", 0.45)]
 
 
+# ---------------------------------------------------------------- geometry for freeform shapes
+
+def arc_pts(cx, cy, r, a0, a1, step=3.0, ry=None):
+    """Points along a circle from angle a0 to a1 in degrees (clockwise on screen, 0 is to the right)."""
+    ry = r if ry is None else ry
+    n = max(2, int(abs(a1 - a0) / step) + 1)
+    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * k / (n - 1))),
+             cy + ry * math.sin(math.radians(a0 + (a1 - a0) * k / (n - 1)))) for k in range(n)]
+
+
+def ring_seg(cx, cy, ro, ri, a0, a1, tip=0.0):
+    """One piece of a thick ring. With tip, its leading end points forward like an arrow and its trailing
+    end is notched, so the pieces read as a loop that turns."""
+    rm = (ro + ri) / 2
+    pts = arc_pts(cx, cy, ro, a0, a1)
+    if tip:
+        pts.append((cx + rm * math.cos(math.radians(a1 + tip)), cy + rm * math.sin(math.radians(a1 + tip))))
+    pts += arc_pts(cx, cy, ri, a1, a0)
+    if tip:
+        pts.append((cx + rm * math.cos(math.radians(a0 + tip)), cy + rm * math.sin(math.radians(a0 + tip))))
+    return pts
+
+
+def band_pts(line, thick):
+    """A ribbon of even thickness along a center line."""
+    left, right = [], []
+    for i, (x, y) in enumerate(line):
+        x0, y0 = line[max(0, i - 1)]
+        x1, y1 = line[min(len(line) - 1, i + 1)]
+        dx, dy = x1 - x0, y1 - y0
+        L = math.hypot(dx, dy) or 1
+        nx, ny = -dy / L * thick / 2, dx / L * thick / 2
+        left.append((x + nx, y + ny))
+        right.append((x - nx, y - ny))
+    return left + right[::-1]
+
+
+def round_rect_pts(x, y, w, h, radii):
+    """A rectangle whose corners (top left, top right, bottom right, bottom left) each have their own radius."""
+    tl, tr, br, bl = [min(r, w / 2, h / 2) for r in radii]
+    pts = []
+    for (cx, cy, r, a0) in ((x + tl, y + tl, tl, 180), (x + w - tr, y + tr, tr, 270),
+                            (x + w - br, y + h - br, br, 0), (x + bl, y + h - bl, bl, 90)):
+        pts += arc_pts(cx, cy, r, a0, a0 + 90, step=6) if r > 0.001 else [(cx, cy)]
+    return pts
+
+
+def inside_poly(px, py, pts):
+    """Even odd test: is the point inside the outline."""
+    hit = False
+    j = len(pts) - 1
+    for i in range(len(pts)):
+        xi, yi = pts[i]
+        xj, yj = pts[j]
+        if (yi > py) != (yj > py) and px < (xj - xi) * (py - yi) / ((yj - yi) or 1e-9) + xi:
+            hit = not hit
+        j = i
+    return hit
+
+
 # ---------------------------------------------------------------- theme
 
 def theme_names():
@@ -322,6 +382,23 @@ class Deck:
         self.geo[id(handles)] = (x, y, w, h, rotation)
         return handles
 
+    def poly(self, pts, fill=None, line=None, line_w=1.0, shadow=False, alpha=None, closed=True, **extra):
+        """A freeform outline from points in inches: filled, or a stroked line when closed is False."""
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        x, y = min(xs), min(ys)
+        w, h = max(0.01, max(xs) - x), max(0.01, max(ys) - y)
+        b = dict(x=x, y=y, w=w, h=h, fill=fill if closed else None, shape="poly", pts=[tuple(p) for p in pts],
+                 closed=closed, line=line, line_w=line_w, shadow=shadow, alpha=alpha, rotation=0, radius=0, **extra)
+        if closed:
+            self._paint(b)
+        handles = [o.box(b) for o in self.outs]
+        self.geo[id(handles)] = (x, y, w, h, 0)
+        return handles
+
+    def stroke(self, pts, color, width=2.0, alpha=None):
+        """A smooth open line through the points, width in points."""
+        return self.poly(pts, None, line=color, line_w=width, closed=False, alpha=alpha)
+
     # ---- contrast: every piece of text and every icon is checked against what is really under it
 
     def _paint(self, b):
@@ -339,11 +416,16 @@ class Deck:
             else:
                 cols = [mix(u, c, b["alpha"] / 100) for u in under for c in cols]
         self.layers.append((b["x"], b["y"], b["w"], b["h"], b["shape"], b.get("rotation") or 0,
-                            [hex_clean(c) for c in cols] if cols else None))
+                            [hex_clean(c) for c in cols] if cols else None, b.get("pts")))
 
     def bg_at(self, px, py):
         """The colors under a point: the topmost filled shape there, or the slide. None over a photo."""
-        for (x, y, w, h, shape, rot, cols) in reversed(self.layers):
+        for layer in reversed(self.layers):
+            x, y, w, h, shape, rot, cols = layer[:7]
+            if shape == "poly":
+                if inside_poly(px, py, layer[7]):
+                    return cols
+                continue
             dx, dy = px - (x + w / 2), py - (y + h / 2)
             if rot:
                 a = math.radians(rot)
@@ -535,6 +617,34 @@ class Deck:
             start = 0 if n >= 5 else 1
             return [r[round(start + i * (len(r) - 1 - start) / (n - 1))] for i in range(n)]
         return [r[i % len(r)] for i in range(n)]
+
+    def spectrum(self, n):
+        """n colors that drift from a lighter, cooler take on the accent to a deeper one, like the
+        multi hue infographic packs. Warm accents drift toward red so they never turn brown."""
+        import colorsys
+        h, l, sat = colorsys.rgb_to_hls(*_to_rgb(self.c["accent"]))
+        hue = h * 360
+        warm = 15 <= hue <= 75
+        drift = -26 if warm else 40
+        sat = max(sat, 0.45) if sat > 0.15 else sat  # grays stay gray
+        out = []
+        for i in range(n):
+            t = i / max(1, n - 1)
+            hh = ((hue + drift * t) % 360) / 360
+            ll = min(0.72, max(0.22, l * (1.12 - 0.36 * t)))
+            c = _to_hex(colorsys.hls_to_rgb(hh, ll, sat))
+            # white icons and numbers sit on these, even at the light end of the gradient
+            while contrast("FFFFFF", mix(c, "FFFFFF", 0.12)) < 3.2 and ll > 0.2:
+                ll -= 0.012 if warm else 0.02
+                if warm:  # darkened orange reads as brown, so lean toward red as it deepens
+                    hh = (hh - 3 / 360) % 1
+                c = _to_hex(colorsys.hls_to_rgb(hh, ll, sat))
+            out.append(c)
+        return out
+
+    def grad(self, c, angle=135):
+        """A soft two stop gradient on one color, light at the top left."""
+        return dict(gradient=(mix(c, "FFFFFF", 0.12), mix(c, "000000", 0.1)), grad_angle=angle)
 
     def on_dark(self, t):
         """The accent blended into the dark color by t. Warm accents would turn brown, so they get a lighter
@@ -1569,7 +1679,40 @@ class Deck:
         d = min(4.2, BODY_BOTTOM - top - 0.1)
         cx, cy = W / 2, (top + BODY_BOTTOM) / 2
         span = 360.0 / n
-        # a soft plate under the ring ties the diagram to the canvas
+        if s.get("style", "ring") != "arcs":
+            self._ring_arrows(cx, cy, d, n, items, s.get("center"))
+        else:
+            self._cycle_arcs(cx, cy, d, n, items, ramp, s.get("center"))
+        self._around(items, span, cx, d, top)
+        self.chrome()
+
+    def _ring_arrows(self, cx, cy, d, n, items, center):
+        """A thick ring cut into pieces that point into each other, each in its own shade."""
+        cols = self.spectrum(n)
+        span = 360.0 / n
+        ro, ri = d / 2, d / 2 * 0.56
+        tip = min(11.0, span * 0.2)
+        for i in range(n):
+            a0, a1 = -90 + i * span + 1.6, -90 + (i + 1) * span - 1.6
+            self.poly(ring_seg(cx, cy, ro, ri, a0, a1, tip), cols[i], shadow=bool(self.shadows), **self.grad(cols[i]))
+            mid = math.radians(-90 + (i + 0.5) * span + tip / 2)
+            rm = (ro + ri) / 2
+            bx, by = cx + rm * math.cos(mid), cy + rm * math.sin(mid)
+            if i < len(items) and items[i].get("icon"):
+                self.icon(items[i]["icon"], bx - 0.24, by - 0.24, 0.48, "FFFFFF")
+            else:
+                self.text(bx - 0.4, by - 0.25, 0.8, 0.5, f"{i + 1:02d}", 20, "FFFFFF", font=self.hfont, bold=True,
+                          align="c", anchor="m", fit=False)
+        dd = ri * 2 - 0.3
+        light = max(self.c["bg"], self.c["surface"], key=luminance)
+        self.box(cx - dd / 2, cy - dd / 2, dd, dd, light, shape="circle", shadow=bool(self.shadows),
+                 line=self.surface_line())
+        if center:
+            self.text(cx - dd * 0.4, cy - dd * 0.35, dd * 0.8, dd * 0.7, center, 20, self.c["text"], font=self.hfont,
+                      bold=True, align="c", anchor="m", minimum=12)
+
+    def _cycle_arcs(self, cx, cy, d, n, items, ramp, center):
+        span = 360.0 / n
         pd = d + 0.75
         plate = max(self.c["bg"], self.c["surface"], key=luminance) if self.shadows else self.c["surface"]
         self.box(cx - pd / 2, cy - pd / 2, pd, pd, plate, shape="circle", shadow=self.shadows or False)
@@ -1586,9 +1729,12 @@ class Deck:
             else:
                 self.text(bx - 0.4, by - 0.25, 0.8, 0.5, f"{i + 1:02d}", 16, ink, font=self.hfont, bold=True,
                           align="c", anchor="m", fit=False)
-        if s.get("center"):
-            self.text(cx - d * 0.3, cy - 0.6, d * 0.6, 1.2, s["center"], 22, self.c["text"], font=self.hfont,
+        if center:
+            self.text(cx - d * 0.3, cy - 0.6, d * 0.6, 1.2, center, 22, self.c["text"], font=self.hfont,
                       bold=True, align="c", anchor="m", minimum=13)
+
+    def _around(self, items, span, cx, d, top):
+        """Titles and text for the pieces of a ring, on the side each piece sits."""
         right = [i for i in range(len(items)) if math.cos(math.radians(270 + (i + 0.5) * span)) >= -0.01]
         left = [i for i in range(len(items)) if i not in right]
         colw = cx - d / 2 - MX - 0.4
@@ -1603,6 +1749,383 @@ class Deck:
                 self.text(x, y, colw, 0.45, head, 18, self.c["text"], font=self.hfont, bold=True, align=side,
                           minimum=13)
                 self.text(x, y + 0.48, colw, 0.85, it.get("text", ""), 15, self.c["muted"], align=side, minimum=12)
+
+    # ---- infographic layouts: shapes drawn as native freeforms, in shades that drift across the diagram
+
+    def _lbl(self, x, y, w, h, it, i, align="l", size=17, tsize=13, number=True):
+        """A numbered title over a line or two of text."""
+        t = it.get("title", "")
+        if number:
+            t = f"{t}  [{i + 1:02d}]" if align == "r" else f"[{i + 1:02d}]  {t}"
+        self.text(x, y, w, 0.42, t, size, self.c["text"], font=self.hfont, bold=True, align=align, minimum=12)
+        if it.get("text"):
+            self.text(x, y + 0.44, w, max(0.3, h - 0.44), it["text"], tsize, self.c["muted"], align=align, minimum=11)
+
+    def _badge(self, cx, cy, d, color, icon=None, label=None):
+        """A white disc with a shadow, holding an icon or a number in the piece's color."""
+        light = max(self.c["bg"], self.c["surface"], key=luminance)
+        self.box(cx - d / 2, cy - d / 2, d, d, light, shape="circle", shadow=bool(self.shadows),
+                 line=self.surface_line())
+        if icon:
+            self.icon(icon, cx - d * 0.27, cy - d * 0.27, d * 0.54, color)
+        elif label:
+            self.text(cx - d / 2, cy - d / 2, d, d, label, max(11, int(d * 26)), color, font=self.hfont, bold=True,
+                      align="c", anchor="m", fit=False)
+
+    def l_loop(self, s):
+        """An infinity loop: two sides of one process that feed each other, two to six pieces."""
+        self.new_slide(s)
+        top = self.title(s)
+        items = s.get("items", [])[:6]
+        n = max(2, len(items))
+        cols = self.spectrum(n)
+        cx, cy = W / 2, (top + BODY_BOTTOM) / 2 + 0.05
+        a = 2.85
+        k = min(1.75, (BODY_BOTTOM - top - 0.4) / 2) / (0.354 * a)
+        thick = 0.62
+        # Bernoulli's lemniscate, made rounder, starting at the crossing and running round the left lobe first
+        line = []
+        steps = 720
+        for j in range(steps + 1):
+            t = math.pi / 2 + 2 * math.pi * j / steps
+            den = 1 + math.sin(t) ** 2
+            line.append((cx + a * math.cos(t) / den, cy + k * a * math.sin(t) * math.cos(t) / den))
+        lens = [0.0]
+        for j in range(1, len(line)):
+            lens.append(lens[-1] + math.hypot(line[j][0] - line[j - 1][0], line[j][1] - line[j - 1][1]))
+        total = lens[-1]
+
+        def at(frac):
+            target = frac * total
+            j = min(range(len(lens)), key=lambda q: abs(lens[q] - target))
+            return j
+        mids = []
+        for i in range(n):
+            j0, j1 = at(i / n), at((i + 1) / n)
+            seg = line[j0:j1 + 1]
+            self.poly(band_pts(seg, thick), cols[i], line=self.c["bg"], line_w=2.5, shadow=bool(self.shadows),
+                      **self.grad(cols[i]))
+            mids.append(line[at((i + 0.5) / n)])
+        for i, (mx, my) in enumerate(mids):
+            it = items[i] if i < len(items) else {}
+            self._badge(mx, my, 0.78, cols[i], icon=it.get("icon"), label=f"{i + 1:02d}")
+        left = sorted([i for i in range(len(items)) if mids[i][0] < cx], key=lambda i: mids[i][1])
+        right = sorted([i for i in range(len(items)) if mids[i][0] >= cx], key=lambda i: mids[i][1])
+        colw = cx - a - 0.45 - MX
+        for side, idxs in (("r", left), ("l", right)):
+            for i in idxs:
+                my = mids[i][1]
+                y = min(max(top, my - 0.55), BODY_BOTTOM - 1.15)
+                if len(idxs) == 1:
+                    y = cy - 0.55
+                x = MX if side == "r" else cx + a + 0.45
+                self._lbl(x, y, colw, 1.15, items[i], i, align=side)
+        if s.get("center"):
+            self.text(cx - 1.2, cy + 0.5, 2.4, 0.4, s["center"], 13, self.c["muted"], bold=True, align="c",
+                      letter=1, fit=False)
+        self.chrome()
+
+    def l_wave(self, s):
+        """A journey along a wave, stops alternating above and below the line, three to six stops."""
+        self.new_slide(s)
+        top = self.title(s)
+        items = s.get("items", [])[:6]
+        n = max(2, len(items))
+        cols = self.spectrum(n)
+        step = (W - 2 * MX) / n
+        x0 = MX + step / 2
+        amp = 0.62
+        cy = (top + BODY_BOTTOM) / 2 + 0.1
+        xs = [MX - 0.2 + (W - 2 * MX + 0.4) * j / 300 for j in range(301)]
+        line = [(x, cy - amp * math.cos(math.pi * (x - x0) / step)) for x in xs]
+        self.poly(band_pts(line, 0.12), cols[0], gradient=(cols[0], cols[-1]), grad_angle=90)
+        d = 1.0
+        for i in range(n):
+            x = x0 + i * step
+            up = i % 2 == 0
+            y = cy - amp if up else cy + amp
+            it = items[i] if i < len(items) else {}
+            light = max(self.c["bg"], self.c["surface"], key=luminance)
+            self.box(x - d / 2, y - d / 2, d, d, light, shape="circle", shadow=bool(self.shadows))
+            self.box(x - d / 2, y - d / 2, d, d, cols[i], shape="donut", thick=0.11)
+            if it.get("icon"):
+                self.icon(it["icon"], x - 0.22, y - 0.22, 0.44, cols[i])
+            else:
+                self.text(x - 0.4, y - 0.25, 0.8, 0.5, f"{i + 1:02d}", 18, cols[i], font=self.hfont, bold=True,
+                          align="c", anchor="m", fit=False)
+            lw = min(2 * step - 0.3, 3.0)
+            lx = min(max(MX - 0.1, x - lw / 2), W - MX + 0.1 - lw)
+            if up:
+                ly0 = max(top - 0.1, y - d / 2 - 1.3)
+                self._lbl(lx, ly0, lw, y - d / 2 - 0.1 - ly0, it, i, align="c", size=16, tsize=12)
+            else:
+                self._lbl(lx, y + d / 2 + 0.12, lw, BODY_BOTTOM - (y + d / 2 + 0.12), it, i, align="c", size=16,
+                          tsize=12)
+        self.chrome()
+
+    def l_stack(self, s):
+        """Layers stacked like plates, seen from above at an angle, two to six layers. Item 1 is the top."""
+        self.new_slide(s)
+        top = self.title(s)
+        items = s.get("items", [])[:6]
+        n = max(2, len(items))
+        cols = self.spectrum(n)
+        cx = W / 2
+        hw, th = 1.85, 0.24
+        hh = hw * 0.5
+        avail = BODY_BOTTOM - top - 0.1
+        step = min(0.8, (avail - 2 * hh - th) / max(1, n - 1))
+        y0 = top + 0.05 + hh + (avail - ((n - 1) * step + 2 * hh + th)) / 2
+        ys = [y0 + i * step for i in range(n)]
+        for i in reversed(range(n)):
+            y, c = ys[i], cols[i]
+            self.poly([(cx - hw, y), (cx, y + hh), (cx, y + hh + th), (cx - hw, y + th)], mix(c, "000000", 0.18))
+            self.poly([(cx, y + hh), (cx + hw, y), (cx + hw, y + th), (cx, y + hh + th)], mix(c, "000000", 0.32))
+            self.poly([(cx, y - hh), (cx + hw, y), (cx, y + hh), (cx - hw, y)], c,
+                      shadow=bool(self.shadows) and i == n - 1, **self.grad(c, 160))
+        if items and items[0].get("icon"):
+            self.icon(items[0]["icon"], cx - 0.3, ys[0] - 0.3, 0.6, "FFFFFF")
+        colw = cx - hw - 0.55 - MX - 0.62
+        for i, it in enumerate(items):
+            y = ys[i] + th / 2
+            right = i % 2 == 1
+            ex = cx + hw + 0.08 if right else cx - hw - 0.08
+            bx = cx + hw + 0.55 if right else cx - hw - 0.55
+            self.box(min(ex, bx), y - 0.01, abs(bx - ex), 0.02, mix(cols[i], self.c["bg"], 0.35))
+            self.box(ex - 0.06, y - 0.06, 0.12, 0.12, cols[i], shape="circle")
+            self.box(bx - 0.28, y - 0.28, 0.56, 0.56, cols[i], shape="circle", shadow=bool(self.shadows),
+                     **self.grad(cols[i]))
+            if it.get("icon"):
+                self.icon(it["icon"], bx - 0.15, y - 0.15, 0.3, "FFFFFF")
+            else:
+                self.text(bx - 0.28, y - 0.28, 0.56, 0.56, f"{i + 1}", 14, "FFFFFF", font=self.hfont, bold=True,
+                          align="c", anchor="m", fit=False)
+            rows = 2 * step
+            ly = y - 0.24
+            if right:
+                self._lbl(bx + 0.42, ly, colw, rows, it, i, number=False, size=16, tsize=12)
+            else:
+                self._lbl(MX, ly, colw, rows, it, i, align="r", number=False, size=16, tsize=12)
+        self.chrome()
+
+    def l_target(self, s):
+        """A bullseye: rings from the outside in, item 1 outermost and the last item the goal at the center."""
+        self.new_slide(s)
+        top = self.title(s)
+        items = s.get("items", [])[:5]
+        n = max(2, len(items))
+        cols = self.spectrum(n)[::-1]
+        D = min(4.3, BODY_BOTTOM - top - 0.05)
+        cx, cy = W - MX - D / 2 - 0.35, (top + BODY_BOTTOM) / 2 + 0.05
+        radii = [D / 2 * (1 - k / (n + 0.35)) for k in range(n)]
+        self.box(cx - D / 2, cy - D / 2, D, D, cols[0], shape="circle", shadow=bool(self.shadows))
+        for k in range(n):
+            r = radii[k]
+            self.box(cx - r, cy - r, 2 * r, 2 * r, cols[k], shape="circle", line=self.c["bg"], line_w=3,
+                     **self.grad(cols[k], 150))
+        # the arrow, coming in from the top right
+        ang = math.radians(-38)
+        L = D * 0.78
+        ux, uy = math.cos(ang), math.sin(ang)
+        tipx, tipy = cx + 0.05 * ux, cy + 0.05 * uy
+        endx, endy = cx + L * ux, cy + L * uy
+        ink = self.c["dark_bg"]
+        self.poly(band_pts([(tipx + 0.2 * ux, tipy + 0.2 * uy), (endx, endy)], 0.075), ink)
+        nx, ny = -uy, ux
+        self.poly([(tipx, tipy), (tipx + 0.38 * ux + 0.16 * nx, tipy + 0.38 * uy + 0.16 * ny),
+                   (tipx + 0.38 * ux - 0.16 * nx, tipy + 0.38 * uy - 0.16 * ny)], ink)
+        for sgn in (1, -1):
+            bx, by = endx - 0.42 * ux, endy - 0.42 * uy
+            self.poly([(bx, by), (bx + 0.35 * ux + sgn * 0.28 * nx, by + 0.35 * uy + sgn * 0.28 * ny),
+                       (bx + 0.62 * ux + sgn * 0.28 * nx, by + 0.62 * uy + sgn * 0.28 * ny),
+                       (bx + 0.42 * ux, by + 0.42 * uy)], self.c["accent"])
+        # numbers on each ring, along one ray
+        ray = math.radians(152)
+        for k in range(n):
+            r_mid = (radii[k] + (radii[k + 1] if k + 1 < n else 0)) / 2 if k + 1 < n else radii[k] * 0.45
+            px_, py_ = cx + r_mid * math.cos(ray), cy + r_mid * math.sin(ray)
+            self._badge(px_, py_, 0.4, cols[k], label=str(k + 1))
+        tx = MX
+        tw = cx - D / 2 - 0.6 - tx
+        rh = (BODY_BOTTOM - top) / max(len(items), 3)
+        for i, it in enumerate(items):
+            y = top + i * rh + (rh - min(rh, 1.2)) / 2
+            self.box(tx, y + 0.02, 0.38, 0.38, cols[i], shape="circle", **self.grad(cols[i]))
+            self.text(tx, y + 0.02, 0.38, 0.38, str(i + 1), 19, "FFFFFF", font=self.hfont, bold=True, align="c",
+                      anchor="m", fit=False)
+            self._lbl(tx + 0.5, y, tw - 0.5, min(rh, 1.2), it, i, number=False)
+        self.chrome()
+
+    def l_honeycomb(self, s):
+        """Hexagons that lock together in a zigzag, three to seven of them, labels above and below."""
+        self.new_slide(s)
+        top = self.title(s)
+        items = s.get("items", [])[:7]
+        n = max(3, len(items))
+        cols = self.spectrum(n)
+        lab = 0.88
+        avail = BODY_BOTTOM - top
+        R = min(1.15, (W - 2 * MX - 0.4) / (1.5 * (n - 1) + 2), (avail - 2 * lab) / (0.866 * 3))
+        g = 0.07
+        span = 1.5 * R * (n - 1) + 2 * R
+        x0 = (W - span) / 2 + R
+        cy = top + (avail - (2 * lab + 2.6 * R)) / 2 + lab + 0.866 * R * 1.5
+        for i in range(n):
+            x = x0 + i * 1.5 * R
+            y = cy - 0.433 * R if i % 2 == 0 else cy + 0.433 * R
+            pts = [(x + (R - g) * math.cos(math.radians(60 * q)), y + (R - g) * math.sin(math.radians(60 * q)))
+                   for q in range(6)]
+            self.poly(pts, cols[i], shadow=bool(self.shadows), **self.grad(cols[i], 150))
+            it = items[i] if i < len(items) else {}
+            if it.get("icon"):
+                self.icon(it["icon"], x - R * 0.24, y - R * 0.36, R * 0.48, "FFFFFF")
+            self.text(x - R * 0.6, y + R * 0.16, R * 1.2, R * 0.42, f"{i + 1:02d}", 19, "FFFFFF", font=self.hfont,
+                      bold=True, align="c", anchor="m", fit=False)
+            lw = min(3 * R - 0.15, 3.2)
+            lx = min(max(MX - 0.2, x - lw / 2), W - MX + 0.2 - lw)
+            if i % 2 == 0:
+                self._lbl(lx, y - 0.866 * R - lab - 0.02, lw, lab, it, i, align="c", number=False, size=16, tsize=12)
+            else:
+                self._lbl(lx, y + 0.866 * R + 0.1, lw, lab, it, i, align="c", number=False, size=16, tsize=12)
+        self.chrome()
+
+    def l_pillars(self, s):
+        """Tall capsules that step up and down across the slide, three to six of them, joined by a soft line."""
+        self.new_slide(s)
+        top = self.title(s)
+        items = s.get("items", [])[:6]
+        n = max(3, len(items))
+        cols = self.spectrum(n)
+        cw = (W - 2 * MX) / n
+        pw = min(1.25, cw * 0.62)
+        lab = 1.3
+        ph = BODY_BOTTOM - top - lab
+        centers = []
+        for i in range(n):
+            y = top if i % 2 == 0 else top + lab
+            centers.append((MX + cw * (i + 0.5), y + ph / 2))
+        line = []
+        for j in range(301):
+            x = MX + (W - 2 * MX) * j / 300
+            f = (x - centers[0][0]) / cw
+            line.append((x, (top + lab / 2 + ph / 2) - lab / 2 * math.cos(math.pi * f)))
+        self.stroke(line, mix(self.c["accent"], self.c["bg"], 0.55), 2.5)
+        for i in range(n):
+            x, yc = centers[i]
+            y = yc - ph / 2
+            c = cols[i]
+            self.box(x - pw / 2, y, pw, ph, c, shape="pill", shadow=bool(self.shadows), **self.grad(c, 180))
+            it = items[i] if i < len(items) else {}
+            bd = pw * 0.74
+            by = y + pw / 2 if i % 2 == 0 else y + ph - pw / 2
+            self._badge(x, by, bd, c, label=f"{i + 1:02d}")
+            iy = y + ph - pw * 0.9 if i % 2 == 0 else y + pw * 0.55
+            if it.get("icon"):
+                self.icon(it["icon"], x - 0.21, iy, 0.42, "FFFFFF")
+            lw = cw - 0.1
+            if i % 2 == 0:
+                self._lbl(x - lw / 2, y + ph + 0.12, lw, lab - 0.12, it, i, align="c", number=False, size=16, tsize=12)
+            else:
+                self._lbl(x - lw / 2, top, lw, lab - 0.12, it, i, align="c", number=False, size=16, tsize=12)
+        self.chrome()
+
+    def l_climb(self, s):
+        """Steps that rise toward a goal, three to six of them; the last one carries a trophy unless it has an icon."""
+        self.new_slide(s)
+        top = self.title(s)
+        items = s.get("items", [])[:6]
+        n = max(3, len(items))
+        cols = self.spectrum(n)
+        gap = 0.14
+        cw = (W - 2 * MX - gap * (n - 1)) / n
+        lab = 1.2
+        hmax = BODY_BOTTOM - top - lab
+        hmin = hmax * 0.32
+        for i in range(n):
+            h = hmin + (hmax - hmin) * i / (n - 1)
+            x = MX + i * (cw + gap)
+            y = BODY_BOTTOM - h
+            c = cols[i]
+            self.poly(round_rect_pts(x, y, cw, h, (0.16, 0.16, 0.02, 0.02)), c, shadow=bool(self.shadows),
+                      **self.grad(c, 165))
+            it = items[i] if i < len(items) else {}
+            self.text(x + 0.2, y + 0.15, cw - 0.4, 0.8, f"{i + 1:02d}", 34, "FFFFFF", font=self.hfont, bold=True,
+                      fit=False)
+            icon = it.get("icon") or ("trophy" if i == n - 1 else None)
+            if icon and h > 1.35:
+                self.icon(icon, x + cw - 0.62, y + h - 0.62, 0.42, "FFFFFF")
+            self._lbl(x + 0.05, y - lab + 0.05, cw - 0.1, lab - 0.12, it, i, number=False, size=16, tsize=12)
+        self.chrome()
+
+    def l_numbered(self, s):
+        """Big numbers on floating cards, two to eight points, in one or two rows."""
+        self.new_slide(s)
+        top = self.title(s)
+        items = s.get("items", [])[:8]
+        n = max(1, len(items))
+        cols = self.spectrum(n)
+        per = n if n <= 4 else math.ceil(n / 2)
+        rows = 1 if n <= 4 else 2
+        gap = 0.3
+        cw = (W - 2 * MX - gap * (per - 1)) / per
+        avail = BODY_BOTTOM - top
+        ch = min(2.6, (avail - gap * (rows - 1)) / rows)
+        y0 = top + (avail - (ch * rows + gap * (rows - 1))) / 2
+        for i, it in enumerate(items):
+            r, c = divmod(i, per)
+            x, y = MX + c * (cw + gap), y0 + r * (ch + gap)
+            self.card(x, y, cw, ch)
+            big = 54 if rows == 1 else 44
+            nw = text_width(str(i + 1), self.hfont, big, True) + 0.15
+            self.text(x + 0.25, y + 0.12, nw + 0.2, big / 72 * 1.25, str(i + 1), big, cols[i], font=self.hfont,
+                      bold=True, fit=False)
+            tx = x + 0.25 + nw + 0.1
+            self.text(tx, y + 0.3, x + cw - 0.2 - tx, 0.42, it.get("title", ""), 16, self.c["text"], font=self.hfont,
+                      bold=True, minimum=11)
+            ty = y + big / 72 * 1.25 + 0.2
+            self.text(x + 0.25, ty, cw - 0.5, ch - (ty - y) - 0.35, it.get("text", ""), 13, self.c["muted"],
+                      minimum=11)
+            self.box(x + 0.25, y + ch - 0.22, cw - 0.62, 0.025, mix(cols[i], self.c["bg"], 0.55))
+            self.box(x + cw - 0.37 - 0.06, y + ch - 0.22 - 0.05, 0.12, 0.12, cols[i], shape="circle")
+        self.chrome()
+
+    def l_petals(self, s):
+        """Four petals around a center idea, one per point, like quarters of a flower."""
+        self.new_slide(s)
+        top = self.title(s)
+        items = (s.get("items", []) + [{}] * 4)[:4]
+        if len(s.get("items", [])) != 4:
+            self.warnings.append(f"slide {self.page}: petals shows exactly four items")
+        cols = self.spectrum(4)
+        g = 0.12
+        P = min(1.95, (BODY_BOTTOM - top - g - 0.1) / 2)
+        cx, cy = W / 2, (top + BODY_BOTTOM) / 2 + 0.05
+        big, small = P * 0.5, 0.08
+        quads = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+        # the sharp corner always points at the center
+        corners = {(-1, -1): (big, big, small, big), (1, -1): (big, big, big, small),
+                   (1, 1): (small, big, big, big), (-1, 1): (big, small, big, big)}
+        for i, (sx, sy) in enumerate(quads):
+            x = cx + (g / 2 if sx > 0 else -g / 2 - P)
+            y = cy + (g / 2 if sy > 0 else -g / 2 - P)
+            self.poly(round_rect_pts(x, y, P, P, corners[(sx, sy)]), cols[i], shadow=bool(self.shadows),
+                      **self.grad(cols[i], 135))
+            px_, py_ = x + P / 2 + sx * P * 0.06, y + P / 2 + sy * P * 0.06
+            if items[i].get("icon"):
+                self.icon(items[i]["icon"], px_ - 0.25, py_ - 0.38, 0.5, "FFFFFF")
+            self.text(px_ - 0.5, py_ + 0.14, 1.0, 0.42, f"{i + 1:02d}", 19, "FFFFFF", font=self.hfont, bold=True,
+                      align="c", anchor="m", fit=False)
+            lw = cx - P - g / 2 - 0.45 - MX
+            lx = MX if sx < 0 else cx + P + g / 2 + 0.45
+            ly = y + 0.1 if sy < 0 else y + P - 1.25
+            self._lbl(lx, ly, lw, 1.2, items[i], i, align="r" if sx < 0 else "l")
+        dd = P * 0.62
+        light = max(self.c["bg"], self.c["surface"], key=luminance)
+        self.box(cx - dd / 2, cy - dd / 2, dd, dd, light, shape="circle", shadow=bool(self.shadows),
+                 line=self.surface_line())
+        if s.get("center"):
+            self.text(cx - dd * 0.42, cy - dd * 0.4, dd * 0.84, dd * 0.8, s["center"], 15, self.c["text"],
+                      font=self.hfont, bold=True, align="c", anchor="m", minimum=10)
         self.chrome()
 
     def l_pyramid(self, s):

@@ -27,7 +27,7 @@ It only uses fonts every computer has (Arial, Georgia, Verdana, Trebuchet MS and
 
 * Six themes: Cobalt, Iris, Tide, Studio, Ember and Glacier. Or send your logo or brand colors and it matches them.
 * Every text and icon color is checked against what sits behind it on every build, so nothing comes out hard to read, even with your own brand colors.
-* About twenty five layouts: big numbers in progress rings or on floating cards, poster slides with one giant word, diamond mosaics, icon tiles, a hub diagram, bento grids, browser, phone and chat mockups, steps, timelines, cycles, pyramids, Venn diagrams, real charts, tables, pricing columns, comparison grids, photo slides, team, quotes.
+* About thirty five layouts: infographics (an arrow ring, an infinity loop, a wave, stacked layers, a target, a honeycomb, pillars, rising steps, petals), big numbers in progress rings or on floating cards, poster slides with one giant word, diamond mosaics, icon tiles, a hub diagram, bento grids, browser, phone and chat mockups, steps, timelines, cycles, pyramids, Venn diagrams, real charts, tables, pricing columns, comparison grids, photo slides, team, quotes.
 * A tracker along the top of longer decks that shows the sections and lights up where you are.
 * 73 free icons, built in.
 * Your own photos, free stock photos if you ask (with credits in the speaker notes), or none, and the deck still looks finished.

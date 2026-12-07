@@ -36,8 +36,14 @@ These are what make a deck look like a designer made it. The script takes care o
 | a product, an app, or what to type into a tool | `showcase` (a browser, a phone, or a chat) |
 | one key idea that deserves a poster | `feature` (one giant word beside a dark panel) |
 | a few categories, or a set of photos | `mosaic` (a cluster of diamonds) |
-| steps in order | `process` |
-| things that repeat or feed each other | `cycle` |
+| steps in order | `process`, or `pillars` for a bolder look, or `wave` for a journey |
+| things that repeat or feed each other | `cycle`, or `loop` when there are two sides |
+| stages that build toward a goal | `climb` |
+| layers that build on each other | `stack` |
+| narrowing down to one target | `target` |
+| pieces that fit together | `honeycomb` |
+| four parts of one idea | `petals` |
+| rules, principles or tips | `numbered` |
 | dates or milestones | `timeline` |
 | levels of importance or a foundation | `pyramid` |
 | overlap between groups | `venn` |
@@ -52,7 +58,7 @@ These are what make a deck look like a designer made it. The script takes care o
 | one sentence to land | `statement` |
 | a product, place or person to show | `image_text` |
 
-Vary the layouts. Never put three bullet slides in a row. In a deck of eight slides or more, aim for at least one showpiece slide (`hub`, `bento`, `showcase`, `feature`, `mosaic`, `big_number` or `stats` with rings or bars) so the deck doesn't feel like a list.
+Vary the layouts. Never put three bullet slides in a row. In a deck of eight slides or more, aim for at least one showpiece slide (`hub`, `bento`, `showcase`, `feature`, `mosaic`, `big_number` or `stats` with rings or bars) so the deck doesn't feel like a list. The infographic layouts (`cycle`, `loop`, `wave`, `stack`, `target`, `honeycomb`, `pillars`, `climb`, `petals`) make a list of short points into a picture: reach for one whenever the points have a shape, like a loop, a path, layers or a goal, and keep each point to a title and one short line.
 
 Give a longer deck an `agenda` and a matching `kicker` on each slide. Then the tracker at the top shows the audience where they are. Give each agenda item a short line and an icon when you can; the cards look far richer than bare titles.
 

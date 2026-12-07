@@ -125,6 +125,9 @@ class HtmlOut:
         shadow = ("filter:drop-shadow(0 14px 18px rgba(17,19,23,.16));" if lift else
                   "filter:drop-shadow(0 6px 12px rgba(26,31,54,.10));") if b.get("shadow") else ""
         line = f"box-shadow:inset 0 0 0 {pt(b.get('line_w', 1))} {css_color(b['line'])};" if b.get("line") else ""
+        if shape == "poly":
+            self._poly(b, base, shadow)
+            return
         if shape == "arc":
             a0, a1, t = b["arc"]
             th = t * ss
@@ -177,6 +180,33 @@ class HtmlOut:
                 sh = sh[:-1] + "," + line[len("box-shadow:"):]
                 line = ""
             self._add(f'<div class="e" style="{base}background:{fill};{radius}{sh}{line}"></div>')
+
+    def _poly(self, b, base, shadow):
+        x, y = b["x"], b["y"]
+        pts = b["pts"]
+        d = "M " + " L ".join(f"{(px_ - x) * PX:.2f} {(py_ - y) * PX:.2f}" for px_, py_ in pts)
+        if b.get("closed", True):
+            d += " Z"
+        defs = ""
+        if b.get("gradient"):
+            self.gid = getattr(self, "gid", 0) + 1
+            gid = f"g{self.gid}"
+            a = math.radians(b.get("grad_angle", 180))
+            sx, sy = math.sin(a) / 2, -math.cos(a) / 2
+            defs = (f'<defs><linearGradient id="{gid}" x1="{0.5 - sx:.3f}" y1="{0.5 - sy:.3f}" x2="{0.5 + sx:.3f}" '
+                    f'y2="{0.5 + sy:.3f}"><stop offset="0" stop-color="{css_color(b["gradient"][0])}"/>'
+                    f'<stop offset="1" stop-color="{css_color(b["gradient"][1])}"/></linearGradient></defs>')
+            fill = f"url(#{gid})"
+        elif b.get("fill"):
+            fill = css_color(b["fill"], b.get("alpha"))
+        else:
+            fill = "none"
+        stroke = ""
+        if b.get("line"):
+            stroke = (f' stroke="{css_color(b["line"], b.get("alpha") if fill == "none" else None)}" '
+                      f'stroke-width="{b.get("line_w", 1) / 72 * PX:.2f}" stroke-linecap="round" stroke-linejoin="round"')
+        self._add(f'<svg class="e" style="{base}overflow:visible;{shadow}" viewBox="0 0 {b["w"] * PX:.2f} '
+                  f'{b["h"] * PX:.2f}">{defs}<path d="{d}" fill="{fill}"{stroke}/></svg>')
 
     def text(self, t, into=None):
         x, y, w, h = t["x"], t["y"], t["w"], t["h"]
