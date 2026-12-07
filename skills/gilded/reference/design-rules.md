@@ -34,7 +34,7 @@ These are what make a deck look like a designer made it. The script takes care o
 | several parts of one thing, up to ten | `hub` |
 | a headline figure with a few supporting facts | `bento` |
 | a product, an app, or what to type into a tool | `showcase` (a browser, a phone, or a chat) |
-| one key idea that deserves a poster | `feature` (a giant stacked word beside a dark panel) |
+| one key idea that deserves a poster | `feature` (one giant word beside a dark panel) |
 | a few categories, or a set of photos | `mosaic` (a cluster of diamonds) |
 | steps in order | `process` |
 | things that repeat or feed each other | `cycle` |

@@ -82,7 +82,7 @@ Paths to images are relative to the plan file. A missing image shows as a tinted
 * neither: a sketch of an app (sidebar, cards, a bar chart) with no numbers on it.
 * `url`: the text in the browser's address bar.
 
-**feature**: a poster style slide for one key idea. Text on the left, a tall dark panel in the middle, and one giant word on the right, broken into stacked lines of two or three letters and ending in an accent dot. `word` (one word, best at 4 to 8 letters), `title`, `text`, up to three `items` (`{"icon", "title", "text"}`, each in a small square chip), `icon` for the panel, `label` (a short line written up the side of the panel), `badge_icon` (the accent square on the panel's edge, default arrow-right), optional `image` to fill the panel with a photo, and `side: "left"` to flip it.
+**feature**: a poster style slide for one key idea. Text on the left, a tall dark panel in the middle, and one giant word on the right, ending in an accent dot. The word is never split: a long one runs up the slide instead. `word` (one word, best at 4 to 8 letters), `title`, `text`, up to three `items` (`{"icon", "title", "text"}`, each in a small square chip), `icon` for the panel, `label` (a short line written up the side of the panel), `badge_icon` (the accent square on the panel's edge, default arrow-right), optional `image` to fill the panel with a photo, and `side: "left"` to flip it.
 
 **mosaic**: title and text on the left, and a cluster of one to five diamonds on the right, like a photo collage. `tiles`: `{"image"}` for a photo cut into a diamond, or `{"icon", "title"}` for a colored diamond with a short label. `fill` picks a tile's color by theme name (`accent`, `dark_bg`, `surface`) instead of the default mix. Under the text, optional `value`, `percent` and `caption` add a big number over a bar.
 
@@ -115,6 +115,6 @@ The icons are from Lucide (ISC license, see `icons/LICENSE-lucide.txt`).
 
 ## Making your own theme
 
-Copy a file from `themes/`, rename it, and change the colors. `ramp` is six shades from light to deep, used for steps, charts and pyramids. Keep `text` readable on `bg` and `dark_text` readable on `dark_bg`. `style.shadow` can be `true` for soft shadows, `"lift"` for cards that look like they float, or `false` for a flat look with tinted cards.
+Copy a file from `themes/`, rename it, and change the colors. `ramp` is six shades from light to deep, used for steps, charts and pyramids. Keep `text` readable on `bg` and `dark_text` readable on `dark_bg`. `style.shadow` can be `true` for soft shadows, `"lift"` for cards that look like they float, or `false` for a flat look with tinted cards. Light slides get two big soft circles bleeding off opposite corners, a shade off the background, so the cards feel part of the slide; set `style.backdrop` to `"none"` for a plain canvas.
 
 You don't have to get every color pairing right by hand. Every build checks each piece of text and each icon against whatever is really behind it (the slide, a card, a gradient, a pill), and nudges the color just enough to read: 4.5 to 1 for body text, 3 to 1 for large titles and icons. When a light color can't get there, it switches to white or near black instead of a muddy gray. The build lists what it changed, so you can pick better theme colors if the list is long.

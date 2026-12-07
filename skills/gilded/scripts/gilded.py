@@ -241,10 +241,6 @@ def count_lines(text, font, size, width, bold=False):
             else:
                 n += 1
                 cur = w
-            # A single word wider than the box breaks across lines.
-            ww = text_width(w, font, size, bold)
-            if ww > width:
-                n += int(ww // width)
         lines += n
     return lines
 
@@ -406,6 +402,17 @@ class Deck:
                 indent = 0.32 * size / 20
             if self._height(paras, font, size, w - indent, bold, spacing, use_gap) > h * 1.08:
                 self.warnings.append(f"slide {self.page}: text may overflow: '{strip_marks(paras[0])[:50]}'")
+        # Never let an app break a word: PowerPoint and Keynote split any word wider than its box.
+        longest = max((wd for p in paras for wd in strip_marks(p).split()),
+                      key=lambda wd: text_width(wd, font, size, bold), default="")
+        room = (w - indent) * 0.97
+        if longest and text_width(longest, font, size, bold) > room:
+            floor = 8
+            while size > floor and text_width(longest, font, size, bold) > room:
+                size -= 1
+            if minimum and size < minimum:
+                self.warnings.append(f"slide {self.page}: the word '{longest}' is too long for its space, so its "
+                                     f"text was made smaller; use a shorter word")
         color = color or self.c["text"]
         accent = accent or self.c["accent_text"]
         if into is not None and id(into) in self.geo:
@@ -568,6 +575,26 @@ class Deck:
         dots_png = self._dots_png(dot_color) if dots else None
         for o in self.outs:
             o.begin_slide(bg, dots=dots_png if dots else None, notes=s.get("notes"), dot_color=dot_color)
+        if not dark:
+            self.backdrop()
+
+    def backdrop(self):
+        """Large soft circles bleeding off opposite corners, so the canvas and the content read as one
+        surface. They swap corners from slide to slide for rhythm. A theme can turn them off with
+        "backdrop": "none"."""
+        if self.t["style"].get("backdrop", "orbs") == "none":
+            return
+        bg, acc = self.c["bg"], self.c["accent"]
+        if luminance(bg) < 0.95:  # a tinted canvas: lighter blobs, like light falling on it
+            big, small = mix(bg, "FFFFFF", 0.75), mix(bg, self.c["line"], 0.55)
+        else:  # a white canvas: the faintest wash of the accent
+            big, small = mix(bg, acc, 0.045), mix(bg, self.c["line"], 0.6)
+        if self.page % 2 == 0:
+            self.box(W - 0.2 - 3.5, -0.6 - 3.5, 7.0, 7.0, big, shape="circle")
+            self.box(0.3 - 1.5, H + 0.2 - 1.5, 3.0, 3.0, small, shape="circle")
+        else:
+            self.box(W + 0.4 - 3.75, H + 0.3 - 3.75, 7.5, 7.5, big, shape="circle")
+            self.box(-0.2 - 1.3, -0.3 - 1.3, 2.6, 2.6, small, shape="circle")
 
     def _dots_png(self, dot_color):
         if Image is None:
@@ -840,11 +867,8 @@ class Deck:
         self.text(MX + nw + 0.25, H - 1.55, pw - MX - nw - 0.6, 0.4, s.get("count_label", "Sections").upper(), 12,
                   self.c["dark_muted"], bold=True, letter=2, anchor="b", minimum=9)
         self.box(MX, H - 0.95, pw - MX - 0.45, 0.012, mix(self.c["dark_bg"], "FFFFFF", 0.18))
-        # the sections, as floating cards over a soft band
+        # the sections, as floating cards
         x0, x1 = pw + 0.65, W - MX
-        if self.shadows:
-            bx = x0 + (x1 - x0) * 0.62
-            self.box(bx, 0, W - bx, H, self.band())
         top, bottom = 0.7, H - 0.75
         gap = 0.2 if n <= 5 else 0.14
         ch = min(1.1, (bottom - top - gap * (n - 1)) / max(1, n))
@@ -1323,8 +1347,6 @@ class Deck:
         cw = (W - 2 * MX - gap * (n - 1)) / n
         y0 = top + 0.1 + (lift if hi is not None else 0)
         ch = BODY_BOTTOM + 0.15 - y0
-        if self.shadows:  # a soft band the cards float over
-            self.box(0, y0 + ch * 0.55, W, H - (y0 + ch * 0.55), self.band())
         pad = 0.38
         has_icons = any(st.get("icon") for st in stats)
         size = 60 if n <= 3 else 54
@@ -1366,17 +1388,8 @@ class Deck:
                       minimum=11)
         self.chrome()
 
-    @staticmethod
-    def _chunks(word):
-        w = strip_marks(word).upper().replace(" ", "")
-        size = 2 if len(w) <= 6 else 3
-        parts = [w[i:i + size] for i in range(0, len(w), size)]
-        if len(parts) > 1 and len(parts[-1]) == 1:
-            parts[-2] += parts.pop()
-        return parts
-
     def l_feature(self, s):
-        """One giant word broken into stacked letters, beside a dark or photo panel and a few points."""
+        """One giant word, never broken, beside a dark or photo panel and a few points."""
         self.new_slide(s)
         flip = s.get("side", "right") == "left"
         pw = 4.1
@@ -1402,22 +1415,30 @@ class Deck:
         self.box(sx, H - 1.75, sq, sq, self.c["accent"], shadow=True)
         self.icon(s.get("badge_icon", "arrow-right"), sx + sq / 2 - 0.22, H - 1.75 + sq / 2 - 0.22, 0.44,
                   self.c["on_accent"])
-        # the stacked word
-        parts = self._chunks(s.get("word", "IDEA"))
-        parts[-1] += "."
+        # the giant word: whole words only, one per line, or the whole thing written up the side
+        words = str(s.get("word", "IDEA")).upper().split() or ["IDEA"]
         ww = wx1 - wx0
         hh = H - 1.6
-        size = 160
-        widest = max(parts, key=lambda p: text_width(p, self.hfont, 100, True))
-        size = min(size, int(100 * ww / max(0.01, text_width(widest, self.hfont, 100, True))))
-        size = min(size, int(hh / len(parts) / 0.95 * 72))
-        lh = size * 0.95 / 72
-        y0 = (H - lh * len(parts)) / 2
-        for k, p in enumerate(parts):
-            last = k == len(parts) - 1
-            self.text(wx0 - 0.2, y0 + k * lh, ww + 0.4, lh + 0.1,
-                      (p[:-1] + "[.]") if last else p, size, self.c["text"], font=self.hfont, bold=True,
-                      align="l" if flip else "r", anchor="m", fit=False, spacing=0.9, accent=self.c["accent"])
+        widest = max(words, key=lambda p: text_width(p + ".", self.hfont, 100, True))
+        across = min(160, int(100 * ww / max(0.01, text_width(widest + ".", self.hfont, 100, True))),
+                     int(hh / len(words) / 0.95 * 72))
+        line = " ".join(words) + "."
+        length = H - 1.3
+        up = min(200, int(100 * length / max(0.01, text_width(line, self.hfont, 100, True))), int(ww / 1.0 * 72))
+        if up > across * 1.25:
+            cx, cy = (wx0 + wx1) / 2, H / 2
+            th = up * 1.0 / 72
+            self.text(cx - length / 2, cy - th / 2, length, th, " ".join(words[:-1] + [words[-1] + "[.]"]), up,
+                      self.c["text"], font=self.hfont, bold=True, align="c", anchor="m", fit=False, spacing=0.9,
+                      accent=self.c["accent"], rotation=-90)
+        else:
+            lh = across * 0.95 / 72
+            y0 = (H - lh * len(words)) / 2
+            for k, p in enumerate(words):
+                last = k == len(words) - 1
+                self.text(wx0 - 0.2, y0 + k * lh, ww + 0.4, lh + 0.1, (p + "[.]") if last else p, across,
+                          self.c["text"], font=self.hfont, bold=True, align="l" if flip else "r", anchor="m",
+                          fit=False, spacing=0.9, accent=self.c["accent"])
         # the text side
         top = self.title(s, width=lw, x=lx)
         if s.get("text"):
@@ -1548,6 +1569,10 @@ class Deck:
         d = min(4.2, BODY_BOTTOM - top - 0.1)
         cx, cy = W / 2, (top + BODY_BOTTOM) / 2
         span = 360.0 / n
+        # a soft plate under the ring ties the diagram to the canvas
+        pd = d + 0.75
+        plate = max(self.c["bg"], self.c["surface"], key=luminance) if self.shadows else self.c["surface"]
+        self.box(cx - pd / 2, cy - pd / 2, pd, pd, plate, shape="circle", shadow=self.shadows or False)
         for i in range(n):
             a0 = (270 + i * span + 2) % 360
             a1 = (270 + (i + 1) * span - 2) % 360
