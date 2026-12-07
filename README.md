@@ -6,7 +6,9 @@ AI skills and agents to boost your productivity. Free to use, free to change.
 
 This is a library of skills and agents you can drop into Claude Code, Claude.ai, ChatGPT, Codex, and other AI agents.
 
-A skill is a folder with a SKILL.md file inside. It teaches your agent how to do one job well, like making visuals for a website, cutting a video, or auditing a site. An agent sets up a helper with its own role and instructions. Ours come packed inside a skill, so one download gets you both.
+A skill is a folder with a SKILL.md file inside. It teaches your AI how to do one job well, like building a slide deck, cutting a video ad, or screening a resume. Every item here is a skill, so it works in any of those apps.
+
+Three of them, Midas Touch, Chamberlain and Herald, also come with a Claude Code agent. That's the same helper set up to work in its own space inside Claude Code, so a big job doesn't clutter your chat. It's in the same zip, so there's nothing extra to download.
 
 You don't need to know how to code to use any of this. Pick what you want, download one zip, and ask your AI to do the job.
 
@@ -21,7 +23,7 @@ Every skill installs the same way, wherever you use it.
    * **ChatGPT:** open Skills and upload the zip.
 3. **Try it.** Every skill's page starts with a first thing to say, so you see it work right away.
 
-**Agents come inside their skill's zip.** In Claude Code, the first time you use one, it offers to add the agent too. Everywhere else, the skill does the job on its own.
+**If the skill comes with an agent,** it asks the first time you use it in Claude Code whether to add the agent too. Say yes and you can hand it bigger jobs that run in their own space. Say no, or use any other app, and the skill does the whole job on its own.
 
 **Before you install anything,** each skill's page tells you what it reads, what it writes, what it sends over the internet, and how to remove it. No surprises.
 
@@ -42,19 +44,11 @@ If your agent doesn't take skills, open the skill's SKILL.md and paste it into t
 | [Foundry - Idea to MVP](skills/foundry/README.md) | Type in an idea for a website, app or tool. It studies similar sites, picks the pages and features for a first version, and builds it right in your chat or coding agent. | [foundry.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/foundry.zip) | [Two real runs](examples/foundry/README.md) |
 | [Sluice - Web Scraper](skills/sluice/README.md) | Pulls data from public websites into a clean spreadsheet or JSON file, across many pages and JavaScript sites. Checks robots.txt, goes slowly, and stops at logins and CAPTCHAs. | [sluice.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/sluice.zip) | [Three real runs](examples/sluice/README.md) |
 | [Watchtower - Command Center](skills/watchtower/README.md) | Builds a personal dashboard of your projects, tools, connectors and apps, with what needs you at the top, in six colorways and four layouts. | [watchtower.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/watchtower.zip) | [Screenshots](examples/watchtower/README.md) |
-| [Midas Touch - Daily Automator](skills/midas-touch/README.md) | Finds the routine work you keep doing by hand and ranks what your AI could take over, easy wins first, with the time each one saves. Asks before reading anything and sets nothing up without your yes. | [midas-touch.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/midas-touch.zip) | [Sample list](examples/midas-touch/sample-suggestions.md) |
-| [Chamberlain - Chief of Staff](skills/chamberlain/README.md) | Keeps all your projects in view. Tells you what matters today and your top three moves, writes daily and weekly briefs, and preps and wraps up work sessions. Advises only. | [chamberlain.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/chamberlain.zip) | [Monday brief](examples/chamberlain/monday-brief.md) |
-| [Herald - Ad Campaign Manager](skills/herald/README.md) | Plans ad campaigns on a small budget: audience, offer, channels, ad copy, budget split and tracking, then a weekly review of what to keep, pause or change. Never spends money or touches your ad accounts. | [herald.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/herald.zip) | [Dog groomer campaign](examples/herald/README.md) |
+| [Midas Touch - Daily Automator](skills/midas-touch/README.md) | Finds the routine work you keep doing by hand and ranks what your AI could take over, easy wins first, with the time each one saves. Asks before reading anything and sets nothing up without your yes. Comes with a Claude Code agent. | [midas-touch.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/midas-touch.zip) | [Sample list](examples/midas-touch/sample-suggestions.md) |
+| [Chamberlain - Chief of Staff](skills/chamberlain/README.md) | Keeps all your projects in view. Tells you what matters today and your top three moves, writes daily and weekly briefs, and preps and wraps up work sessions. Advises only. Comes with a Claude Code agent. | [chamberlain.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/chamberlain.zip) | [Monday brief](examples/chamberlain/monday-brief.md) |
+| [Herald - Ad Campaign Manager](skills/herald/README.md) | Plans ad campaigns on a small budget: audience, offer, channels, ad copy, budget split and tracking, then a weekly review of what to keep, pause or change. Never spends money or touches your ad accounts. Comes with a Claude Code agent. | [herald.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/herald.zip) | [Dog groomer campaign](examples/herald/README.md) |
 
-## Agents
-
-These come packed inside their skill, so there's nothing extra to download. Outside Claude Code, the skill does the same job on its own.
-
-| Name | What it does | Download | Demo |
-|---|---|---|---|
-| [Midas Touch - Daily Automator](skills/midas-touch/agent.md) | The same daily automator as a Claude Code agent, with its scanner built in. It comes in the skill's zip, and the skill offers to add it the first time you use it in Claude Code. | [midas-touch.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/midas-touch.zip) | [Sample list](examples/midas-touch/sample-suggestions.md) |
-| [Chamberlain - Chief of Staff](skills/chamberlain/agent.md) | Your chief of staff as a Claude Code agent you can hand project questions to. It comes in the skill's zip, and the skill offers to add it the first time you use it in Claude Code. | [chamberlain.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/chamberlain.zip) | [Monday brief](examples/chamberlain/monday-brief.md) |
-| [Herald - Ad Campaign Manager](skills/herald/agent.md) | The ad campaign manager as a Claude Code agent. It comes in the skill's zip, and the skill offers to add it the first time you use it in Claude Code. | [herald.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/herald.zip) | [Dog groomer campaign](examples/herald/README.md) |
+**Midas Touch, Chamberlain and Herald also come with a Claude Code agent.** You don't download anything extra: it's in the same zip, and the skill asks the first time you use it in Claude Code whether to add it. The agent does the same job as its own helper, in its own space, so big jobs don't clutter your chat. In Claude.ai, ChatGPT and Codex, the skill does the whole job by itself.
 
 ## Need this customized for your business?
 

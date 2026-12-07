@@ -13,7 +13,7 @@ See it work on a made up business: [a dog groomer's campaign](../../examples/her
    * **ChatGPT:** open Skills and upload the zip.
 3. Try it: *"I want to run ads for my business. Help me plan a campaign."*
 
-In Claude Code, the first time you use it, it offers to add the agent to your agents folder too. Say no and the skill still does the whole job.
+**It also comes with a Claude Code agent.** The first time you use it in Claude Code, it asks whether to add the agent. The agent does the same job as its own helper, in its own space, so big jobs don't clutter your chat. Say no, or use any other app, and the skill still does the whole job. Nothing extra to download either way.
 
 Herald starts with a short setup chat, about ten minutes. It asks what you sell, your prices and margin, the one result you want (bookings, sales, calls or leads), how many new customers you can take a week, your budget, who buys, and your offer. Then it writes the plan.
 

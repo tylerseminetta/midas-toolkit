@@ -12,7 +12,7 @@ One or two sentences on what it does and what you get at the end.
 3. Try it: *"The first thing to say, written so it works on the first try."*
 
 <!-- For a skill that ships an agent.md, add this line:
-In Claude Code, the first time you use it, it offers to add the agent to your agents folder too. Say no and the skill still does the whole job. -->
+**It also comes with a Claude Code agent.** The first time you use it in Claude Code, it asks whether to add the agent. The agent does the same job as its own helper, in its own space, so big jobs don't clutter your chat. Say no, or use any other app, and the skill still does the whole job. Nothing extra to download either way. -->
 
 ## What you need
 
