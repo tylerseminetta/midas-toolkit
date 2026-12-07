@@ -129,6 +129,10 @@ class Fetcher:
                     continue
                 return e.code, e.headers, e.read() or b"", url
             except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                if attempt == 0:
+                    print(f"network hiccup reaching {host}, trying once more in 5s", file=sys.stderr)
+                    time.sleep(5)
+                    continue
                 raise Stop(
                     f"Could not reach {host} ({getattr(e, 'reason', e)}). If this runs in a sandbox "
                     "without web access (Claude.ai, ChatGPT and Codex can be), read the pages with "
@@ -944,6 +948,10 @@ def cmd_run(args, settings):
                 nxt = _value(link[0], attr if attr != "text" else "href", url)
                 if nxt and nxt not in visited and _site(nxt) == _site(url):
                     queue.append(nxt)
+    if not rows and stopped:
+        print(f"stopped: {stopped}")
+        print("nothing saved, because no rows were collected before the stop")
+        return 2
     hit_limit = bool(queue) and len(visited) >= max_pages
     meta = {"source": spec["start"], "pages": len(visited), "user_agent": f.ua,
             "requests": f.requests, "pages_from_cache": f.cache_hits, "stopped_early": stopped,
