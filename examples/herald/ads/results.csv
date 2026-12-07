@@ -1,0 +1,18 @@
+week_start,channel,campaign,ad_group,level,name,spend,impressions,clicks,platform_results,real_results,revenue,frequency,notes
+2027-01-04,google_search,bookings_firstgroom_2027_01,mobile_grooming,ad,driveway_rsa_v1,58.30,412,24,2,,,,real count not split by ad and week: campaign real this week 4; this ad real 4 to 17 Jan = 2; revenue not given
+2027-01-04,google_search,bookings_firstgroom_2027_01,mobile_grooming,ad,calm_rsa_v1,61.45,398,27,3,,,,real count not split by ad and week: campaign real this week 4; this ad real 4 to 17 Jan = 4; revenue not given
+2027-01-04,google_search,bookings_firstgroom_2027_01,groomer_local,ad,nocarride_rsa_v1,80.95,1210,30,0,,,,real count not split by ad and week: campaign real this week 4; this ad real 4 to 17 Jan = 1; revenue not given
+2027-01-04,google_search,bookings_firstgroom_2027_01,,campaign,bookings_firstgroom_2027_01,,,,,4,,,real new clients from the booking app
+2027-01-11,google_search,bookings_firstgroom_2027_01,mobile_grooming,ad,driveway_rsa_v1,54.80,405,22,1,,,,real count not split by ad and week: campaign real this week 3; this ad real 4 to 17 Jan = 2; Google total 10 vs real 7 (2 existing clients rebooked via ads + 1 double count)
+2027-01-11,google_search,bookings_firstgroom_2027_01,mobile_grooming,ad,calm_rsa_v1,66.20,431,31,3,,,,real count not split by ad and week: campaign real this week 3; this ad real 4 to 17 Jan = 4
+2027-01-11,google_search,bookings_firstgroom_2027_01,groomer_local,ad,nocarride_rsa_v1,83.10,1188,29,1,,,,real count not split by ad and week: campaign real this week 3; this ad real 4 to 17 Jan = 1; paused at 18 Jan review
+2027-01-11,google_search,bookings_firstgroom_2027_01,,campaign,bookings_firstgroom_2027_01,,,,,3,,,real new clients from the booking app; Google 10 vs real 7 over both weeks (2 existing clients rebooked through ads; 1 booking counted twice)
+2027-01-04,google_search,bookings_firstgroom_2027_01,mobile_grooming,keyword,mobile dog grooming (exact),71.20,214,26,4,,,,whole span 4 to 17 Jan (keyword export not split by week); do not add to ad rows
+2027-01-04,google_search,bookings_firstgroom_2027_01,mobile_grooming,keyword,mobile dog grooming near me (phrase),64.85,231,25,3,,,,whole span 4 to 17 Jan (keyword export not split by week); do not add to ad rows
+2027-01-04,google_search,bookings_firstgroom_2027_01,mobile_grooming,keyword,mobile dog groomer (phrase),38.10,140,15,1,,,,whole span 4 to 17 Jan (keyword export not split by week); do not add to ad rows
+2027-01-04,google_search,bookings_firstgroom_2027_01,mobile_grooming,keyword,in home dog grooming (phrase),29.40,118,11,1,,,,whole span 4 to 17 Jan (keyword export not split by week); do not add to ad rows
+2027-01-04,google_search,bookings_firstgroom_2027_01,mobile_grooming,keyword,dog grooming at home (phrase),37.20,943,27,0,,,,whole span 4 to 17 Jan (keyword export not split by week); pulls DIY searches; negatives added 18 Jan
+2027-01-04,google_search,bookings_firstgroom_2027_01,groomer_local,keyword,dog groomer near me (phrase),97.60,1702,34,0,,,,whole span 4 to 17 Jan (keyword export not split by week); ad group paused 18 Jan
+2027-01-04,google_search,bookings_firstgroom_2027_01,groomer_local,keyword,dog groomer near me (exact),21.40,301,8,0,,,,whole span 4 to 17 Jan (keyword export not split by week); ad group paused 18 Jan
+2027-01-04,google_search,bookings_firstgroom_2027_01,groomer_local,keyword,dog grooming near me (phrase),19.75,240,7,1,,,,whole span 4 to 17 Jan (keyword export not split by week); ad group paused 18 Jan
+2027-01-04,google_search,bookings_firstgroom_2027_01,groomer_local,keyword,dog grooming westbrook falls (phrase),25.30,155,10,0,,,,whole span 4 to 17 Jan (keyword export not split by week); ad group paused 18 Jan

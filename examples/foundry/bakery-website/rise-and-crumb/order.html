@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preorder · Rise &amp; Crumb</title>
+  <meta name="description" content="Preorder sourdough and pastries from Rise & Crumb and pick them up at the Riverside Farmers Market on Saturday. Pay at the stall.">
+  <link rel="icon" href="images/logo-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <div class="header-row">
+        <a class="brand" href="index.html"><img src="images/logo-mark.svg" alt="" width="40" height="40">Rise &amp; Crumb</a>
+      </div>
+      <nav id="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html">This week</a></li>
+          <li><a href="pickup.html">Pickup &amp; FAQ</a></li>
+          <li><a class="nav-cta" href="order.html" aria-current="page">Preorder</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Step 1: choose and fill in -->
+    <div id="order-step">
+      <div class="wrap page-head">
+        <h1>Preorder for <span data-pickup-day>Saturday</span></h1>
+        <div class="pickup-box">
+          <p><strong>Pick up:</strong> <span data-pickup-day>Saturday</span>, Riverside Farmers Market, 8am to 1pm</p>
+          <p><strong>Held until:</strong> <span data-hold-until>12:30pm</span>, then it goes back on the table</p>
+          <p><strong>Orders close:</strong> <span data-cutoff>Thursday at 8pm</span></p>
+          <p><strong>Pay:</strong> at the stall when you collect</p>
+        </div>
+        <p class="notice" id="rolled-note" hidden>Orders for this Saturday have closed, so this order is for the Saturday after. You can still buy from the table on the day while it lasts.</p>
+      </div>
+
+      <div class="wrap">
+        <form id="order-form" class="order-layout" novalidate>
+          <div>
+            <fieldset>
+              <legend id="items-heading" tabindex="-1">1. What should we hold?</legend>
+              <ul class="order-items" id="order-items">
+                <!-- Filled in from the MENU list in js/main.js -->
+              </ul>
+              <p class="running-total">Total so far: <span id="running-total">$0.00</span> · pay at the stall</p>
+              <p class="error" id="items-error" role="alert" hidden>Choose at least one thing to hold.</p>
+            </fieldset>
+
+            <fieldset>
+              <legend>2. Who's it for?</legend>
+              <div class="field">
+                <label for="name">Your name <span class="hint">We'll ask for it at the stall.</span></label>
+                <input type="text" id="name" name="name" autocomplete="name" required aria-describedby="name-error">
+                <p class="error" id="name-error" role="alert" hidden></p>
+              </div>
+              <div class="field">
+                <label for="contact">Phone or email <span class="hint">Only used to confirm your order or if something changes.</span></label>
+                <input type="text" id="contact" name="contact" autocomplete="email" required aria-describedby="contact-error">
+                <p class="error" id="contact-error" role="alert" hidden></p>
+              </div>
+              <div class="field">
+                <label for="note">Anything else? <span class="hint">Optional. For example "sliced please" or "picking up for my neighbour".</span></label>
+                <textarea id="note" name="note" rows="3"></textarea>
+              </div>
+              <div class="field">
+                <label class="check"><input type="checkbox" name="newsletter" id="newsletter"> <span>Email me what's baking each week.</span></label>
+              </div>
+            </fieldset>
+          </div>
+
+          <aside class="order-aside" aria-label="Your order">
+            <div class="summary-card">
+              <div class="total-row">
+                <span><strong>Total</strong><br><span class="small" id="order-count">Nothing chosen yet</span></span>
+                <span class="big" id="order-total" aria-live="polite">$0.00</span>
+              </div>
+              <ul>
+                <li>Pay at the stall: cash or card <span class="sample">sample</span></li>
+                <li>No account, no payment now</li>
+              </ul>
+              <button type="submit" class="btn btn-block">Review and send order</button>
+            </div>
+          </aside>
+        </form>
+      </div>
+    </div>
+
+    <!-- Step 2: done, send it -->
+    <div id="done-step" class="wrap done" hidden>
+      <span class="done-badge">✓ Order ready to send</span>
+      <h1 id="done-heading" tabindex="-1">Last step: send it to us</h1>
+      <p>Your order reference is <span class="ref" id="done-ref"></span>. Pick up on <strong data-done-day></strong> at the Riverside Farmers Market, 8am to 1pm.</p>
+
+      <ul class="done-summary" id="done-summary"></ul>
+
+      <div class="send-box">
+        <h2>Send your order</h2>
+        <p>This opens your email with the order already written. Just press send. We'll reply to confirm it's held.</p>
+        <div class="send-actions">
+          <a class="btn" id="send-email" href="#">Open email and send</a>
+          <button type="button" class="btn btn-ghost" id="copy-order">Copy order</button>
+        </div>
+        <p class="copy-msg" id="copy-msg" role="status"></p>
+        <p class="small">No email app? Copy the order and send it to <strong data-email>orders@riseandcrumb.example</strong> <span class="sample">sample</span> from any email or message app.</p>
+        <details>
+          <summary>See the order text</summary>
+          <label for="order-text" class="small">Your order, as we'll receive it</label>
+          <textarea id="order-text" class="order-text" readonly></textarea>
+        </details>
+      </div>
+
+      <h2>Before Saturday</h2>
+      <ul class="after-list">
+        <li><a id="add-calendar" href="#">Add pickup to my calendar</a> so you don't forget.</li>
+        <li>We hold preorders until <span data-hold-until>12:30pm</span>. Can't make it? Reply to our email and let us know.</li>
+        <li>Your order is saved on this device, so you'll see it on our home page until pickup day.</li>
+      </ul>
+      <p style="margin-top:24px; display:flex; gap:10px; flex-wrap:wrap">
+        <button type="button" class="btn btn-ghost" id="start-again">Make another order</button>
+        <a class="btn btn-ghost" href="index.html">Back to this week's bake</a>
+      </p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <h2>Rise &amp; Crumb</h2>
+        <p>Sourdough bread and pastries at the Riverside Farmers Market, Saturdays 8am to 1pm.</p>
+      </div>
+      <div>
+        <h2>Pages</h2>
+        <ul>
+          <li><a href="index.html">This week's bake</a></li>
+          <li><a href="order.html">Preorder</a></li>
+          <li><a href="pickup.html">Pickup &amp; FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Get in touch</h2>
+        <p><a data-email href="mailto:orders@riseandcrumb.example">orders@riseandcrumb.example</a> <span class="sample">sample</span></p>
+        <p>Or say hello at the stall.</p>
+        <p class="small" style="color:#e9d6bb">© <span data-year>2026</span> Rise &amp; Crumb</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
