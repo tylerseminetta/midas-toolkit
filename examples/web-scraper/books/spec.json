@@ -1,0 +1,14 @@
+{
+  "name": "books",
+  "start": "https://books.toscrape.com/",
+  "items": "article.product_pod",
+  "fields": {
+    "title": "h3 a@title",
+    "price_gbp": "p.price_color|number",
+    "rating": "p.star-rating@class|last",
+    "in_stock": "p.availability",
+    "url": "h3 a@href"
+  },
+  "next": "li.next a@href",
+  "max_pages": 50
+}

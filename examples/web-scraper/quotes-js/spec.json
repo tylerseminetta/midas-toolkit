@@ -1,0 +1,12 @@
+{
+  "name": "quotes",
+  "start": "https://quotes.toscrape.com/js/",
+  "embedded": "data",
+  "fields": {
+    "quote": "text",
+    "author": "author.name",
+    "tags": "tags"
+  },
+  "next": "li.next a@href",
+  "max_pages": 10
+}
