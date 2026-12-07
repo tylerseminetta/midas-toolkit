@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rise &amp; Crumb · Sourdough at the Riverside Farmers Market</title>
+  <meta name="description" content="Sourdough bread and pastries at the Riverside Farmers Market, Saturdays 8am to 1pm. See this week's bake and prices, and preorder so it's held for you at the stall.">
+  <link rel="icon" href="images/logo-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <div class="header-row">
+        <!-- Temporary wordmark until there's a real logo -->
+        <a class="brand" href="index.html"><img src="images/logo-mark.svg" alt="" width="40" height="40">Rise &amp; Crumb</a>
+      </div>
+      <nav id="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html" aria-current="page">This week</a></li>
+          <li><a href="pickup.html">Pickup &amp; FAQ</a></li>
+          <li><a class="nav-cta" href="order.html">Preorder</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <span class="kicker">Every Saturday · Riverside Farmers Market</span>
+          <h1>Sourdough worth getting up for.</h1>
+          <p class="lead">Naturally leavened bread and buttery pastries, baked in small batches for the market. When it's gone, it's gone, so preorder and we'll hold yours at the stall.</p>
+          <div class="hero-actions">
+            <a class="btn" href="order.html"><span>Preorder for <span data-pickup-short>Saturday</span></span></a>
+            <a class="btn btn-ghost" href="#this-week">See this week's bake</a>
+          </div>
+          <p class="cutoff-note">Orders for <strong data-pickup-day>this Saturday</strong> close <strong data-cutoff>Thursday at 8pm</strong>. Pay at the stall.</p>
+          <div id="saved-order" class="saved-order" hidden></div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <img src="images/country-loaf.svg" alt="">
+          <img src="images/croissant.svg" alt="">
+          <img src="images/seeded-rye.svg" alt="">
+          <img src="images/cinnamon-knot.svg" alt="">
+        </div>
+      </div>
+    </section>
+
+    <section class="info-strip" aria-label="Where and when">
+      <div class="wrap">
+        <p><span class="label">Where</span><strong>Riverside Farmers Market</strong></p>
+        <p><span class="label">When</span><strong>Saturdays, 8am to 1pm</strong></p>
+        <p><span class="label">Preorders</span><strong>Held until <span data-hold-until>12:30pm</span></strong> · <a href="pickup.html">Pickup details</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="this-week">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>This week's bake</h2>
+          <p>Prices are per loaf or per pastry. Tap Preorder and we'll hold it for <span data-pickup-day>Saturday</span>.</p>
+        </div>
+        <ul class="bake-list" id="bake-list">
+          <!-- Filled in from the MENU list in js/main.js -->
+        </ul>
+        <noscript>
+          <p>Country loaf $9 · Seeded rye $10 · Croissant $4.50 · Cinnamon knot $5. To preorder, email <a href="mailto:orders@riseandcrumb.example">orders@riseandcrumb.example</a>.</p>
+        </noscript>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="how-it-works">
+      <div class="wrap">
+        <h2>How preorders work</h2>
+        <ol class="steps">
+          <li>
+            <h3>Choose by Thursday night</h3>
+            <p>Pick your bread and pastries before <span data-cutoff>Thursday at 8pm</span>. No account needed.</p>
+          </li>
+          <li>
+            <h3>Send us your order</h3>
+            <p>Your order is written out for you. Send it by email and we'll reply to confirm it's held.</p>
+          </li>
+          <li>
+            <h3>Pick up and pay at the stall</h3>
+            <p>Give your name at the stall on Saturday, any time before <span data-hold-until>12:30pm</span>. Pay when you collect.</p>
+          </li>
+        </ol>
+        <p style="margin-top:20px"><a class="btn" href="order.html">Start my preorder</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="about">
+      <div class="wrap about">
+        <div>
+          <h2>Hi, we're Rise &amp; Crumb <span class="sample">sample text</span></h2>
+          <p>We're a small bakery that bakes for one day a week: Saturday at the Riverside Farmers Market. Every loaf is naturally leavened with a sourdough starter, given a long, slow rise, and shaped by hand.</p>
+          <p>We bake a set amount each week, and the popular loaves often sell out before noon. That's why we started taking preorders, so our regulars never miss out.</p>
+          <p>Come and say hello at the stall.</p>
+        </div>
+        <div class="photo-spot" role="img" aria-label="Space for a photo of the baker at the market stall">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="10" width="40" height="30" rx="5" fill="none" stroke="#b49a7a" stroke-width="3"/><circle cx="24" cy="25" r="8" fill="none" stroke="#b49a7a" stroke-width="3"/><rect x="16" y="5" width="16" height="7" rx="2" fill="#b49a7a"/></svg>
+          <strong>Photo goes here</strong>
+          <span>You at the stall with a table of fresh loaves</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <h2>Rise &amp; Crumb</h2>
+        <p>Sourdough bread and pastries at the Riverside Farmers Market, Saturdays 8am to 1pm.</p>
+      </div>
+      <div>
+        <h2>Pages</h2>
+        <ul>
+          <li><a href="index.html">This week's bake</a></li>
+          <li><a href="order.html">Preorder</a></li>
+          <li><a href="pickup.html">Pickup &amp; FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Get in touch</h2>
+        <p><a data-email href="mailto:orders@riseandcrumb.example">orders@riseandcrumb.example</a> <span class="sample">sample</span></p>
+        <p>Or say hello at the stall.</p>
+        <p class="small" style="color:#e9d6bb">© <span data-year>2026</span> Rise &amp; Crumb</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

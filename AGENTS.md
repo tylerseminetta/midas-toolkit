@@ -32,7 +32,16 @@ Read the `agent.md` in the skill's folder. The frontmatter has its name and desc
 * [skillname](skills/skillname/SKILL.md): what it does
 -->
 
-None yet.
+* [touchstone](skills/touchstone/SKILL.md): Touchstone, which screens a resume against a job post like an applicant tracking system and a recruiter, shows what the parser reads, rewrites it honestly, and finds roles by reading companies' careers sites.
+* [prospector](skills/prospector/SKILL.md): Prospector, which finds and screens roles with Touchstone, tailors the resume, and fills applications in a browser. Never submits, creates an account or enters a password without the person's yes. Needs `skills/touchstone`.
+* [gilded](skills/gilded/SKILL.md): Gilded, which builds a designed slide deck from a topic, notes or a document, or restyles and tightens an existing one, and exports PowerPoint, PDF or HTML.
+* [spotlight](skills/spotlight/SKILL.md): Spotlight, which makes short video ads and TikTok, Reels or Shorts style videos from a brief or the user's clips, and renders them to MP4.
+* [foundry](skills/foundry/SKILL.md): Foundry, which turns an idea for a website, app or tool into a researched, scoped and working first version.
+* [sluice](skills/sluice/SKILL.md): Sluice, which pulls data from public websites into CSV or JSON, politely: checks robots.txt, waits between requests, stops at logins, paywalls and CAPTCHAs.
+* [watchtower](skills/watchtower/SKILL.md): Watchtower, which sets up a personal command center page from the user's projects, tools, connectors and apps, in a colorway and layout they pick.
+* [midas-touch](skills/midas-touch/SKILL.md): Midas Touch, which finds routines the user repeats and suggests what to automate, ranked by easy wins and time saved. Suggests only, and builds after a yes.
+* [chamberlain](skills/chamberlain/SKILL.md): Chamberlain, a chief of staff across all the user's projects: daily and weekly briefs, top moves, session briefs and wrap ups, research. Advises only.
+* [herald](skills/herald/SKILL.md): Herald, an ad campaign manager for small budgets: plan, ads, tracking and weekly reviews. Advises only, and never spends money or touches ad accounts.
 
 ## Agents
 
@@ -40,4 +49,6 @@ None yet.
 * [agentname](skills/agentname/agent.md): what it does
 -->
 
-None yet.
+* [midas-touch](skills/midas-touch/agent.md): the Midas Touch daily automator as a Claude Code agent, with its scanner built in.
+* [chamberlain](skills/chamberlain/agent.md): the Chamberlain chief of staff as a Claude Code agent.
+* [herald](skills/herald/agent.md): the Herald ad campaign manager as a Claude Code agent.

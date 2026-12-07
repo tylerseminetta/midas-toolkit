@@ -1,0 +1,57 @@
+{
+  "theme": "cobalt",
+  "footer": "Waypoint  |  Seed round 2027",
+  "slides": [
+    {"layout": "cover", "kicker": "Waypoint", "title": "Same day delivery, [without the chaos]", "subtitle": "Route planning for local delivery fleets of 5 to 50 drivers", "byline": "Seed round  |  January 2027"},
+    {"layout": "agenda", "title": "What we'll [cover]", "subtitle": "Twenty minutes, then questions.", "items": ["The problem", "Our product", "Traction so far", "Business model", "The team", "The ask"]},
+    {"layout": "section", "number": "01", "title": "The [problem]", "subtitle": "Local fleets plan routes on whiteboards and group texts."},
+    {"layout": "stats", "title": "Bad routes cost local fleets [real money]", "stats": [
+      {"value": "31%", "percent": 31, "label": "Wasted miles", "text": "Average extra distance on hand planned routes"},
+      {"value": "2.4h", "label": "Lost each day", "text": "Dispatcher time spent rebuilding routes after changes"},
+      {"value": "68%", "percent": 68, "label": "Late windows", "text": "Share of fleets missing promised delivery windows weekly"}
+    ], "highlight": 0, "notes": "Numbers from our survey of 140 fleets."},
+    {"layout": "icon_tiles", "title": "Waypoint plans the day [in one click]", "tiles": [
+      {"icon": "route", "title": "Smart routes", "text": "Optimized stops that respect time windows"},
+      {"icon": "refresh-cw", "title": "Live changes", "text": "Reroutes on its own when orders move"},
+      {"icon": "smartphone", "title": "Driver app", "text": "Turn by turn stops and proof of delivery"},
+      {"icon": "chart-column", "title": "Daily report", "text": "Miles, on time rate and cost per stop"}
+    ], "highlight": 0},
+    {"layout": "process", "title": "From order to doorstep in [four steps]", "steps": [
+      {"icon": "package", "title": "Import orders", "text": "Pull orders from Shopify, Square or a spreadsheet."},
+      {"icon": "route", "title": "Plan routes", "text": "Stops are grouped and ordered in seconds."},
+      {"icon": "truck", "title": "Dispatch", "text": "Drivers get their run on their phone."},
+      {"icon": "circle-check", "title": "Confirm", "text": "Photo proof and a text to the customer."}
+    ]},
+    {"layout": "chart", "title": "Revenue grew [4x] in the last six months", "chart": {"type": "column", "categories": ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], "series": [{"name": "Monthly revenue", "values": [12, 16, 21, 29, 37, 49]}], "highlight": 5, "number_format": "\"$\"0\"k\""}, "takeaway": {"value": "$49k", "text": "Monthly recurring revenue in December, up from $12k in July."}},
+    {"layout": "timeline", "title": "Eighteen months from idea to [traction]", "events": [
+      {"date": "Q3 2025", "title": "First prototype", "text": "Built with three bakeries"},
+      {"date": "Q1 2026", "title": "Public launch", "text": "40 fleets in the first month"},
+      {"date": "Q3 2026", "title": "Driver app", "text": "Proof of delivery and live ETA"},
+      {"date": "Q1 2027", "title": "Seed round", "text": "Scale sales across the region"}
+    ], "highlight": 3},
+    {"layout": "columns", "title": "Simple pricing that [grows with the fleet]", "columns": [
+      {"title": "Starter", "value": "$49/mo", "features": ["Up to 5 drivers", "Route planning", "Driver app"], "note": "Most cafes and florists"},
+      {"title": "Growth", "value": "$149/mo", "features": ["Up to 20 drivers", "Live rerouting", "Customer texts", "Daily reports"], "note": "Our most popular plan"},
+      {"title": "Fleet", "value": "$399/mo", "features": ["Up to 50 drivers", "Everything in Growth", "API and integrations"], "note": "Couriers and grocers"}
+    ], "highlight": 1},
+    {"layout": "matrix", "title": "Built for small fleets, [not enterprise]", "columns": ["Waypoint", "Big suites", "Spreadsheets"], "rows": [
+      {"label": "Set up in one day", "values": [true, false, true]},
+      {"label": "Live rerouting", "values": [true, true, false]},
+      {"label": "Driver app included", "values": [true, true, false]},
+      {"label": "Priced for 5 to 50 drivers", "values": [true, false, true]},
+      {"label": "No contract", "values": [true, false, true]}
+    ], "highlight": 0},
+    {"layout": "team", "title": "A team that has [run fleets before]", "people": [
+      {"name": "Maya Okafor", "role": "CEO", "text": "Ran dispatch for a 40 van courier"},
+      {"name": "Leo Brandt", "role": "CTO", "text": "Built routing at a mapping startup"},
+      {"name": "Priya Nair", "role": "Head of Sales", "text": "Sold to 300 local retailers"}
+    ]},
+    {"layout": "big_number", "title": "The [ask]", "value": "$2.5M", "caption": "Seed round to reach 1,000 fleets in 24 months", "items": [
+      {"title": "Sales and marketing", "text": "45 percent, to open three new metro areas"},
+      {"title": "Product", "text": "35 percent, for integrations and the driver app"},
+      {"title": "Operations", "text": "20 percent, for onboarding and support"}
+    ]},
+    {"layout": "quote", "quote": "We cut [two hours] of planning a day and stopped missing delivery windows.", "author": "Sam Rivera", "role": "Owner, a 12 van flower delivery business"},
+    {"layout": "closing", "title": "Thank [you]", "subtitle": "Let's plan the next route together.", "contact": ["hello@waypoint.example", "waypoint.example"]}
+  ]
+}

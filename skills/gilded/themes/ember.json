@@ -1,0 +1,20 @@
+{
+  "name": "ember",
+  "label": "Ember",
+  "good_for": "Stories, talks, nonprofits, education and anything that should feel warm and human. Serif headlines on cream.",
+  "fonts": {"heading": "Georgia", "body": "Arial"},
+  "colors": {
+    "bg": "FAF6F0",
+    "surface": "FFFFFF",
+    "text": "231C17",
+    "muted": "76695E",
+    "line": "EADFD2",
+    "accent": "C2410C",
+    "on_accent": "FFFFFF",
+    "dark_bg": "2B211B",
+    "dark_text": "FAF6F0",
+    "dark_muted": "C4B4A4",
+    "ramp": ["F5C9A8", "EE9F6B", "DD6F33", "C2410C", "933109", "632106"]
+  },
+  "style": {"corners": "soft", "shadow": false, "background": "plain", "chrome": "footer", "tile_shape": "circle"}
+}
