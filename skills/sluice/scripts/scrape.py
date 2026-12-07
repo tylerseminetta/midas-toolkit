@@ -271,23 +271,35 @@ class Node:
         style = self.attrs.get("style", "").replace(" ", "").lower()
         return "display:none" in style or "hidden" in self.attrs or self.attrs.get("aria-hidden") == "true"
 
+    # These use a loop and a stack rather than recursion, so broken pages with
+    # thousands of unclosed tags can't hit Python's recursion limit.
     def _text(self, out, skip):
-        for c in self.children:
+        stack = list(reversed(self.children))
+        while stack:
+            c = stack.pop()
             if isinstance(c, str):
                 out.append(c)
             elif c.tag not in skip and not c.hidden and not (c.tag == "sup" and "reference" in c.classes):
                 if c.tag in ("br", "p", "div", "li", "td", "th", "tr"):
                     out.append(" ")
-                c._text(out, skip)
+                stack.extend(reversed(c.children))
 
     def raw_text(self):
-        return "".join(c if isinstance(c, str) else c.raw_text() for c in self.children)
+        out, stack = [], list(reversed(self.children))
+        while stack:
+            c = stack.pop()
+            if isinstance(c, str):
+                out.append(c)
+            else:
+                stack.extend(reversed(c.children))
+        return "".join(out)
 
     def walk(self):
-        for c in self.children:
-            if isinstance(c, Node):
-                yield c
-                yield from c.walk()
+        stack = [c for c in reversed(self.children) if isinstance(c, Node)]
+        while stack:
+            n = stack.pop()
+            yield n
+            stack.extend(c for c in reversed(n.children) if isinstance(c, Node))
 
     @property
     def classes(self):
@@ -412,25 +424,35 @@ def _matches(node, tag, tests):
     return True
 
 
-def _match_steps(node, steps, i):
+def _match_steps(node, steps, i, memo):
+    # memo remembers (node, step) answers, so long selectors on deep pages stay
+    # fast instead of trying every combination of ancestors.
+    key = (id(node), i)
+    if key in memo:
+        return memo[key]
     comb, tag, tests = steps[i]
     if not _matches(node, tag, tests):
-        return False
-    if i == 0:
-        return True
-    p = node.parent
-    if comb == ">":
-        return p is not None and p.tag != "#root" and _match_steps(p, steps, i - 1)
-    while p is not None and p.tag != "#root":
-        if _match_steps(p, steps, i - 1):
-            return True
-        p = p.parent
-    return False
+        result = False
+    elif i == 0:
+        result = True
+    elif comb == ">":
+        p = node.parent
+        result = p is not None and p.tag != "#root" and _match_steps(p, steps, i - 1, memo)
+    else:
+        result, p = False, node.parent
+        while p is not None and p.tag != "#root":
+            if _match_steps(p, steps, i - 1, memo):
+                result = True
+                break
+            p = p.parent
+    memo[key] = result
+    return result
 
 
 def select(root, sel):
     steps = _parse_selector(sel)
-    return [n for n in root.walk() if _match_steps(n, steps, len(steps) - 1)]
+    memo = {}
+    return [n for n in root.walk() if _match_steps(n, steps, len(steps) - 1, memo)]
 
 
 # ---------------------------------------------------------------- fields
