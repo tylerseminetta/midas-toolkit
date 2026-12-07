@@ -1,0 +1,21 @@
+{
+  "name": "glacier",
+  "label": "Glacier",
+  "good_for": "Creative studios, portfolios, launches and agencies. Bold capital titles, bright cyan, big numbers, photo friendly.",
+  "fonts": {"heading": "Arial Black", "body": "Arial"},
+  "colors": {
+    "bg": "FFFFFF",
+    "surface": "F3F6F9",
+    "text": "111317",
+    "muted": "6B7280",
+    "line": "E4E8EE",
+    "accent": "1AA3E8",
+    "on_accent": "FFFFFF",
+    "dark_bg": "111317",
+    "dark_text": "FFFFFF",
+    "dark_muted": "9CA3AF",
+    "ramp": ["A6DDF7", "6CC7F1", "3BB3EC", "1AA3E8", "0F80BD", "0A5682"]
+  },
+  "style": {"corners": "square", "shadow": true, "background": "plain", "chrome": "rail", "tile_shape": "square",
+            "title_case": "upper", "title_stop": true, "title_bar": true, "cover": "dark"}
+}

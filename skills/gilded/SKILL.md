@@ -1,6 +1,6 @@
 ---
 name: gilded
-description: Builds a polished slide deck from a topic, outline, notes or document, or restyles and tightens an existing deck, then exports it as PowerPoint (.pptx), PDF or HTML. Use it when someone asks for a deck, slides, a presentation or a pitch deck, wants a PowerPoint or Google Slides file, or wants an old deck cleaned up, redesigned, made consistent, shortened or put on brand. Ships five themes, about twenty layouts and free icons, and only uses fonts that are already on every computer.
+description: Builds a polished slide deck from a topic, outline, notes or document, or restyles and tightens an existing deck, then exports it as PowerPoint (.pptx), PDF or HTML. Use it when someone asks for a deck, slides, a presentation or a pitch deck, wants a PowerPoint or Google Slides file, or wants an old deck cleaned up, redesigned, made consistent, shortened or put on brand. Ships six themes, about twenty five layouts and free icons, and only uses fonts that are already on every computer.
 ---
 
 # Gilded: deck builder and polisher
@@ -34,7 +34,7 @@ Send one short message with every open question and a default for each, so the p
 > Happy to build this. A few quick things, or just say go and I'll use the defaults:
 > 1. Who is it for, and what should they think or do afterwards? (default: a general business audience)
 > 2. Roughly how many slides? (default: 10 to 12)
-> 3. Look: Cobalt, Iris, Tide, Studio or Ember, or send your logo or brand colors (default: I'll pick one that fits)
+> 3. Look: Cobalt, Iris, Tide, Studio, Ember or Glacier, or send your logo or brand colors (default: I'll pick one that fits)
 > 4. Photos: yours, free stock photos, or none and I'll use icons and shapes (default: icons and shapes)
 
 If they ask to polish an existing deck, ask only about the look and anything that must stay. Never ask about the file type yet; that comes at the end.
@@ -50,6 +50,7 @@ Theme guide (run `python3 scripts/gilded.py themes` for the full list):
 | tide | navy fading into teal, calm | reports, finance, operations, anything with tables |
 | studio | dotted canvas, black and electric blue | brand, creative, launches |
 | ember | cream and terracotta with serif titles | stories, talks, nonprofits, education |
+| glacier | bold capital titles, white and bright sky blue, square edges | launches, agencies, tech and creative pitches |
 
 If they send a logo, run `python3 scripts/gilded.py brand path/to/logo.png` to get a suggested accent color, then put it in the plan file's `brand` block. If they give hex colors, use them directly.
 
@@ -64,7 +65,7 @@ The short version:
 * About 40 words of body text at most, five bullets at most, each under 12 words. Extra detail goes in `notes`, so nothing is lost.
 * Pick the layout from the content: a number becomes `stats` or `big_number`, steps become `process`, dates become `timeline`, options become `columns` or `matrix`, data becomes `chart`.
 * Never invent numbers, quotes, names or logos. If a slide needs data you don't have, ask, or mark it plainly as a placeholder in round brackets, like (Your name), and tell the person. Square brackets would color the words instead.
-* Vary the layouts. Avoid three bullet slides in a row, and use at least one showpiece (`hub`, `bento` or `showcase`) in a longer deck.
+* Vary the layouts. Avoid three bullet slides in a row, and use at least one showpiece (`hub`, `bento`, `showcase`, `feature` or `mosaic`) in a longer deck.
 * For a deck of eight slides or more, add an `agenda` and give each slide a `kicker` that matches one of its items. A tracker then shows the sections at the top of every slide, with the current one lit.
 
 ### 3. Build the preview and check it
@@ -165,7 +166,7 @@ It takes a few seconds and touches nothing else on the computer. When everything
 Common problems:
 
 * **No PDF or contact sheet**: no Chrome, Edge or LibreOffice was found. Give the .pptx or the HTML, and tell the person they can print the HTML to PDF from any browser.
-* **Fonts look different in PowerPoint**: the themes only use Arial, Georgia, Verdana, Trebuchet MS and Tahoma, which every Mac and Windows computer has. On Linux, the Liberation and DejaVu fonts stand in.
+* **Fonts look different in PowerPoint**: the themes only use Arial, Arial Black, Georgia, Verdana, Trebuchet MS and Tahoma, which every Mac and Windows computer has. On Linux, the Liberation and DejaVu fonts stand in.
 * **Keynote opens a blank window or nothing**: some Keynote versions refuse .pptx files that have speaker notes. Build a copy for Keynote with `--no-notes`, or open the PDF.
 
 ## What it reads, writes and sends

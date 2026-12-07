@@ -18,11 +18,11 @@ SHAPES = {
     "rect": MSO_SHAPE.RECTANGLE, "rounded": MSO_SHAPE.ROUNDED_RECTANGLE, "circle": MSO_SHAPE.OVAL,
     "hexagon": MSO_SHAPE.HEXAGON, "chevron": MSO_SHAPE.CHEVRON, "arrow": MSO_SHAPE.PENTAGON,
     "trapezoid": MSO_SHAPE.TRAPEZOID, "triangle": MSO_SHAPE.ISOSCELES_TRIANGLE, "arc": MSO_SHAPE.BLOCK_ARC,
-    "donut": MSO_SHAPE.DONUT,
+    "donut": MSO_SHAPE.DONUT, "diamond": MSO_SHAPE.DIAMOND,
 }
 # python-pptx stores adjustments as value * 100000, but angles are in 60000ths of a degree.
 ANGLE = 0.6
-FALLBACK = {"Georgia": "serif", "Arial": "sans-serif", "Verdana": "sans-serif", "Trebuchet MS": "sans-serif"}
+FALLBACK = {"Georgia": "serif", "Arial": "sans-serif", "Arial Black": "sans-serif", "Verdana": "sans-serif", "Trebuchet MS": "sans-serif"}
 
 
 def rgb(h):
@@ -104,6 +104,8 @@ class PptxOut:
     def text(self, t, into=None):
         tb = into if into is not None else self.slide.shapes.add_textbox(
             Inches(t["x"]), Inches(t["y"]), Inches(t["w"]), Inches(t["h"]))
+        if into is None and t.get("rotation"):
+            tb.rotation = t["rotation"]
         tf = tb.text_frame
         tf.word_wrap = True
         tf.auto_size = MSO_AUTO_SIZE.NONE

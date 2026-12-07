@@ -140,10 +140,12 @@ FONT_FILES = {
     "Trebuchet MS-b": ("Trebuchet MS Bold.ttf", "trebucbd.ttf", "DejaVuSans-Bold.ttf"),
     "Tahoma": ("Tahoma.ttf", "tahoma.ttf", "DejaVuSans.ttf"),
     "Tahoma-b": ("Tahoma Bold.ttf", "tahomabd.ttf", "DejaVuSans-Bold.ttf"),
+    "Arial Black": ("Arial Black.ttf", "ariblk.ttf", "DejaVuSans-Bold.ttf"),
+    "Arial Black-b": ("Arial Black.ttf", "ariblk.ttf", "DejaVuSans-Bold.ttf"),
 }
 FONT_DIRS = ["/System/Library/Fonts/Supplemental", "/Library/Fonts", os.path.expanduser("~/Library/Fonts"),
              "C:/Windows/Fonts", "/usr/share/fonts", "/usr/local/share/fonts"]
-WIDTH_FACTOR = {"Arial": 0.52, "Georgia": 0.55, "Verdana": 0.62, "Trebuchet MS": 0.52, "Tahoma": 0.53}
+WIDTH_FACTOR = {"Arial Black": 0.66, "Arial": 0.52, "Georgia": 0.55, "Verdana": 0.62, "Trebuchet MS": 0.52, "Tahoma": 0.53}
 _font_cache = {}
 
 
@@ -274,10 +276,12 @@ class Deck:
 
     def text(self, x, y, w, h, content, size=18, color=None, font=None, bold=False, align="l", anchor="t",
              minimum=None, spacing=1.12, accent=None, bullets=False, italic=False, gap=0.35, letter=0,
-             fit=True, into=None, bullet_color=None):
+             fit=True, into=None, bullet_color=None, rotation=0):
         """Add text that fits its box. content is a string or a list of paragraphs.
         Words in [brackets] get the accent color."""
         font = font or self.bfont
+        if font == "Arial Black":
+            bold = False  # the face is already black; asking for bold makes apps fake an even heavier one
         paras = content if isinstance(content, list) else [content]
         paras = [str(p) for p in paras if p is not None and str(p) != ""]
         if not paras:
@@ -295,7 +299,7 @@ class Deck:
         t = dict(x=x, y=y, w=w, h=h, paras=[runs_of(p) for p in paras], size=size,
                  color=color or self.c["text"], accent=accent or self.c["accent_text"], font=font, bold=bold,
                  italic=italic, align=align, anchor=anchor, spacing=spacing, gap=use_gap, bullets=bullets,
-                 indent=indent, bullet_color=bullet_color or self.c["accent"], letter=letter)
+                 indent=indent, bullet_color=bullet_color or self.c["accent"], letter=letter, rotation=rotation)
         for i, o in enumerate(self.outs):
             o.text(t, into=into[i] if into else None)
 
@@ -425,7 +429,14 @@ class Deck:
         style = self.t["style"].get("chrome", "footer")
         muted = self.c["dark_muted"] if dark else self.c["muted"]
         footer = self.spec.get("footer", "")
-        if style == "tile":
+        if style == "rail":
+            if footer:
+                self.text(0.42 - 2.5, H / 2 - 0.13, 5.0, 0.26, footer.upper(), 8, muted, bold=True, letter=1.5,
+                          align="c", anchor="m", fit=False, rotation=-90)
+            self.text(W - MX - 1.2, H - 0.6, 1.2, 0.3, f"{self.page:02d}", 12, self.c["text"] if not dark
+                      else self.c["dark_text"], font=self.hfont, bold=True, align="r", fit=False)
+            self.box(W - MX - 0.35, H - 0.26, 0.35, 0.05, self.c["accent"])
+        elif style == "tile":
             tile = self.box(0, H - 0.62, 0.62, 0.62,
                             self.c["surface"] if not dark else mix(self.c["dark_bg"], "FFFFFF", 0.08))
             self.label_in(tile, 0.62, 0.62, str(self.page), 10, muted, bold=False, font=self.bfont)
@@ -450,6 +461,22 @@ class Deck:
         x = left if left is not None else right - w
         self.image(path, x, top, w, w / ratio)
 
+    def ht(self, t):
+        """A title as the theme writes it: as is, or in capitals ending in a full stop."""
+        t = str(t or "")
+        st = self.t["style"]
+        if st.get("title_case") == "upper":
+            t = t.upper()
+        if st.get("title_stop") and t and strip_marks(t).rstrip()[-1:] not in ".!?:":
+            t = t.rstrip() + "."
+        return t
+
+    def title_bar(self, x, y, dark=False):
+        if self.t["style"].get("title_bar"):
+            self.box(x, y, 0.75, 0.07, self.c["accent"])
+            return 0.3
+        return 0
+
     def title(self, s, dark=False, width=None, x=MX, size=34):
         color = self.c["dark_text"] if dark else self.c["text"]
         acc = self.c["accent_on_dark"] if dark else self.c["accent_text"]
@@ -458,10 +485,13 @@ class Deck:
         if s.get("kicker"):
             self.text(x, y, width, 0.3, s["kicker"].upper(), 11, acc, bold=True, letter=1.5, fit=False)
             y += 0.38
-        t = s.get("title", "")
-        self.text(x, y, width, 1.15, t, size, color, font=self.hfont, bold=True, accent=acc, minimum=24, spacing=1.0)
+        t = self.ht(s.get("title", ""))
+        if self.hfont == "Arial Black":
+            size = round(size * 0.92)
+        self.text(x, y, width, 1.15, t, size, color, font=self.hfont, bold=True, accent=acc, minimum=22, spacing=1.0)
         lines = min(2, count_lines(strip_marks(t), self.hfont, size, width, True))
         bottom = y + lines * size * 1.25 / 72
+        bottom += self.title_bar(x, bottom + 0.1, dark)
         if s.get("subtitle"):
             self.text(x, bottom + 0.12, width, 0.6, s["subtitle"], 16,
                       self.c["dark_muted"] if dark else self.c["muted"], minimum=13)
@@ -577,7 +607,7 @@ class Deck:
             self.logo(0, 0.6, 0.5, left=MX)
         elif s.get("kicker"):
             self.text(MX, 0.7, 6, 0.35, s["kicker"].upper(), 14, acc, bold=True, letter=2, fit=False)
-        self.text(MX, 2.0, 7.4, 2.6, s.get("title", ""), 60, txt, font=self.hfont, bold=True, accent=acc,
+        self.text(MX, 2.0, 7.4, 2.6, self.ht(s.get("title", "")), 60, txt, font=self.hfont, bold=True, accent=acc,
                   minimum=36, anchor="b", spacing=0.95)
         self.box(MX, 4.85, 0.9, 0.06, self.c["accent"])
         self.text(MX, 5.1, 6.8, 1.0, s.get("subtitle", ""), 18, muted, minimum=14)
@@ -587,7 +617,7 @@ class Deck:
     def l_closing(self, s):
         self.new_slide(s, True)
         self._decor(s.get("image"))
-        self.text(MX, 2.2, 7.6, 1.6, s.get("title", "Thank [you]"), 60, self.c["dark_text"], font=self.hfont,
+        self.text(MX, 2.2, 7.6, 1.6, self.ht(s.get("title", "Thank [you]")), 60, self.c["dark_text"], font=self.hfont,
                   bold=True, accent=self.c["accent_on_dark"], anchor="b", minimum=36)
         self.box(MX, 4.05, 0.9, 0.06, self.c["accent"])
         lines = list(s.get("contact") or [])
@@ -606,7 +636,7 @@ class Deck:
         if s.get("number"):
             self.text(MX, 1.2, 4, 1.6, str(s["number"]), 110, self.c["accent_on_dark"], font=self.hfont, bold=True,
                       fit=False, spacing=0.9)
-        self.text(MX, 3.15, 7.4, 1.8, s.get("title", ""), 48, self.c["dark_text"], font=self.hfont, bold=True,
+        self.text(MX, 3.15, 7.4, 1.8, self.ht(s.get("title", "")), 48, self.c["dark_text"], font=self.hfont, bold=True,
                   accent=self.c["accent_on_dark"], minimum=30, spacing=1.0)
         self.text(MX, 5.0, 7.0, 1.2, s.get("subtitle", ""), 18, self.c["dark_muted"], minimum=14)
         self.tracker(True)
@@ -614,7 +644,7 @@ class Deck:
     def l_agenda(self, s):
         self.new_slide(s)
         self.box(0, 0, 4.7, H, self.c["dark_bg"])
-        self.text(MX, 1.0, 3.4, 2.4, s.get("title", "Agenda"), 44, self.c["dark_text"], font=self.hfont, bold=True,
+        self.text(MX, 1.0, 3.4, 2.4, self.ht(s.get("title", "Agenda")), 44, self.c["dark_text"], font=self.hfont, bold=True,
                   accent=self.c["accent_on_dark"], minimum=28, anchor="b")
         self.box(MX, 3.65, 0.8, 0.06, self.c["accent"])
         self.text(MX, 3.95, 3.3, 2.4, s.get("subtitle", ""), 16, self.c["dark_muted"], minimum=12)
@@ -640,7 +670,7 @@ class Deck:
         self.box(W - 2.1, 3.3, 4.4, 4.4, ring, shape="circle", alpha=22 if dark else 12)
         self.box(W - 1.4, 4.0, 3.0, 3.0, ring, shape="donut", thick=0.08, alpha=40 if dark else 26)
         self.box(W / 2 - 0.45, 1.75, 0.9, 0.06, self.c["accent"])
-        self.text(1.6, 2.1, W - 3.2, 3.1, s.get("title", ""), 40, self.c["dark_text"] if dark else self.c["text"],
+        self.text(1.6, 2.1, W - 3.2, 3.1, self.ht(s.get("title", "")), 40, self.c["dark_text"] if dark else self.c["text"],
                   font=self.hfont, bold=True, align="c", anchor="m",
                   accent=self.c["accent_on_dark"] if dark else self.c["accent_text"], minimum=26, spacing=1.05)
         self.text(2.5, 5.4, W - 5, 0.9, s.get("subtitle", ""), 18, self.c["dark_muted"] if dark else self.c["muted"],
@@ -700,6 +730,8 @@ class Deck:
             self.box(cx - d / 2, cy - d / 2, d, d, color, shape="arc", arc=(270.0, (270.0 + 3.6 * pct) % 360.0, thick))
 
     def l_stats(self, s):
+        if s.get("style") == "bars":
+            return self._stats_bars(s)
         self.new_slide(s)
         top = self.title(s)
         stats = s.get("stats", [])[:4]
@@ -766,7 +798,7 @@ class Deck:
         gap = 0.35
         cw = (W - 2 * MX - gap * (n - 1)) / n
         d = min(1.6, cw * 0.62)
-        shape = self.t["style"].get("tile_shape", "circle")
+        shape = {"square": "rect"}.get(self.t["style"].get("tile_shape", "circle"), self.t["style"].get("tile_shape", "circle"))
         dh = d * (0.88 if shape == "hexagon" else 1)
         hi = s.get("highlight")
         for i, tl in enumerate(tiles):
@@ -1040,6 +1072,158 @@ class Deck:
                 self.text(bx0 + 1.4, by0 + 0.09, min(3.6, bw - 1.6) - 0.4, 0.24, s["url"], 9, self.c["muted"],
                           anchor="m", fit=False)
             self._screen("browser", bx0, by0 + bar, bw, bh - bar, s)
+        self.chrome()
+
+    def _stats_bars(self, s):
+        """Big heavy numbers over thin progress bars, left aligned in columns."""
+        self.new_slide(s)
+        top = self.title(s)
+        stats = s.get("stats", [])[:4]
+        n = max(1, len(stats))
+        gap = 0.6
+        cw = (W - 2 * MX - gap * (n - 1)) / n
+        block = (0.85 if any(st.get("icon") for st in stats) else 0) + 1.3 + 1.5
+        y = top + max(0.2, (BODY_BOTTOM - top - block) / 2)
+        hi = s.get("highlight")
+        for i, st in enumerate(stats):
+            x = MX + i * (cw + gap)
+            on = hi == i
+            if st.get("icon"):
+                self.box(x, y, 0.62, 0.62, self.c["accent"] if on else self.c["dark_bg"])
+                self.icon(st["icon"], x + 0.16, y + 0.16, 0.3, self.c["on_accent"] if on else self.c["dark_text"])
+            vy = y + (0.85 if st.get("icon") else 0)
+            self.text(x, vy, cw, 1.15, st.get("value", ""), 66, self.c["accent_text"] if on else self.c["text"],
+                      font=self.hfont, bold=True, minimum=24, anchor="b", spacing=0.95)
+            by = vy + 1.3
+            pct = st.get("percent")
+            if pct is not None:
+                self.box(x, by, cw, 0.06, mix(self.c["line"], self.c["bg"], 0.1))
+                self.box(x, by, cw * max(0, min(100, pct)) / 100, 0.06, self.c["accent"])
+            else:
+                self.box(x, by, 0.6, 0.06, self.c["accent"])
+            self.text(x, by + 0.25, cw, 0.4, st.get("label", "").upper(), 12, self.c["text"], bold=True, letter=1.2,
+                      minimum=9)
+            self.text(x, by + 0.65, cw, BODY_BOTTOM - by - 0.65, st.get("text", ""), 14, self.c["muted"], minimum=11)
+        self.chrome()
+
+    @staticmethod
+    def _chunks(word):
+        w = strip_marks(word).upper().replace(" ", "")
+        size = 2 if len(w) <= 6 else 3
+        parts = [w[i:i + size] for i in range(0, len(w), size)]
+        if len(parts) > 1 and len(parts[-1]) == 1:
+            parts[-2] += parts.pop()
+        return parts
+
+    def l_feature(self, s):
+        """One giant word broken into stacked letters, beside a dark or photo panel and a few points."""
+        self.new_slide(s)
+        flip = s.get("side", "right") == "left"
+        pw = 4.1
+        px0 = 5.35 if not flip else MX + 2.9
+        wx0, wx1 = (px0 + pw + 0.45, W - MX) if not flip else (MX, px0 - 0.4)
+        lx = MX if not flip else px0 + pw + 0.5
+        lw = (px0 - 0.5 - MX) if not flip else (W - MX - lx)
+        # the panel: a photo with a dark wash, or a dark block with a soft glow
+        py0 = 0.75 if self.track_names else 0
+        if s.get("image") and self.resolve(s["image"]):
+            self.picture(s["image"], px0, py0, pw, H - py0)
+            self.box(px0, py0, pw, H - py0, self.c["dark_bg"], alpha=35)
+        else:
+            self.box(px0, py0, pw, H - py0, self.c["dark_bg"])
+            self._glow(px0 + pw / 2, (H + py0) / 2, 4.0, dark=True)
+            if s.get("icon"):
+                self.icon(s["icon"], px0 + pw / 2 - 0.6, (H + py0) / 2 - 0.6, 1.2, self.c["accent"])
+        if s.get("label"):
+            self.text(px0 + 0.35 - 2.6, H / 2 - 0.15, 5.2, 0.3, s["label"].upper(), 10, self.c["dark_muted"],
+                      bold=True, letter=2, align="c", anchor="m", fit=False, rotation=-90)
+        sq = 0.95
+        sx = px0 - sq / 2 if not flip else px0 + pw - sq / 2
+        self.box(sx, H - 1.75, sq, sq, self.c["accent"], shadow=True)
+        self.icon(s.get("badge_icon", "arrow-right"), sx + sq / 2 - 0.22, H - 1.75 + sq / 2 - 0.22, 0.44,
+                  self.c["on_accent"])
+        # the stacked word
+        parts = self._chunks(s.get("word", "IDEA"))
+        parts[-1] += "."
+        ww = wx1 - wx0
+        hh = H - 1.6
+        size = 160
+        widest = max(parts, key=lambda p: text_width(p, self.hfont, 100, True))
+        size = min(size, int(100 * ww / max(0.01, text_width(widest, self.hfont, 100, True))))
+        size = min(size, int(hh / len(parts) / 0.95 * 72))
+        lh = size * 0.95 / 72
+        y0 = (H - lh * len(parts)) / 2
+        for k, p in enumerate(parts):
+            last = k == len(parts) - 1
+            self.text(wx0 - 0.2, y0 + k * lh, ww + 0.4, lh + 0.1,
+                      (p[:-1] + "[.]") if last else p, size, self.c["text"], font=self.hfont, bold=True,
+                      align="l" if flip else "r", anchor="m", fit=False, spacing=0.9, accent=self.c["accent"])
+        # the text side
+        top = self.title(s, width=lw, x=lx)
+        if s.get("text"):
+            self.text(lx, top - 0.1, lw, 1.1, s["text"], 15, self.c["muted"], minimum=12)
+            top += 1.15
+        items = s.get("items", [])[:3]
+        step = min(1.05, (BODY_BOTTOM + 0.2 - top) / max(1, len(items)))
+        for k, it in enumerate(items):
+            yy = top + k * step
+            if yy + 0.7 > BODY_BOTTOM + 0.25:
+                self.warnings.append(f"slide {self.page}: not enough room for every feature item; shorten the text")
+                break
+            self.box(lx, yy, 0.55, 0.55, self.c["accent"] if k == 0 else self.c["dark_bg"])
+            self.icon(it.get("icon", "sparkles"), lx + 0.14, yy + 0.14, 0.27,
+                      self.c["on_accent"] if k == 0 else "FFFFFF")
+            self.text(lx + 0.8, yy - 0.04, lw - 0.8, 0.35, it.get("title", "").upper(), 13, self.c["text"], bold=True,
+                      letter=1, minimum=10)
+            self.text(lx + 0.8, yy + 0.3, lw - 0.8, 0.6, it.get("text", ""), 12, self.c["muted"], minimum=10)
+        self.chrome()
+
+    def l_mosaic(self, s):
+        """A cluster of diamonds holding photos, icons or short labels, beside the title and text."""
+        self.new_slide(s)
+        tiles = s.get("tiles", [])[:5]
+        n = max(1, len(tiles))
+        lw = 5.4
+        top = self.title(s, width=lw)
+        body = s.get("bullets") or s.get("text", "")
+        if body:
+            self.text(MX, top, lw - 0.3, 1.9, body, 16, self.c["muted"] if s.get("text") else self.c["text"],
+                      bullets=bool(s.get("bullets")), minimum=12, gap=0.45)
+        if s.get("value"):
+            vy = BODY_BOTTOM - 1.45
+            self.text(MX, vy, lw, 0.95, s["value"], 54, self.c["text"], font=self.hfont, bold=True, minimum=28,
+                      anchor="b")
+            self.box(MX, vy + 1.05, 2.6, 0.06, mix(self.c["line"], self.c["bg"], 0.1))
+            self.box(MX, vy + 1.05, 2.6 * min(1, max(0, s.get("percent", 60)) / 100), 0.06, self.c["accent"])
+            if s.get("caption"):
+                self.text(MX + 2.8, vy + 0.9, lw - 2.8, 0.4, s["caption"].upper(), 11, self.c["muted"], bold=True,
+                          letter=1, anchor="m", minimum=9)
+        lattice = {1: [(0, 0)], 2: [(0, 0), (1, 1)], 3: [(0, 0), (1, 0), (0, 1)], 4: [(0, 0), (1, 0), (0, 1), (1, 1)],
+                   5: [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)]}[n]
+        span = max(i + j for i, j in lattice) + 2
+        avail_h = BODY_BOTTOM - 0.45
+        step = min(avail_h / span, (W - MX - lw - 0.9) / (max(i - j for i, j in lattice) - min(i - j for i, j in lattice) + 2))
+        d = step * 2 - 0.12
+        mid = (max(i - j for i, j in lattice) + min(i - j for i, j in lattice)) / 2
+        cx = (lw + MX + 0.6 + W - MX) / 2
+        cy0 = (H - span * step) / 2 + step
+        fills = [self.c["accent"], self.c["dark_bg"], self.c["surface"], self.c["ramp"][1], self.c["ramp"][-1]]
+        for k, ((i, j), tl) in enumerate(zip(lattice, tiles)):
+            x = cx + (i - j - mid) * step
+            y = cy0 + (i + j) * step
+            if tl.get("image") and self.resolve(tl["image"]):
+                self.picture(tl["image"], x - d / 2, y - d / 2, d, d, shape="diamond")
+                continue
+            f = tl.get("fill") and self.c.get(tl["fill"]) or fills[k % len(fills)]
+            self.box(x - d / 2, y - d / 2, d, d, f, shape="diamond", shadow=self.shadows)
+            ink = ink_on(f, self.c["text"])
+            isz = d * 0.2
+            ty = y - (0.25 if tl.get("title") else 0)
+            if tl.get("icon"):
+                self.icon(tl["icon"], x - isz / 2, ty - isz / 2, isz, ink if f != self.c["surface"] else self.c["accent"])
+            if tl.get("title"):
+                self.text(x - d * 0.3, ty + isz / 2 + 0.08, d * 0.6, 0.5, tl["title"].upper(), 11, ink, bold=True,
+                          letter=1, align="c", minimum=8)
         self.chrome()
 
     def l_process(self, s):

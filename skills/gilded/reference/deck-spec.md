@@ -22,10 +22,10 @@ A deck is one JSON file. The script reads it and draws every slide the same way 
 
 | Key | What it does |
 |---|---|
-| `theme` | `cobalt`, `iris`, `tide`, `studio`, `ember`, or a path to a theme file. |
+| `theme` | `cobalt`, `iris`, `tide`, `studio`, `ember`, `glacier`, or a path to a theme file. |
 | `title` | Name of the deck, used for the browser tab. Optional. |
 | `footer` | Small text at the bottom of content slides, like the company and the occasion. Optional. |
-| `brand` | Optional. `logo`: a path to a PNG or JPG, shown at the top right of content slides and on the cover. `colors`: any theme color to replace, usually just `accent`; a matching set of shades is made from it. `fonts`: `{"heading": "Georgia", "body": "Arial"}` to change fonts, but stay with fonts every computer has (Arial, Georgia, Verdana, Trebuchet MS, Tahoma). |
+| `brand` | Optional. `logo`: a path to a PNG or JPG, shown at the top right of content slides and on the cover. `colors`: any theme color to replace, usually just `accent`; a matching set of shades is made from it. `fonts`: `{"heading": "Georgia", "body": "Arial"}` to change fonts, but stay with fonts every computer has (Arial, Arial Black, Georgia, Verdana, Trebuchet MS, Tahoma). |
 | `tracker` | Optional. A thin progress line along the top of every content slide, and the deck's sections with the current one lit. The sections are the `agenda` items. It's on by default when the deck has an agenda with three or more items and at least eight slides; `false` turns it off, `true` turns it on. |
 | `slides` | The slides, in order. |
 
@@ -56,7 +56,7 @@ Paths to images are relative to the plan file. A missing image shows as a tinted
 
 **two_column**: two cards side by side. `columns`: two of `{"heading", "icon", "bullets" or "text"}`. `highlight`: 0 or 1 fills that card with the accent color. Good for before and after, problem and solution, us and them.
 
-**stats**: up to four big numbers. `stats`: `{"value": "68%", "percent": 68, "label", "text"}`. With `percent`, the number sits in a progress ring. `highlight` picks the hero number.
+**stats**: up to four big numbers. `stats`: `{"value": "68%", "percent": 68, "label", "text"}`. With `percent`, the number sits in a progress ring. `highlight` picks the hero number. Add `"style": "bars"` for a bolder look: heavy numbers in columns, each over a thin bar that fills to its `percent` (or a short accent line without one), with an optional `icon` in a small square above.
 
 **big_number**: one big number in a circle, like the ask or the headline result. `value`, `caption`, and up to three `items` (`{"title", "text"}`) underneath, like where the money goes.
 
@@ -81,6 +81,10 @@ Paths to images are relative to the plan file. A missing image shows as a tinted
 * `image`: a screenshot that fills the screen.
 * neither: a sketch of an app (sidebar, cards, a bar chart) with no numbers on it.
 * `url`: the text in the browser's address bar.
+
+**feature**: a poster style slide for one key idea. Text on the left, a tall dark panel in the middle, and one giant word on the right, broken into stacked lines of two or three letters and ending in an accent dot. `word` (one word, best at 4 to 8 letters), `title`, `text`, up to three `items` (`{"icon", "title", "text"}`, each in a small square chip), `icon` for the panel, `label` (a short line written up the side of the panel), `badge_icon` (the accent square on the panel's edge, default arrow-right), optional `image` to fill the panel with a photo, and `side: "left"` to flip it.
+
+**mosaic**: title and text on the left, and a cluster of one to five diamonds on the right, like a photo collage. `tiles`: `{"image"}` for a photo cut into a diamond, or `{"icon", "title"}` for a colored diamond with a short label. `fill` picks a tile's color by theme name (`accent`, `dark_bg`, `surface`) instead of the default mix. Under the text, optional `value`, `percent` and `caption` add a big number over a bar.
 
 **chart**: a real chart, editable in PowerPoint. `chart`: `{"type", "categories", "series", "highlight", "number_format"}`.
 * `type`: `column`, `bar`, `line`, `pie`, `doughnut` or `stacked`.
