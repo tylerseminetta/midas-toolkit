@@ -749,13 +749,16 @@ def cmd_check(args, settings):
     good = True
     print(f"python: {sys.version.split()[0]} (needs 3.8 or newer) ok")
     out = os.path.abspath(settings["out_dir"])
+    existing = out
+    while not os.path.isdir(existing):
+        existing = os.path.dirname(existing)
     try:
-        os.makedirs(out, exist_ok=True)
-        probe = os.path.join(out, ".write_test")
+        probe = os.path.join(existing, ".sluice_write_test")
         with open(probe, "w") as fh:
             fh.write("ok")
         os.remove(probe)
-        print(f"output folder: {out} ok")
+        made = "" if os.path.isdir(out) else ", it will be made on the first save"
+        print(f"output folder: {out} ok{made}")
     except OSError as e:
         good = False
         print(f"output folder: can't write to {out} ({e}). Run from a folder you can write to, "
