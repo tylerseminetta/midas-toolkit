@@ -25,7 +25,7 @@ A deck is one JSON file. The script reads it and draws every slide the same way 
 | `theme` | `cobalt`, `iris`, `tide`, `studio`, `ember`, `glacier`, or a path to a theme file. |
 | `title` | Name of the deck, used for the browser tab. Optional. |
 | `footer` | Small text at the bottom of content slides, like the company and the occasion. Optional. |
-| `brand` | Optional. `logo`: a path to a PNG or JPG, shown at the top right of content slides and on the cover. `colors`: any theme color to replace, usually just `accent`; a matching set of shades is made from it. `fonts`: `{"heading": "Georgia", "body": "Arial"}` to change fonts, but stay with fonts every computer has (Arial, Arial Black, Georgia, Verdana, Trebuchet MS, Tahoma). |
+| `brand` | Optional. `logo`: a path to a PNG or JPG, shown at the top right of content slides and on the cover. `colors`: any theme color to replace, usually just `accent`; a matching set of shades is made from it. `fonts`: `{"heading": "Georgia", "body": "Arial"}` to change fonts. Only fonts every computer has work (Arial, Arial Black, Georgia, Verdana, Trebuchet MS, Tahoma); any other, and any typewriter or terminal style font like Courier or Consolas, is replaced with Arial and the proof says so. |
 | `tracker` | Optional. A thin progress line along the top of every content slide, and the deck's sections with the current one lit. The sections are the `agenda` items. It's on by default when the deck has an agenda with three or more items and at least eight slides; `false` turns it off, `true` turns it on. |
 | `slides` | The slides, in order. |
 
@@ -35,7 +35,7 @@ A deck is one JSON file. The script reads it and draws every slide the same way 
 |---|---|
 | `layout` | Which layout to draw (below). |
 | `title` | The point of the slide as a short sentence. Put one or two words in `[square brackets]` to color them. |
-| `kicker` | A small label above the title, like "WHY NOW". Optional. |
+| `kicker` | A small label above the title, like "Why now", shown as written in bold (never spaced out capitals). Optional. |
 | `subtitle` | One supporting line under the title. Optional. |
 | `notes` | Speaker notes. Put cut detail, sources and photo credits here. |
 | `section` | Which agenda item this slide belongs to, for the tracker: a number from 1, or the item's text. Optional: a `kicker` that matches an agenda item does the same, and so does a `section` slide's title, and slides after it stay in that section until the next match. |

@@ -26,7 +26,7 @@ These are what make a deck look like a designer made it. The script takes care o
 
 ## Picking the layout
 
-Draw it, don't list it. People remember a picture of how points relate far better than a column of them, so ask of every content slide: do these points happen in order, repeat, build on each other, narrow down, branch, or sit on two scales? If so, it's a diagram. Use a list or tiles only when the points truly have no shape, and never for more slides than the diagrams. The build warns when lists and tiles outnumber diagrams.
+Diagrams are the standard. People remember a picture of how points relate far better than a column of them, so ask of every content slide: do these points happen in order, repeat, build on each other, narrow down, branch, or sit on two scales? If so, it's a diagram. Use a list or tiles only when the points truly have no shape, and never for more slides than the diagrams. The build warns when lists and tiles outnumber diagrams.
 
 | The content is... | Use |
 |---|---|
@@ -67,6 +67,12 @@ Draw it, don't list it. People remember a picture of how points relate far bette
 Vary the layouts. Never put three bullet slides in a row. In a deck of eight slides or more, aim for at least one showpiece slide (`hub`, `bento`, `showcase`, `feature`, `mosaic`, `big_number` or `stats` with rings or bars) so the deck doesn't feel like a list. The infographic layouts (`cycle`, `loop`, `wave`, `stack`, `target`, `honeycomb`, `pillars`, `climb`, `petals`) make a list of short points into a picture: reach for one whenever the points have a shape, like a loop, a path, layers or a goal, and keep each point to a title and one short line.
 
 Give a longer deck an `agenda` and a matching `kicker` on each slide. Then the tracker at the top shows the audience where they are. Give each agenda item a short line and an icon when you can; the cards look far richer than bare titles.
+
+## Type
+
+* Two fonts at most: the theme's heading font and its body font. Never a typewriter or terminal style font.
+* No spaced out capitals. Kickers, labels and tags are plain bold words in normal case, like "The scale", not "THE SCALE".
+* Nothing smaller than 10 pt. If text has to shrink to fit, cut words instead.
 
 ## Color and emphasis
 

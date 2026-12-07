@@ -75,7 +75,11 @@ The short version:
 python3 scripts/gilded.py build deck.json --sheet
 ```
 
-This writes `deck.html` (the preview) and, when headless Chrome is available, `deck-sheet.png`, a contact sheet of every slide. Read the warnings it prints: text that may overflow, missing images, unknown icons or layouts. Fix them in `deck.json` and build again. It also checks every text and icon color against what sits behind it, fixes any that would be hard to read, and lists what it changed. If you set brand colors, read that list: a long one means the colors fight each other, so pick a deeper or lighter accent.
+This writes `deck.html` (the preview) and, when headless Chrome is available, `deck-sheet.png`, a contact sheet of every slide. Read the warnings it prints: text that may overflow, missing images, unknown icons or layouts. Fix them in `deck.json` and build again. Every build ends with a proof of fonts, colors and layouts. Read it every time, and fix what it flags before you show the deck:
+
+* **Fonts**: only the theme's two fonts, never a typewriter or terminal style font, and never spaced out capitals. Anything else is swapped or removed on its own, and the proof says where. Text under 10 pt is flagged: cut words so it can be bigger.
+* **Colors**: every text and icon is checked against what sits behind it and fixed if it would be hard to read. Orange and yellow are deepened toward red, never toward brown. Shapes that vanish into what is behind them, and fills that turn muddy brown, are flagged. If you set brand colors, a long list of fixes means the colors fight each other, so pick a deeper or lighter accent.
+* **Layouts**: how many content slides draw a diagram. The standard is at least half, and in practice most; the proof warns below that and names the diagram to use.
 
 Then look at the slides, either the contact sheet or the HTML, and check:
 

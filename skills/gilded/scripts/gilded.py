@@ -88,6 +88,14 @@ def readable(color, bg, need):
     own = "FFFFFF" if luminance(color) >= luminance(bg) else "000000"
     if contrast(own, bg) < max(4.5, need * 1.5) and contrast(ink_on(bg), bg) > contrast(own, bg):
         own = None  # this side barely reaches; the other ink reads far better
+    if own == "000000" and is_warm(color):
+        # orange and amber turn brown when simply darkened, so deepen them toward red instead
+        import colorsys
+        h, l, sat = colorsys.rgb_to_hls(*_to_rgb(color))
+        for k in range(1, 30):
+            c = _to_hex(colorsys.hls_to_rgb(((h * 360 - min(22, 2 * k)) % 360) / 360, l * (1 - 0.03 * k), sat))
+            if contrast(c, bg) >= need:
+                return c
     for k in range(1, 21 if own else 0):
         c = mix(color, own, k * 0.05)
         if contrast(c, bg) >= need:
@@ -98,6 +106,20 @@ def readable(color, bg, need):
         if contrast(c, bg) >= need:
             return c
     return ink
+
+
+def is_warm(color):
+    """A saturated orange, amber or yellow."""
+    import colorsys
+    h, l, sat = colorsys.rgb_to_hls(*_to_rgb(color))
+    return 15 <= h * 360 <= 75 and sat > 0.4
+
+
+def is_brown(color):
+    """Dark, dull orange or yellow: what warm colors turn into when darkened the plain way."""
+    import colorsys
+    h, l, sat = colorsys.rgb_to_hls(*_to_rgb(color))
+    return 24 <= h * 360 <= 60 and sat > 0.25 and 0.1 < l < 0.42
 
 
 def item_title(it):
@@ -181,6 +203,10 @@ def inside_poly(px, py, pts):
 
 # ---------------------------------------------------------------- theme
 
+SAFE_FONTS = {"Arial", "Arial Black", "Georgia", "Verdana", "Trebuchet MS", "Tahoma"}
+MONO_FONTS = {"courier", "courier new", "consolas", "menlo", "monaco", "lucida console", "andale mono",
+              "sf mono", "source code pro", "fira code", "jetbrains mono", "roboto mono", "ubuntu mono"}
+
 def theme_names():
     return sorted(f[:-5] for f in os.listdir(os.path.join(SKILL, "themes")) if f.endswith(".json"))
 
@@ -202,6 +228,14 @@ def load_theme(name_or_path, brand=None, base_dir="."):
         c["ramp"] = ramp_from(c["accent"])
     if brand.get("fonts"):
         t["fonts"].update(brand["fonts"])
+    t["font_notes"] = []
+    for role, fallback in (("heading", "Arial"), ("body", "Arial")):
+        f = t["fonts"].get(role, fallback)
+        if f not in SAFE_FONTS:
+            why = "a typewriter or terminal style font" if f.lower() in MONO_FONTS or "mono" in f.lower() else \
+                "not on every computer"
+            t["font_notes"].append(f"{role} font {f} is {why}, so {fallback} is used instead")
+            t["fonts"][role] = fallback
     c["ramp"] = [hex_clean(x) for x in c["ramp"]]
     # Quiet text must stay readable on the slide and on cards; every other pairing is checked as it's drawn.
     for key, grounds in (("muted", ("bg", "surface")), ("dark_muted", ("dark_bg",))):
@@ -209,10 +243,7 @@ def load_theme(name_or_path, brand=None, base_dir="."):
             if c.get(key) and c.get(g):
                 c[key] = readable(c[key], c[g], 4.6)
     # The accent used for words must stay readable on the background.
-    at = c["accent"]
-    while contrast(at, c["bg"]) < 3.0 and luminance(at) > 0.02:
-        at = mix(at, "000000", 0.12)
-    c["accent_text"] = at
+    c["accent_text"] = readable(c["accent"], c["bg"], 3.0)
     c["on_accent"] = ink_on(c["accent"], c["text"])
     al = c["accent"]
     while contrast(al, c["dark_bg"]) < 3.0 and luminance(al) < 0.9:
@@ -354,11 +385,18 @@ class Deck:
         self.geo = {}           # where each shape handle sits, so text placed inside it can be checked
         self.contrast_fixes = []
         self.contrast_checked = 0
+        self.fonts_used = {}        # font: pieces of text, for the proof
+        self.type_fixes = []        # (page, what) when a font or spacing rule was enforced
+        self.small_text = []        # (page, size, words) for text set under 10 pt
+        self.shape_notes = []       # (page, what) for shapes that blend in or turn muddy
         self.slide_bg = hex_clean(self.c["bg"])
         import colorsys
         hue = colorsys.rgb_to_hls(*_to_rgb(self.c["accent"]))[0] * 360
         # light orange, amber and yellow accents go brown when blended with dark colors or darkened
         self.warm = 15 <= hue <= 75 and contrast("FFFFFF", self.c["accent"]) < 3.5
+        # a theme whose own accent is brown may use brown on purpose
+        _, al, asat = colorsys.rgb_to_hls(*_to_rgb(self.c["accent"]))
+        self.warm_brown = 18 <= hue <= 60 and al < 0.42
 
     # ---- primitives
 
@@ -401,8 +439,28 @@ class Deck:
 
     # ---- contrast: every piece of text and every icon is checked against what is really under it
 
+    def _proof_shape(self, b):
+        """Flag a filled shape that vanishes into what is behind it, or a fill that turns muddy brown."""
+        fill = b.get("fill")
+        if not fill or b.get("gradient") or b.get("decor") or b["shape"] in ("arc", "donut"):
+            return
+        fill = hex_clean(fill)
+        import colorsys
+        h, l, sat = colorsys.rgb_to_hls(*_to_rgb(fill))
+        palette = {hex_clean(v) for v in self.c.values() if isinstance(v, str)}
+        if fill not in palette and is_brown(fill) and not self.warm_brown:
+            self.shape_notes.append((self.page, f"#{fill} reads as muddy brown"))
+        if b.get("alpha") is not None or b.get("line") or b.get("shadow") or min(b["w"], b["h"]) < 0.35:
+            return
+        under = self.bg_at(b["x"] + b["w"] / 2, b["y"] + b["h"] / 2)
+        if under and under[0] == fill and fill != self.slide_bg:
+            return  # pieces of one shape in one color, like an arrow's head on its shaft
+        if under and contrast(fill, under[0]) < 1.04:
+            self.shape_notes.append((self.page, f"a #{fill} shape almost vanishes on #{under[0]}"))
+
     def _paint(self, b):
         """Remember a filled shape as a background that text may later sit on."""
+        self._proof_shape(b)
         if b["shape"] in ("arc", "donut") or min(b["w"], b["h"]) < 0.12:
             return
         cols = list(b["gradient"]) if b.get("gradient") else ([b["fill"]] if b.get("fill") else [])
@@ -460,6 +518,9 @@ class Deck:
         fixed = readable(color, bg, need)
         if fixed != hex_clean(color):
             self.contrast_fixes.append((self.page, what, hex_clean(color), bg, fixed))
+        if is_brown(fixed) and not self.warm_brown and fixed not in {hex_clean(v) for v in self.c.values()
+                                                                     if isinstance(v, str)}:
+            self.shape_notes.append((self.page, f"{what} #{fixed} reads as muddy brown"))
         return fixed
 
     def text(self, x, y, w, h, content, size=18, color=None, font=None, bold=False, align="l", anchor="t",
@@ -468,6 +529,13 @@ class Deck:
         """Add text that fits its box. content is a string or a list of paragraphs.
         Words in [brackets] get the accent color."""
         font = font or self.bfont
+        # the proof: only the theme's two fonts, and never spaced out letters (they read like a terminal)
+        if font not in (self.hfont, self.bfont):
+            self.type_fixes.append((self.page, f"{font} swapped for {self.bfont}"))
+            font = self.bfont
+        if letter:
+            self.type_fixes.append((self.page, "letter spacing removed"))
+            letter = 0
         if font == "Arial Black":
             bold = False  # the face is already black; asking for bold makes apps fake an even heavier one
         paras = content if isinstance(content, list) else [content]
@@ -495,6 +563,9 @@ class Deck:
             if minimum and size < minimum:
                 self.warnings.append(f"slide {self.page}: the word '{longest}' is too long for its space, so its "
                                      f"text was made smaller; use a shorter word")
+        self.fonts_used[font] = self.fonts_used.get(font, 0) + 1
+        if size < 10:
+            self.small_text.append((self.page, size, strip_marks(paras[0])[:40]))
         color = color or self.c["text"]
         accent = accent or self.c["accent_text"]
         if into is not None and id(into) in self.geo:
@@ -700,11 +771,11 @@ class Deck:
         else:  # a white canvas: the faintest wash of the accent
             big, small = mix(bg, acc, 0.045), mix(bg, self.c["line"], 0.6)
         if self.page % 2 == 0:
-            self.box(W - 0.2 - 3.5, -0.6 - 3.5, 7.0, 7.0, big, shape="circle")
-            self.box(0.3 - 1.5, H + 0.2 - 1.5, 3.0, 3.0, small, shape="circle")
+            self.box(W - 0.2 - 3.5, -0.6 - 3.5, 7.0, 7.0, big, shape="circle", decor=True)
+            self.box(0.3 - 1.5, H + 0.2 - 1.5, 3.0, 3.0, small, shape="circle", decor=True)
         else:
-            self.box(W + 0.4 - 3.75, H + 0.3 - 3.75, 7.5, 7.5, big, shape="circle")
-            self.box(-0.2 - 1.3, -0.3 - 1.3, 2.6, 2.6, small, shape="circle")
+            self.box(W + 0.4 - 3.75, H + 0.3 - 3.75, 7.5, 7.5, big, shape="circle", decor=True)
+            self.box(-0.2 - 1.3, -0.3 - 1.3, 2.6, 2.6, small, shape="circle", decor=True)
 
     def _dots_png(self, dot_color):
         if Image is None:
@@ -733,7 +804,7 @@ class Deck:
         footer = self.spec.get("footer", "")
         if style == "rail":
             if footer:
-                self.text(0.42 - 2.5, H / 2 - 0.13, 5.0, 0.26, footer.upper(), 8, muted, bold=True, letter=1.5,
+                self.text(0.42 - 2.5, H / 2 - 0.14, 5.0, 0.28, footer, 10, muted, bold=True,
                           align="c", anchor="m", fit=False, rotation=-90)
             self.text(W - MX - 1.2, H - 0.6, 1.2, 0.3, f"{self.page:02d}", 12, self.c["text"] if not dark
                       else self.c["dark_text"], font=self.hfont, bold=True, align="r", fit=False)
@@ -785,7 +856,7 @@ class Deck:
         width = width or (W - 2 * MX - (1.6 if self.t.get("logo") else 0))
         y = TOP
         if s.get("kicker"):
-            self.text(x, y, width, 0.3, s["kicker"].upper(), 11, acc, bold=True, letter=1.5, fit=False)
+            self.text(x, y, width, 0.3, s["kicker"], 13, acc, bold=True, fit=False)
             y += 0.38
         t = self.ht(s.get("title", ""))
         if self.hfont == "Arial Black":
@@ -851,7 +922,7 @@ class Deck:
         sec = self.track_of[self.page - 1] if self.page - 1 < len(self.track_of) else None
         if sec is None:
             return
-        size, h, pad, gap = 9, 0.3, 0.14, 0.06
+        size, h, pad, gap = 10, 0.32, 0.14, 0.06
         labels = [f"{i + 1:02d}  {name}" if i == sec else f"{i + 1:02d}" for i, name in enumerate(self.track_names)]
         full = [f"{i + 1:02d}  {name}" for i, name in enumerate(self.track_names)]
         room = W - 2 * MX - (1.8 if self.t.get("logo") else 0)
@@ -894,18 +965,27 @@ class Deck:
                 "timeline", "pyramid", "venn", "hub", "funnel", "quadrant", "roadmap", "tree", "chart", "matrix",
                 "mosaic"}
 
+    FRAMES = {"cover", "closing", "section", "agenda", "statement", "quote"}
+
     def diagram_check(self):
-        """Decks read better as pictures than as lists. Say so when lists and tiles outnumber diagrams."""
+        """Diagrams are the standard: at least half the content slides draw one, and no two list or tile
+        slides sit side by side."""
         lay = [x.get("layout", "bullets") for x in self.spec["slides"]]
-        lists = [i + 1 for i, l in enumerate(lay) if l in self.LISTS]
-        diagrams = sum(1 for l in lay if l in self.DIAGRAMS)
-        if len(lists) >= 2 and len(lists) > diagrams:
-            self.warnings.append(
-                f"slides {', '.join(map(str, lists))} are lists or tiles and only {diagrams} slide"
-                f"{' draws' if diagrams == 1 else 's draw'} a diagram. Turn some into diagrams: steps into process, "
-                "pillars or wave; a repeating loop into cycle or loop; parts of one thing into hub, honeycomb or "
-                "petals; layers into stack or pyramid; narrowing down into funnel or target; options on two "
-                "scales into quadrant; a breakdown into tree; plans over time into roadmap or timeline.")
+        content = [i for i, l in enumerate(lay) if l not in self.FRAMES]
+        self.diagram_count = sum(1 for i in content if lay[i] in self.DIAGRAMS)
+        self.content_count = len(content)
+        lists = [i + 1 for i in content if lay[i] in self.LISTS]
+        pairs = [i for i in range(1, len(lay)) if lay[i] in self.LISTS and lay[i - 1] in self.LISTS]
+        hint = ("Turn them into diagrams: steps into process, pillars or wave; a repeating loop into cycle or loop; "
+                "parts of one thing into hub, honeycomb or petals; layers into stack or pyramid; narrowing down into "
+                "funnel or target; options on two scales into quadrant; a breakdown into tree; plans over time into "
+                "roadmap or timeline.")
+        if lists and self.diagram_count * 2 < self.content_count:
+            self.warnings.append(f"only {self.diagram_count} of {self.content_count} content slides draw a diagram, "
+                                 f"and slides {', '.join(map(str, lists))} are lists or tiles. {hint}")
+        elif pairs:
+            self.warnings.append(f"slides {', '.join(f'{i} and {i + 1}' for i in pairs)} are lists or tiles side "
+                                 f"by side. {hint}")
 
     def _decor(self, image=None, light=False):
         """Big rotated pills on the right edge, for covers and closers."""
@@ -928,7 +1008,7 @@ class Deck:
         if self.t.get("logo"):
             self.logo(0, 0.6, 0.5, left=MX)
         elif s.get("kicker"):
-            self.text(MX, 0.7, 6, 0.35, s["kicker"].upper(), 14, acc, bold=True, letter=2, fit=False)
+            self.text(MX, 0.7, 6, 0.35, s["kicker"], 14, acc, bold=True, fit=False)
         self.text(MX, 2.0, 7.4, 2.6, self.ht(s.get("title", "")), 60, txt, font=self.hfont, bold=True, accent=acc,
                   minimum=36, anchor="b", spacing=0.95)
         self.box(MX, 4.85, 0.9, 0.06, self.c["accent"])
@@ -973,8 +1053,8 @@ class Deck:
         self._glow(0.9, H - 0.4, 4.6, dark=True)
         ty = 0.95
         if s.get("kicker"):
-            self.text(MX, ty, pw - MX - 0.4, 0.35, s["kicker"].upper(), 12, self.c["accent_on_dark"], bold=True,
-                      letter=2, minimum=9)
+            self.text(MX, ty, pw - MX - 0.4, 0.35, s["kicker"], 12, self.c["accent_on_dark"], bold=True,
+                      minimum=9)
             ty += 0.45
         title = self.ht(s.get("title", "Agenda"))
         tw = pw - MX - 0.45
@@ -993,8 +1073,8 @@ class Deck:
         self.text(MX, H - 2.3, 1.9, 1.2, f"{n:02d}", 72, self.c["dark_text"], font=self.hfont, bold=True,
                   anchor="b", fit=False)
         nw = text_width(f"{n:02d}", self.hfont, 72, True)
-        self.text(MX + nw + 0.25, H - 1.55, pw - MX - nw - 0.6, 0.4, s.get("count_label", "Sections").upper(), 12,
-                  self.c["dark_muted"], bold=True, letter=2, anchor="b", minimum=9)
+        self.text(MX + nw + 0.25, H - 1.55, pw - MX - nw - 0.6, 0.4, s.get("count_label", "Sections"), 12,
+                  self.c["dark_muted"], bold=True, anchor="b", minimum=9)
         self.box(MX, H - 0.95, pw - MX - 0.45, 0.012, mix(self.c["dark_bg"], "FFFFFF", 0.18))
         # the sections, as floating cards
         x0, x1 = pw + 0.65, W - MX
@@ -1458,7 +1538,7 @@ class Deck:
                 self.box(bx0 + 0.22 + k * 0.22, by0 + 0.15, 0.13, 0.13, c, shape="circle")
             self.box(bx0 + 1.2, by0 + 0.09, min(3.6, bw - 1.6), 0.24, self.c["bg"], shape="pill")
             if s.get("url"):
-                self.text(bx0 + 1.4, by0 + 0.09, min(3.6, bw - 1.6) - 0.4, 0.24, s["url"], 9, self.c["muted"],
+                self.text(bx0 + 1.4, by0 + 0.09, min(3.6, bw - 1.6) - 0.4, 0.24, s["url"], 10, self.c["muted"],
                           anchor="m", fit=False)
             self._screen("browser", bx0, by0 + bar, bw, bh - bar, s)
         self.chrome()
@@ -1495,16 +1575,18 @@ class Deck:
                     chip = "FFFFFF" if on else mix(self.c["accent"], "FFFFFF", 0.86)
                     self.box(x + pad, cy, 0.62, 0.62, chip, shape="rounded")
                     self.icon(st["icon"], x + pad + 0.16, cy + 0.16, 0.3, self.c["accent_text"])
-                self.text(x + pad + 0.8, cy, cw - 2 * pad - 0.8, 0.62, st.get("label", "").upper(), 11, ink,
-                          bold=True, letter=1.2, anchor="m", minimum=8)
+                self.text(x + pad + 0.8, cy, cw - 2 * pad - 0.8, 0.62, st.get("label", ""), 14, ink,
+                          bold=True, anchor="m", minimum=8)
                 cy += 0.62 + 0.25
             else:
-                self.text(x + pad, cy, cw - 2 * pad, 0.4, st.get("label", "").upper(), 11, ink, bold=True,
-                          letter=1.2, minimum=8)
+                self.text(x + pad, cy, cw - 2 * pad, 0.4, st.get("label", ""), 11, ink, bold=True,
+                          minimum=8)
                 cy += 0.5
-            self.text(x + pad, cy, cw - 2 * pad, 1.05, st.get("value", ""), size, ink if on else self.c["text"],
-                      font=self.hfont, bold=True, minimum=24, anchor="b", spacing=0.95)
-            by = cy + 1.25
+            # the note at the bottom gets the room it needs first; the number takes what is left above it
+            need = self._height([st.get("text", "")], self.bfont, 13, cw - 2 * pad, False, 1.12, 0) if st.get("text") else 0
+            by = min(cy + 1.25, y + ch - pad - need - 0.34)
+            self.text(x + pad, cy, cw - 2 * pad, max(0.6, by - 0.2 - cy), st.get("value", ""), size,
+                      ink if on else self.c["text"], font=self.hfont, bold=True, minimum=24, anchor="b", spacing=0.95)
             pct = st.get("percent")
             track = "FFFFFF" if on else mix(self.c["line"], self.c["bg"], 0.1)
             fill = "FFFFFF" if on else self.c["accent"]
@@ -1514,7 +1596,7 @@ class Deck:
             else:
                 self.box(x + pad, by, 0.6, 0.07, fill)
             self.text(x + pad, by + 0.3, cw - 2 * pad, y + ch - pad - by - 0.3, st.get("text", ""), 14, soft,
-                      minimum=11)
+                      minimum=12)
         self.chrome()
 
     def l_feature(self, s):
@@ -1537,8 +1619,8 @@ class Deck:
             if s.get("icon"):
                 self.icon(s["icon"], px0 + pw / 2 - 0.6, (H + py0) / 2 - 0.6, 1.2, self.c["accent"])
         if s.get("label"):
-            self.text(px0 + 0.35 - 2.6, H / 2 - 0.15, 5.2, 0.3, s["label"].upper(), 10, self.c["dark_muted"],
-                      bold=True, letter=2, align="c", anchor="m", fit=False, rotation=-90)
+            self.text(px0 + 0.35 - 2.6, H / 2 - 0.15, 5.2, 0.3, s["label"], 10, self.c["dark_muted"],
+                      bold=True, align="c", anchor="m", fit=False, rotation=-90)
         sq = 0.95
         sx = px0 - sq / 2 if not flip else px0 + pw - sq / 2
         self.box(sx, H - 1.75, sq, sq, self.c["accent"], shadow=True)
@@ -1588,8 +1670,8 @@ class Deck:
                      shape="rounded")
             self.icon(it.get("icon", "sparkles"), lx + 0.2 + 0.12, yy + (ch - cs) / 2 + 0.12, 0.26,
                       self.c["on_accent"] if k == 0 else "FFFFFF")
-            self.text(lx + 0.9, yy + 0.12, lw - 1.3, 0.32, it.get("title", "").upper(), 12, self.c["text"], bold=True,
-                      letter=1, minimum=10)
+            self.text(lx + 0.9, yy + 0.1, lw - 1.3, 0.34, it.get("title", ""), 15, self.c["text"], bold=True,
+                      minimum=10)
             self.text(lx + 0.9, yy + 0.4, lw - 1.15, ch - 0.42, it.get("text", ""), 12, self.c["muted"], minimum=10)
         self.chrome()
 
@@ -1615,8 +1697,8 @@ class Deck:
             self.box(MX + 0.35, vy + 1.2, bw, 0.07, mix(self.c["line"], self.c["bg"], 0.1))
             self.box(MX + 0.35, vy + 1.2, bw * min(1, max(0, s.get("percent", 60)) / 100), 0.07, self.c["accent"])
             if s.get("caption"):
-                self.text(MX + 2.85, vy + 0.2, cw - 3.1, chh - 0.4, s["caption"].upper(), 12, self.c["text"],
-                          bold=True, letter=1, anchor="m", minimum=9)
+                self.text(MX + 2.85, vy + 0.2, cw - 3.1, chh - 0.4, s["caption"], 12, self.c["text"],
+                          bold=True, anchor="m", minimum=9)
         lattice = {1: [(0, 0)], 2: [(0, 0), (1, 1)], 3: [(0, 0), (1, 0), (0, 1)], 4: [(0, 0), (1, 0), (0, 1), (1, 1)],
                    5: [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)]}[n]
         span = max(i + j for i, j in lattice) + 2
@@ -1641,8 +1723,8 @@ class Deck:
             if tl.get("icon"):
                 self.icon(tl["icon"], x - isz / 2, ty - isz / 2, isz, ink if f != self.c["surface"] else self.c["accent"])
             if tl.get("title"):
-                self.text(x - d * 0.3, ty + isz / 2 + 0.08, d * 0.6, 0.5, tl["title"].upper(), 11, ink, bold=True,
-                          letter=1, align="c", minimum=8)
+                self.text(x - d * 0.3, ty + isz / 2 + 0.08, d * 0.6, 0.5, tl["title"], 11, ink, bold=True,
+                          align="c", minimum=8)
         self.chrome()
 
     def l_process(self, s):
@@ -1655,7 +1737,7 @@ class Deck:
         cols = self.spectrum(n)
         tip, gap = 0.42, 0.08
         aw = (W - 2 * MX + tip * (n - 1) - gap * (n - 1)) / n
-        ah = 1.55
+        ah = 1.95 if n <= 3 else 1.55
         lab = 1.45
         y = top + (BODY_BOTTOM - top - ah - 0.3 - lab) / 2 + 0.1
         for i in range(n):
@@ -1874,7 +1956,7 @@ class Deck:
                 self._lbl(x, y, colw, 1.15, items[i], i, align=side)
         if s.get("center"):
             self.text(cx - 1.2, cy + 0.5, 2.4, 0.4, s["center"], 13, self.c["muted"], bold=True, align="c",
-                      letter=1, fit=False)
+                      fit=False)
         self.chrome()
 
     def l_wave(self, s):
@@ -1931,8 +2013,10 @@ class Deck:
         ys = [y0 + i * step for i in range(n)]
         for i in reversed(range(n)):
             y, c = ys[i], cols[i]
-            self.poly([(cx - hw, y), (cx, y + hh), (cx, y + hh + th), (cx - hw, y + th)], mix(c, "000000", 0.18))
-            self.poly([(cx, y + hh), (cx + hw, y), (cx + hw, y + th), (cx, y + hh + th)], mix(c, "000000", 0.32))
+            self.poly([(cx - hw, y), (cx, y + hh), (cx, y + hh + th), (cx - hw, y + th)], mix(c, "000000", 0.18),
+                      decor=True)
+            self.poly([(cx, y + hh), (cx + hw, y), (cx + hw, y + th), (cx, y + hh + th)], mix(c, "000000", 0.32),
+                      decor=True)
             self.poly([(cx, y - hh), (cx + hw, y), (cx, y + hh), (cx - hw, y)], c,
                       shadow=bool(self.shadows) and i == n - 1, **self.grad(c, 160))
         if items and items[0].get("icon"):
@@ -2263,15 +2347,15 @@ class Deck:
         self.poly(band_pts([(x0 - 0.3, y1 + 0.2), (x1 - 0.12, y1 + 0.2)], 0.035), ink)
         self.poly([(x1 + 0.02, y1 + 0.2), (x1 - 0.18, y1 + 0.1), (x1 - 0.18, y1 + 0.3)], ink)
         if ax.get("title"):
-            self.text(x0, y1 + 0.3, x1 - x0, 0.3, ax["title"].upper(), 11, ink, bold=True, letter=1.5, align="c",
+            self.text(x0, y1 + 0.3, x1 - x0, 0.3, ax["title"], 13, ink, bold=True, align="c",
                       fit=False)
         for key, al in (("low", "l"), ("high", "r")):
             if ax.get(key):
                 self.text(x0 if al == "l" else x1 - 2.5, y1 + 0.3, 2.5, 0.3, ax[key], 11, ink, align=al, fit=False)
         if ay.get("title"):
             hh = y1 - y0
-            self.text(x0 - 0.45 - hh / 2 - 0.15, (y0 + y1) / 2 - 0.15, hh, 0.3, ay["title"].upper(), 11, ink,
-                      bold=True, letter=1.5, align="c", rotation=-90, fit=False)
+            self.text(x0 - 0.45 - hh / 2 - 0.15, (y0 + y1) / 2 - 0.15, hh, 0.3, ay["title"], 13, ink,
+                      bold=True, align="c", rotation=-90, fit=False)
         for key, yy in (("high", y0 + 0.9), ("low", y1 - 0.9)):
             if ay.get(key):
                 self.text(x0 - 0.45 - 0.75 - 0.15, yy - 0.15, 1.5, 0.3, ay[key], 11, ink, align="c", rotation=-90,
@@ -2675,7 +2759,7 @@ class Deck:
             qw = W - 2 * MX - 4.0
         else:
             qw = W - 2 * MX - 1.0
-        self.text(MX, 0.6, 2, 1.8, "\u201C", 160, acc, font="Georgia", bold=True, fit=False)
+        self.text(MX, 0.6, 2, 1.8, "\u201C", 160, acc, font=self.hfont, bold=True, fit=False)
         self.text(MX + 0.1, 2.2, qw, 3.0, s.get("quote", ""), 34, self.c["dark_text"] if dark else self.c["text"],
                   font=self.hfont, accent=acc, minimum=20, spacing=1.1, anchor="m")
         self.box(MX + 0.1, 5.5, 0.7, 0.05, self.c["accent"])
@@ -2822,17 +2906,41 @@ def cmd_build(a):
     print(f"Built {len(spec['slides'])} slides in the {theme['name']} theme:")
     for m in made:
         print("  " + m)
+    print("Proof of fonts, colors and layouts:")
+    used = ", ".join(f for f in sorted(deck.fonts_used, key=lambda f: -deck.fonts_used[f]))
+    print(f"  Fonts: {used} only, no spaced out capitals, nothing in a typewriter or terminal style font.")
+    for note in theme.get("font_notes", []):
+        print(f"    {note}")
+    tf = {}
+    for page, what in deck.type_fixes:
+        tf.setdefault(what, set()).add(page)
+    for what, pages in tf.items():
+        print(f"    {what} on slide{'s' if len(pages) > 1 else ''} {', '.join(map(str, sorted(pages)))}")
+    if deck.small_text:
+        pages = sorted({p for p, _, _ in deck.small_text})
+        smallest = min(sz for _, sz, _ in deck.small_text)
+        print(f"    text as small as {smallest} pt on slide{'s' if len(pages) > 1 else ''} "
+              f"{', '.join(map(str, pages))}: cut words so it can be bigger")
+    sn = {}
+    for page, what in deck.shape_notes:
+        sn.setdefault(what, set()).add(page)
+    print("  Shapes: " + ("every shape stands out from what is behind it, and no fill is muddy." if not sn else
+                          "check these:"))
+    for what, pages in sn.items():
+        print(f"    {what}, slide{'s' if len(pages) > 1 else ''} {', '.join(map(str, sorted(pages)))}")
+    print(f"  Layouts: {deck.diagram_count} of {deck.content_count} content slides draw a diagram"
+          + (" (the standard is at least half)." if deck.diagram_count * 2 < deck.content_count else "."))
     groups = {}
     for page, what, old, bg, new in deck.contrast_fixes:
         groups.setdefault((what, old, bg, new), []).append(page)
-    print(f"Contrast: checked {deck.contrast_checked} pieces of text and icons against what sits behind them"
+    print(f"  Colors: checked {deck.contrast_checked} pieces of text and icons against what sits behind them"
           + (f"; adjusted {len(deck.contrast_fixes)} so they read clearly:" if groups else ", all read clearly."))
     for k, ((what, old, bg, new), pages) in enumerate(sorted(groups.items(), key=lambda g: g[1][0])):
         if k == 8:
-            print(f"  and {len(groups) - 8} more kinds")
+            print(f"    and {len(groups) - 8} more kinds")
             break
         where = ", ".join(str(p) for p in sorted(set(pages)))
-        print(f"  {what} #{old} on #{bg} ({contrast(old, bg):.1f}:1) is now #{new} ({contrast(new, bg):.1f}:1), "
+        print(f"    {what} #{old} on #{bg} ({contrast(old, bg):.1f}:1) is now #{new} ({contrast(new, bg):.1f}:1), "
               f"slide{'s' if len(set(pages)) > 1 else ''} {where}")
     for w in deck.warnings:
         print("WARNING:", w)
