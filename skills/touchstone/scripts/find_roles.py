@@ -7,8 +7,8 @@ Reads the public job feeds of Greenhouse, Lever, Ashby, Workday and
 SmartRecruiters boards. Uses only the Python standard library.
 
 Usage:
-    python3 find_roles.py boards.txt --days 14 --where Denver --where Remote \
-        --terms fit_terms.txt --out roles.json
+    python3 find_roles.py boards.txt --days 14 --where Denver --where CO --where Remote \
+        --remote-in "United States" --remote-in US --terms fit_terms.txt --out roles.json
 
 boards.txt has one board per line. Any of these work:
     greenhouse stripe
@@ -19,6 +19,11 @@ boards.txt has one board per line. Any of these work:
     workday https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite
     https://jobs.lever.co/palantir                (the system is worked out from the address)
 Lines starting with # are ignored.
+
+Big Workday and SmartRecruiters boards can list thousands of roles. Use
+--search to ask the board itself for matching roles first, for example
+--search "supply planner" --search "demand planner". Each search is read
+separately and the results are combined.
 
 --terms takes a file with one fit term per line, or a comma separated list.
 Each role gets the list of terms found in its title and description, and a
@@ -203,7 +208,8 @@ def read_smartrecruiters(company, board, args, now):
     out, offset = [], 0
     listed = []
     while True:
-        d = fetch(f"https://api.smartrecruiters.com/v1/companies/{board}/postings?limit=100&offset={offset}")
+        q = ("&q=" + urllib.parse.quote(" ".join(args.search))) if args.search else ""
+        d = fetch(f"https://api.smartrecruiters.com/v1/companies/{board}/postings?limit=100&offset={offset}{q}")
         listed += d.get("content", [])
         offset += 100
         if offset >= min(d.get("totalFound", 0), args.max_list):
@@ -222,7 +228,8 @@ def read_smartrecruiters(company, board, args, now):
 
 
 def smartrecruiters_detail(r):
-    d = fetch(r.pop("_detail"))
+    d = fetch(r["_detail"])
+    del r["_detail"]
     sections = (d.get("jobAd") or {}).get("sections") or {}
     parts = []
     for key in ("jobDescription", "qualifications", "additionalInformation", "companyDescription"):
@@ -247,30 +254,49 @@ def parse_workday(url):
 def read_workday(company, board, args, now):
     host, tenant, site = parse_workday(board)
     api = f"https://{host}/wday/cxs/{tenant}/{site}"
-    out, offset = [], 0
-    while offset < args.max_list:
-        d = fetch(f"{api}/jobs", data={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": ""})
-        posts = d.get("jobPostings", [])
-        if not posts:
-            break
-        too_old = 0
-        for j in posts:
-            posted, plus = workday_relative(j.get("postedOn"), now)
-            if args.days and posted and (now - posted).days > args.days:
-                too_old += 1
-            r = role(company or tenant, "workday", j.get("title"), j.get("locationsText", ""),
-                     "remote" in (j.get("locationsText") or "").lower(), posted,
-                     "posted (Workday rounds this)", f"https://{host}/{site}{j.get('externalPath', '')}", "")
-            r["_detail"] = f"{api}{j.get('externalPath', '')}"
-            out.append(r)
-        offset += 20
-        if offset >= d.get("total", 0) or (args.days and too_old == len(posts)):
-            break
+    out, seen = [], set()
+    for query in (args.search or [""]):
+        offset, total = 0, None
+        while offset < args.max_list:
+            try:
+                d = fetch(f"{api}/jobs", data={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": query})
+            except Stop as e:
+                if "HTTP 422" in str(e) or "HTTP 404" in str(e):
+                    raise Stop(f"{e} The Workday address looks wrong. Open the company's careers page, click into "
+                               "a job, and copy the myworkdayjobs.com address up to the site name "
+                               "(for example https://acme.wd5.myworkdayjobs.com/External).")
+                raise
+            # Workday only reports the total on the first page; later pages say 0.
+            if total is None:
+                total = d.get("total") or 0
+            posts = d.get("jobPostings", [])
+            if not posts:
+                break
+            too_old = 0
+            for j in posts:
+                path = j.get("externalPath", "")
+                if path in seen:
+                    continue
+                seen.add(path)
+                posted, plus = workday_relative(j.get("postedOn"), now)
+                if args.days and posted and (now - posted).days > args.days:
+                    too_old += 1
+                loc = j.get("locationsText") or ""
+                r = role(company or tenant, "workday", j.get("title"), loc, "remote" in loc.lower(), posted,
+                         "posted (Workday rounds this)", f"https://{host}/{site}{path}", "")
+                r["_detail"] = f"{api}{path}"
+                # "3 Locations" hides the cities until the description is read.
+                r["_place_unknown"] = bool(re.fullmatch(r"\d+ Locations?", loc.strip()))
+                out.append(r)
+            offset += 20
+            if offset >= total or (args.days and too_old == len(posts)):
+                break
     return out
 
 
 def workday_detail(r):
-    d = fetch(r.pop("_detail"))
+    d = fetch(r["_detail"])
+    del r["_detail"]
     info = d.get("jobPostingInfo") or {}
     r["description"] = to_text(info.get("jobDescription"))
     start = parse_iso(info.get("startDate"))
@@ -281,6 +307,7 @@ def workday_detail(r):
         r["location"] = "; ".join(x for x in locs if x)
         r["remote"] = r["remote"] or "remote" in r["location"].lower()
     r["url"] = info.get("externalUrl") or r["url"]
+    r.pop("_place_unknown", None)
 
 
 READERS = {"greenhouse": read_greenhouse, "lever": read_lever, "ashby": read_ashby,
@@ -328,15 +355,21 @@ def _word(term, text):
     return re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", text) is not None
 
 
-def place_ok(r, wheres):
+def place_ok(r, wheres, remote_in=()):
     """Whole word match, so 'NY' doesn't match 'Sunnyvale' or 'Germany'."""
-    if not wheres:
+    if not wheres or r.get("_place_unknown"):
         return True
     loc = r["location"].lower()
     for w in wheres:
         w = w.lower().strip()
         if w == "remote" and (r["remote"] or _word("remote", loc)):
-            return True
+            if not remote_in:
+                return True
+            # Keep a remote role only if it names one of these places, or names no place at all.
+            bare = re.sub(r"[^a-z]", "", loc) in ("", "remote", "fullyremote", "remoteanywhere")
+            if bare or any(_word(x.lower().strip(), loc) for x in remote_in):
+                return True
+            continue
         if w and _word(w, loc):
             return True
     return False
@@ -380,7 +413,10 @@ def identity_warning(company, roles):
         if any(_core(x) == _core(company) for x in reported):
             return None
         return f"this board says it belongs to {', '.join(sorted(reported))}, not {company}. Check it's the right board"
-    sample = " ".join(r["description"][:3000].lower() for r in roles[:5])
+    described = [r for r in roles if r.get("description")]
+    if not described:
+        return None
+    sample = " ".join(r["description"][:3000].lower() for r in described[:5])
     if company.lower() in sample or want in _norm(sample):
         return None
     return f"the first few descriptions never mention {company}. Open one and check it's the right board"
@@ -435,9 +471,15 @@ def main():
     ap.add_argument("--where", action="append", default=[],
                     help="keep roles whose location contains this as whole words, for example 'New York'. "
                          "Repeat it. 'remote' keeps every remote role, in any country")
+    ap.add_argument("--remote-in", action="append", default=[],
+                    help="with --where remote, keep only remote roles that name one of these places, "
+                         "for example 'United States' and 'US'. Repeat it")
     ap.add_argument("--terms", help="fit terms: a file with one per line, or a comma separated list")
     ap.add_argument("--skip-title", action="append", default=[],
                     help="drop roles whose title contains this word, for example intern. Repeat it")
+    ap.add_argument("--search", action="append", default=[],
+                    help="ask Workday and SmartRecruiters boards for roles matching these words first, "
+                         "for example 'supply planner'. Repeat it. Other systems always list every role")
     ap.add_argument("--min-fit", type=float, default=0.0, help="drop roles under this fit share (0 to 1)")
     ap.add_argument("--max-list", type=int, default=400, help="most roles to list per Workday or SmartRecruiters board")
     ap.add_argument("--max-detail", type=int, default=60,
@@ -469,15 +511,12 @@ def main():
             continue
         entry["open_roles"] = len(roles)
         all_roles = list(roles)
-        warn = identity_warning(company, all_roles)
-        if warn:
-            entry["warning"] = warn
         said = sorted({r.get("reported_company") for r in all_roles if r.get("reported_company")})
         funnel = {"read": len(roles)}
         roles = [r for r in roles if not any(s in r["title"].lower() for s in skips)]
         roles = [r for r in roles if date_ok(r, args.days, now)]
         funnel["after_date"] = len(roles)
-        roles = [r for r in roles if place_ok(r, args.where)]
+        roles = [r for r in roles if place_ok(r, args.where, args.remote_in)]
         funnel["after_place"] = len(roles)
         if source in DETAIL:
             for r in roles[: args.max_detail]:
@@ -487,7 +526,11 @@ def main():
                     entry["error"] = str(e)
                     break
             roles = [r for r in roles[: args.max_detail] if "_detail" not in r]
-            roles = [r for r in roles if date_ok(r, args.days, now) and place_ok(r, args.where)]
+            roles = [r for r in roles if date_ok(r, args.days, now) and place_ok(r, args.where, args.remote_in)]
+            funnel["after_reading_descriptions"] = len(roles)
+        warn = identity_warning(company, all_roles)
+        if warn:
+            entry["warning"] = warn
         roles = merge_repeats(roles)
         funnel["after_merging_repeats"] = len(roles)
         for r in roles:
@@ -503,14 +546,19 @@ def main():
         sample = f", for example \"{all_roles[0]['title'][:50]}\"" if all_roles else ""
         print(f"read  {name} ({source}{', board says ' + ', '.join(said) if said else ''}): "
               f"{funnel['read']} open{sample}. {funnel['after_date']} recent, {funnel['after_place']} in place, "
-              f"{funnel['kept']} kept after merging repeats", file=sys.stderr)
+              + (f"{funnel['after_reading_descriptions']} still in place after reading descriptions, "
+                 if "after_reading_descriptions" in funnel else "")
+              + f"{funnel['kept']} kept after merging repeats", file=sys.stderr)
+        if entry.get("error"):
+            print(f"error {name}: {entry['error']} Some descriptions weren't read; run it again later "
+                  "or read the rest of this board directly.", file=sys.stderr)
         if warn:
             print(f"WARN  {name}: {warn}", file=sys.stderr)
 
     kept.sort(key=lambda r: (r["fit"] or 0), reverse=True)
     result = {
         "generated": now.isoformat(timespec="seconds"),
-        "settings": {"days": args.days, "where": args.where, "terms": terms, "skip_title": args.skip_title},
+        "settings": {"days": args.days, "where": args.where, "remote_in": args.remote_in, "search": args.search, "terms": terms, "skip_title": args.skip_title},
         "boards": report,
         "roles": kept,
     }

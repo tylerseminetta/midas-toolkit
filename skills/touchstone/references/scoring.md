@@ -24,7 +24,7 @@ Start at 30. For each requirement in the table:
 * Preferred and partly met: minus 1
 * Preferred and missing: minus 2
 
-Floor at 0. Knockout rows that are met cost nothing; a failed one is covered below. Rows come from the posting's qualification lists ("Requirements", "Minimum qualifications", "Nice to have" and the like). The duties list ("What you'll do") feeds the keywords, not this table. Only concrete, checkable requirements get a row: skills, tools, years, domains, credentials, kinds of work. Soft lines like "strong communicator", "ownership mindset" or "thrives in ambiguity" don't get a row and don't cost points; they show up in the recruiter's read of the bullets instead. Score each row on the facts as a person reading the page would see them: something that's on the page but hidden from the parser (in a text box, say) counts as met here, and the parse part takes the hit. A failed knockout sets this part to 0 and makes the verdict **Knockout** no matter what else scores. Say which knockout, and whether it failed on the facts or only on the wording.
+Floor at 0. Knockout rows that are met cost nothing; a failed one is covered below. Rows come from the posting's qualification lists ("Requirements", "Minimum qualifications", "Nice to have" and the like). The duties list ("What you'll do") feeds the keywords, not this table. Only concrete, checkable requirements get a row: skills, tools, years, domains, credentials, kinds of work. If the qualification lists give two or fewer concrete rows, add the three to five core duties that need specific experience (a named method, tool or process) as preferred rows, so a thin posting doesn't hand out a free 30. Soft lines like "strong communicator", "ownership mindset" or "thrives in ambiguity" don't get a row and don't cost points; they show up in the recruiter's read of the bullets instead. Score each row on the facts as a person reading the page would see them: something that's on the page but hidden from the parser (in a text box, say) counts as met here, and the parse part takes the hit. A failed knockout sets this part to 0 and makes the verdict **Knockout** no matter what else scores. Say which knockout, and whether it failed on the facts or only on the wording.
 
 ### Coverage, out of 20
 
@@ -53,7 +53,7 @@ Be strict here. This is where most resumes lose points, and being generous hides
 * 5 to 8: two or more need interpreting, or there's an unexplained gap
 * 0 to 4: fails the skim
 
-For a big company or agency recruiter, anything that needs interpreting costs a full band. For an early startup, a striking piece of work in the top third can lift this part by one band.
+For a big company or agency recruiter, anything that needs interpreting costs a full band. A different job title usually can't be rewritten away honestly, so this part often stays the same after a rewrite. That's expected: say so rather than counting it as a failed rewrite. For an early startup, a striking piece of work in the top third can lift this part by one band.
 
 ### Parse and layout, out of 10
 
@@ -71,7 +71,7 @@ The default bar to apply is **70**. If the person gave their own bar, use theirs
 | Under 55 | **Unlikely** | Probably screened out |
 | Any failed knockout | **Knockout** | Ends the application by itself |
 
-For regulated work, treat every stated minimum as a knockout.
+For regulated work, treat every stated minimum as a knockout. Regulated work means the law or a regulator sets who can do the job: licensed, certified or cleared roles (nursing, law, accounting, security clearances), government jobs, and compliance or quality roles at banks, hospitals, drug and device makers. Other jobs at those employers aren't regulated work just because the company is.
 
 ## What to report
 
@@ -82,7 +82,7 @@ For regulated work, treat every stated minimum as a knockout.
 
 The ceiling matters most. If it's still under the bar, say it plainly: "Even after honest fixes this tops out around 62. Your time is better spent on a posting that fits."
 
-**Ceiling if confirmed.** Some gaps are probably true but just not on the page: a regulation someone in that job would know, a tool their team surely used. Don't count those in the ceiling, but don't let them make the role look hopeless either. Ask the person, and give a second number: "Ceiling 56, or about 74 if you've worked with Reg E and Reg Z." Only the person's answer can move a gap out of the real bucket. To work out the second number, rescore with just those items moved to met (and, if they'd supply numbers, evidence raised one band), and change nothing else.
+**Ceiling if confirmed.** Some gaps are probably true but just not on the page: a regulation someone in that job would know, a tool their team surely used. Don't count those in the ceiling, but don't let them make the role look hopeless either. Ask the person, and give a second number: "Ceiling 56, or about 74 if you've worked with Reg E and Reg Z." Only the person's answer can move a gap out of the real bucket. The same goes for a knockout the person could clear with a choice, like moving to the role's city or working on site: show it as "Knockout unless you'd relocate to Tempe", with the score it would have otherwise. To work out the second number, rescore with just those items moved to met (and, if they'd supply numbers, evidence raised one band), and change nothing else.
 
 ## In find mode
 
