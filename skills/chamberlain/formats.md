@@ -9,6 +9,7 @@ The shapes of every file and brief Chamberlain writes. SKILL.md says when to use
 Updated: YYYY-MM-DD
 
 ## About you
+Name: ...
 Working on: ...
 Goals: ...
 Always cover: <project, or none>
@@ -26,6 +27,7 @@ Delivery: chat and file | plus email to <address>, sent | draft
 Schedule: none | <days and time>, via <how>
 Research: off | weekly | daily
 Session briefs and wraps: on
+Claude Code agent: added | declined | not asked
 
 ## Research watch list
 Competitors: ...
@@ -89,6 +91,7 @@ For you: decisions or blockers, or none
 
 ## Board
 | Project | Uncommitted | Last commit | Next step |
+| --- | --- | --- | --- |
 
 ## At risk
 ## Waiting on you

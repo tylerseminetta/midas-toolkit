@@ -40,10 +40,12 @@ for p in "$@"; do
   echo "commits in the last 7 days: $(git -C "$top" rev-list --count --since='7 days ago' --branches)"
   echo "last commit: $(git -C "$top" log -1 --format='%cr: %s' 2>/dev/null || echo none)"
   echo "extra worktrees: $(( $(git -C "$top" worktree list | wc -l) - 1 ))"
-  if command -v gh >/dev/null && [ -n "$remote" ]; then
-    prs=$(cd "$top" && gh pr list --limit 10 --json number,title,isDraft --jq '.[] | "open PR #\(.number): \(.title)\(if .isDraft then " (draft)" else "" end)"' 2>/dev/null) && echo "${prs:-open PRs: none}" || echo "open PRs: not checked"
+  if [ -z "$remote" ]; then
+    echo "open PRs: not checked (no remote)"
+  elif ! command -v gh >/dev/null; then
+    echo "open PRs: not checked (GitHub's gh tool isn't installed)"
   else
-    echo "open PRs: not checked"
+    prs=$(cd "$top" && gh pr list --limit 10 --json number,title,isDraft --jq '.[] | "open PR #\(.number): \(.title)\(if .isDraft then " (draft)" else "" end)"' 2>/dev/null) && echo "${prs:-open PRs: none}" || echo "open PRs: not checked (gh isn't signed in, or this repo isn't on GitHub)"
   fi
   sessions="$HOME/.claude/projects/$(printf %s "$top" | sed 's/[^A-Za-z0-9]/-/g')"
   last=$(ls -t "$sessions"/*.jsonl 2>/dev/null | head -1)
