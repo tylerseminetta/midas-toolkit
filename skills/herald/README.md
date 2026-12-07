@@ -22,7 +22,19 @@ To get the files, click the green Code button on the repo's main page and pick D
 
 **Claude Code, as a skill.** Copy the `herald` folder into `~/.claude/skills/` so it works in every project, or into `.claude/skills/` inside one project. Start a new session.
 
-**Claude Code, as an agent.** Copy `agents/herald.md` into `~/.claude/agents/` or `.claude/agents/`. Start a session with Herald in charge:
+Or skip the download and run this in a terminal on a Mac or Linux. It puts the skill in your home folder:
+
+```bash
+mkdir -p ~/.claude/skills/herald && curl -fsSL https://raw.githubusercontent.com/tylerseminetta/midas-toolkit/main/skills/herald/SKILL.md -o ~/.claude/skills/herald/SKILL.md
+```
+
+**Claude Code, as an agent.** Copy `agents/herald.md` into `~/.claude/agents/` or `.claude/agents/`, or run this:
+
+```bash
+mkdir -p ~/.claude/agents && curl -fsSL https://raw.githubusercontent.com/tylerseminetta/midas-toolkit/main/agents/herald.md -o ~/.claude/agents/herald.md
+```
+
+Then start a session with Herald in charge:
 
 ```bash
 claude --agent herald
