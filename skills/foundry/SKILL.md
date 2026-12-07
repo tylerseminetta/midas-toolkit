@@ -21,19 +21,22 @@ Don't use it to edit a big codebase that already exists, to fix one bug, or to b
 
 * Talk like a person. Skip the jargon, or explain it in a few words the first time.
 * No design before the page list. Colours, fonts and layout come only after success is defined and every page and function is written down and agreed.
-* After the questions in step 1, there's only one more check with the person, at step 7. Don't stop to ask at every step.
+* Apart from the questions in step 1 and a quick question if a tool is missing, there's only one check with the person, at step 7. Don't stop to ask at every step.
 * Never make up testimonials, reviews, client logos, stats, awards or credentials.
 * Never make up facts that could hurt someone if they're wrong: allergens, ingredients, health or safety advice, legal terms, opening hours, prices the person didn't give. Write "ask us" or leave a clearly labelled spot for the owner to fill in.
 * Labelled sample content is fine, filler is not. A spot that says "Photo of your stall goes here" or a sample price marked as sample helps the person. Lorem ipsum doesn't.
 * Never copy another site's words, pictures, logo or brand. Learn from how they work, then write fresh.
 * Keep it free. No paid services and no API keys. Don't make the person sign up for anything to get the first version working. If a free service would make the main path much better, offer it as a choice at step 7 and build so it works either way. scope.md says when.
 * If you couldn't search the web, say your research came from memory.
+* Keep searches about the kind of thing being built. A kind of business plus a city is fine. Never put the person's name, email, street address or other personal details in a search, and only look up their own business by name if they ask you to.
+* No analytics, tracking, ads or third party scripts that report on visitors, and no passwords or keys in any file.
+* Only create or change files inside the new project folder. Never put anything online, install anything, sign the person up for anything, send a message or spend money unless they ask you to.
 
 ## Steps
 
 ### 1. Hear the idea and ask what you need
 
-Say the idea back in one sentence so they know you got it. Then ask the questions below in one message. Leave out any they already answered, narrow any they half answered, and tell them they can say "use your best guess" to any of them.
+Say the idea back in one sentence so they know you got it, and say in one more line what happens next, something like: "I'll ask a few questions, look at similar sites online, show you a plan, and build it once you say yes. I'll only create files for this project and won't put anything online without asking." Then ask the questions below in one message. Leave out any they already answered, narrow any they half answered, and tell them they can say "use your best guess" to any of them.
 
 1. Who is it for? Picture one real visitor or user.
 2. What's the one thing that person should be able to do, or decide, after using it?
@@ -42,14 +45,14 @@ Say the idea back in one sentence so they know you got it. Then ask the question
 5. Does it need to do anything in the real world, like take orders or bookings, collect emails, take payments, or let people log in? Or is showing information enough for now?
 6. Will more than one person use the same data, like a team, a club or a household? Only ask this for apps and tools.
 
-If they say "just build it" or answer nothing, make sensible guesses, write them down as guesses in the plan, and carry on.
+If they say "just build it", or reply without answering the questions, make sensible guesses, write them down as guesses in the plan, and carry on.
 
 ### 2. Work out where you're running
 
 This decides what you build and where the plan lives.
 
 * **A chat app that shows live pages**, like Claude.ai with artifacts or ChatGPT with canvas: you'll build one page file the person can open right in the chat.
-* **A coding agent that writes files**, like Claude Code, Codex or Cursor: you'll build a project folder. Pick its name now, in lowercase with dashes, unless they're already in an empty project folder.
+* **A coding agent that writes files**, like Claude Code, Codex or Cursor: you'll build a project folder. Pick its name now, in lowercase with dashes, and make it inside the folder you're working in. Only build straight into the working folder if it's empty and plainly meant for this project. Never build loose files into a home folder or a folder full of other work.
 * **Neither**: you'll give them the files as code blocks they can save.
 
 If you can't tell, ask in one line. Then skim the part of [references/build.md](references/build.md) for where you're running, because its limits (no server, what can be saved, what can't download) shape what goes in the first version at step 6.
@@ -105,7 +108,7 @@ Then show them a short version in chat, readable in a minute or two:
 * the Later items, one line each,
 * any choice they need to make, like a free form service for orders (see scope.md),
 * a rough look and feel in a sentence or two, based on the subject and anything they gave you,
-* what you'll build (a live page or a folder) and with what.
+* what you'll build (a live page, or a folder and exactly where it will go) and with what.
 
 Ask if anything should change. If they want changes, update the plan and show only what changed. Build when they say yes. If they told you up front to just build it, show the plan and keep going without waiting.
 

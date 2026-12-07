@@ -68,7 +68,9 @@ Plain HTML, CSS and JavaScript. No build step, no npm, nothing to install. It op
 Step up only when there's a reason:
 
 * **More than about ten content pages, or a blog**: suggest Astro, which still produces plain pages.
-* **The person asks for React or another framework**: use Vite with that framework, and say they'll need Node installed.
+* **The person asks for React or another framework**: use Vite with that framework.
+
+Both need Node. Before you plan on either, run `node --version`. If it's missing, tell the person plainly that this choice needs Node, that it's free from nodejs.org, and that plain HTML works with nothing installed. Ask which they want, and don't install anything yourself.
 
 ### A website
 
@@ -122,7 +124,7 @@ Give them the same folder as a few code blocks, each with its file name above it
 
 Use whatever you have, best first:
 
-* **A browser tool or preview pane that can click.** Open the page and walk the main path yourself. For a folder, serve it with `python3 -m http.server` or open `index.html` directly.
+* **A browser tool or preview pane that can click.** Open the page and walk the main path yourself. For a folder, serve it with `python3 -m http.server`, or open `index.html` directly if Python isn't there.
 * **A scripted headless browser** (Playwright, Puppeteer or Chrome's DevTools protocol) if you can run code but have no browser tool.
 * **Reading the code** if you can't run anything, which is common in chat apps. Trace the main path through the code and work the tricky cases by hand.
 
