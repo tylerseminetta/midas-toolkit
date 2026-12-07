@@ -1,0 +1,10 @@
+Keyword,Match type,Ad group,Impr.,Clicks,Cost,Conversions,Search lost IS (budget),Search lost IS (rank)
+mobile dog grooming,Exact match,mobile_grooming,214,26,71.20,4.00,38%,9%
+mobile dog grooming near me,Phrase match,mobile_grooming,231,25,64.85,3.00,41%,11%
+mobile dog groomer,Phrase match,mobile_grooming,140,15,38.10,1.00,36%,14%
+in home dog grooming,Phrase match,mobile_grooming,118,11,29.40,1.00,33%,15%
+dog grooming at home,Phrase match,mobile_grooming,943,27,37.20,0.00,40%,12%
+dog groomer near me,Phrase match,groomer_local,1702,34,97.60,0.00,19%,31%
+dog groomer near me,Exact match,groomer_local,301,8,21.40,0.00,22%,28%
+dog grooming near me,Phrase match,groomer_local,240,7,19.75,1.00,20%,30%
+dog grooming westbrook falls,Phrase match,groomer_local,155,10,25.30,0.00,23%,29%
