@@ -26,9 +26,9 @@ SKILL = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 try:
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
 except ImportError:
-    Image = ImageDraw = ImageFont = None
+    Image = ImageDraw = ImageFilter = ImageFont = None
 
 from out_html import HtmlOut  # noqa: E402
 
@@ -390,6 +390,7 @@ class Deck:
         self.type_fixes = []        # (page, what) when a font or spacing rule was enforced
         self.small_text = []        # (page, size, words) for text set under 10 pt
         self.shape_notes = []       # (page, what) for shapes that blend in or turn muddy
+        self.rasters = []           # (page, kind, name, pixels per inch where shown), for the sharpness proof
         self.slide_bg = hex_clean(self.c["bg"])
         import colorsys
         hue = colorsys.rgb_to_hls(*_to_rgb(self.c["accent"]))[0] * 360
@@ -642,8 +643,16 @@ class Deck:
                 solid = Image.new("RGBA", im.size, tuple(int(color[i:i + 2], 16) for i in (0, 2, 4)) + (255,))
                 solid.putalpha(im.getchannel("A"))
                 solid.save(tinted)
+        if Image is not None:
+            with Image.open(src) as im:
+                self._note_raster("icon", name, im.size[0] / max(size, 0.01))
         for o in self.outs:
             o.icon(src, tinted, x, y, size, color)
+
+    def _note_raster(self, kind, name, ppi, *rest):
+        """Remember a picture and how many of its pixels land on each inch of the slide. Below about 150 it
+        looks soft on a projector or a sharp laptop screen; below 100 it looks blurry anywhere."""
+        self.rasters.append((self.page, kind, name, ppi))
 
     def resolve(self, path):
         if not path:
@@ -680,11 +689,16 @@ class Deck:
                 nh = int(iw / target)
                 top = max(0, int((ih - nh) * 0.35))
                 im = im.crop((0, top, iw, top + nh))
-            if im.size[0] > 1800:
-                im = im.resize((1800, int(1800 / target)))
+            # keep up to 260 pixels per inch of the frame: sharp on a 4K screen, and never scaled up
+            cap = int(w * 260)
+            if im.size[0] > cap:
+                im = im.resize((cap, max(1, int(cap / target))), Image.LANCZOS)
+                # shrinking softens fine detail a little; a light unsharp mask brings it back
+                im = im.filter(ImageFilter.UnsharpMask(radius=1.0, percent=55, threshold=2))
+            self._note_raster("photo", os.path.basename(real), im.size[0] / w, x, y, w, h, im)
             key = hashlib.md5(f"{real}{os.path.getmtime(real)}{w:.2f}{h:.2f}".encode()).hexdigest()[:12]
-            crop = os.path.join(CACHE, f"img-{key}.jpg")
-            im.save(crop, quality=86)
+            crop = os.path.join(CACHE, f"img2-{key}.jpg")
+            im.save(crop, quality=92, subsampling=0)
         self.image(crop, x, y, w, h, shape_r[0], shape_r[1])
 
     def ramp(self, n):
@@ -806,9 +820,9 @@ class Deck:
     def _dots_png(self, dot_color):
         if Image is None:
             return None
-        path = os.path.join(CACHE, f"dots-{self.c['bg']}-{dot_color}.png")
+        path = os.path.join(CACHE, f"dots2-{self.c['bg']}-{dot_color}.png")
         if not os.path.exists(path):
-            scale = 100
+            scale = 220  # pixels per inch, so the texture stays crisp on a big or sharp screen
             im = Image.new("RGB", (int(W * scale), int(H * scale)), tuple(int(self.c["bg"][i:i + 2], 16) for i in (0, 2, 4)))
             d = ImageDraw.Draw(im)
             dot = tuple(int(dot_color[i:i + 2], 16) for i in (0, 2, 4))
@@ -817,7 +831,8 @@ class Deck:
             while yy < im.size[1]:
                 xx = step / 2
                 while xx < im.size[0]:
-                    d.ellipse((xx - 1.3, yy - 1.3, xx + 1.3, yy + 1.3), fill=dot)
+                    r = 1.3 * scale / 100
+                    d.ellipse((xx - r, yy - r, xx + r, yy + r), fill=dot)
                     xx += step
                 yy += step
             im.save(path)
@@ -869,6 +884,9 @@ class Deck:
                 ratio = im.size[0] / im.size[1]
         w = min(height * ratio, 2.2)
         x = left if left is not None else right - w
+        if Image is not None and not path.lower().endswith(".svg"):
+            with Image.open(path) as im:
+                self._note_raster("logo", os.path.basename(path), im.size[0] / w)
         self.image(path, x, top, w, w / ratio)
 
     def ht(self, t):
@@ -933,9 +951,12 @@ class Deck:
         elif isinstance(tr, str):
             style = tr
         elif tr is None:
-            style = "tabs" if len(names) >= 3 and len(slides) >= 8 else None
+            # on by default once the deck has three sections, from the agenda or the slides' kickers
+            kick = {strip_marks(x.get("kicker") or "") for x in slides
+                    if x.get("layout") not in self.FRAMES and x.get("kicker")}
+            style = self.t["style"].get("tracker", "tabs") if len(names) >= 3 or 3 <= len(kick) <= 7 else None
         else:
-            style = "tabs" if tr else None
+            style = self.t["style"].get("tracker", "tabs") if tr is True else ("tabs" if tr else None)
         if style in ("none", "off"):
             style = None
         if style and style not in self.TRACKERS:
@@ -3216,11 +3237,25 @@ def pdf_export(html_path, pptx_path, pdf_path):
 
 
 def sheet_export(html_path, png_path, n):
+    """A contact sheet of every slide, rendered at twice the size so small text and edges can be judged."""
     rows = (n + 2) // 3
     height = 16 + rows * (225 + 16)
     url = "file://" + os.path.abspath(html_path) + "?sheet"
     return chrome_run([f"--screenshot={os.path.abspath(png_path)}", f"--window-size=1264,{height}",
-                       "--virtual-time-budget=4000", url]) and os.path.exists(png_path)
+                       "--force-device-scale-factor=2", "--virtual-time-budget=4000", url]) and os.path.exists(png_path)
+
+
+def shots_export(html_path, folder, n):
+    """Every slide as its own 2560 by 1440 image, for checking that text, icons and edges are sharp."""
+    os.makedirs(folder, exist_ok=True)
+    made = []
+    for k in range(1, n + 1):
+        out = os.path.join(os.path.abspath(folder), f"slide-{k:02d}.png")
+        url = "file://" + os.path.abspath(html_path) + f"?one={k}"
+        if chrome_run([f"--screenshot={out}", "--window-size=1280,720", "--force-device-scale-factor=2",
+                       "--virtual-time-budget=3000", url]) and os.path.exists(out):
+            made.append(out)
+    return made
 
 
 # ---------------------------------------------------------------- commands
@@ -3281,6 +3316,12 @@ def cmd_build(a):
         else:
             print("Could not make a PDF here: no Chrome, Edge or LibreOffice found. Open the HTML file in a browser "
                   "and print it to PDF, or export the .pptx to PDF from PowerPoint, Keynote or Google Slides.")
+    if getattr(a, "shots", False):
+        got = shots_export(html_path, stem + "-shots", len(spec["slides"]))
+        if got:
+            made.append(f"{stem}-shots/  ({len(got)} slides at 2560 by 1440, to check sharpness up close)")
+        else:
+            print("No headless Chrome for slide images; open the HTML file and zoom in instead.")
     if a.sheet:
         png = stem + "-sheet.png"
         if sheet_export(html_path, png, len(spec["slides"])):
@@ -3291,7 +3332,7 @@ def cmd_build(a):
     print(f"Built {len(spec['slides'])} slides in the {theme['name']} theme:")
     for m in made:
         print("  " + m)
-    print("Proof of fonts, colors and layouts:")
+    print("Proof of fonts, colors, sharpness and layouts:")
     used = ", ".join(f for f in sorted(deck.fonts_used, key=lambda f: -deck.fonts_used[f]))
     print(f"  Fonts: {used} only, no spaced out capitals, nothing in a typewriter or terminal style font.")
     for note in theme.get("font_notes", []):
@@ -3313,6 +3354,23 @@ def cmd_build(a):
                           "check these:"))
     for what, pages in sn.items():
         print(f"    {what}, slide{'s' if len(pages) > 1 else ''} {', '.join(map(str, sorted(pages)))}")
+    soft = [r for r in deck.rasters if r[3] < 150]
+    pics = [r for r in deck.rasters if r[1] != "icon"]
+    icons = [r for r in deck.rasters if r[1] == "icon"]
+    line = "  Sharpness: text, shapes, charts and icons are drawn as vectors in the HTML and PDF"
+    if icons:
+        line += f"; icons in the .pptx have at least {min(r[3] for r in icons):.0f} pixels per inch"
+    if pics:
+        line += f"; {len(pics)} picture{'s' if len(pics) > 1 else ''}, the softest at {min(r[3] for r in pics):.0f}"
+    print(line + ("." if not soft else ". Check these:"))
+    seen = set()
+    for page, kind, name, ppi in sorted(soft, key=lambda r: r[3]):
+        if (kind, name) in seen:
+            continue
+        seen.add((kind, name))
+        how = "blurry" if ppi < 100 else "soft on a projector or sharp screen"
+        print(f"    {kind} {name} on slide {page} has {ppi:.0f} pixels per inch where it's shown, so it looks {how}: "
+              f"use one about {150 / max(ppi, 1):.1f} times bigger, or show it smaller")
     print(f"  Layouts: {deck.diagram_count} of {deck.content_count} content slides draw a diagram"
           + (" (the standard is at least half)." if deck.diagram_count * 2 < deck.content_count else "."))
     groups = {}
@@ -3437,6 +3495,7 @@ def main():
     b.add_argument("-o", "--out", help="output path without extension, or a folder")
     b.add_argument("--theme", help="theme name or path, overrides the spec")
     b.add_argument("--sheet", action="store_true", help="also save a contact sheet PNG of every slide")
+    b.add_argument("--shots", action="store_true", help="also save each slide as a 2560 by 1440 PNG, to check sharpness")
     b.add_argument("--no-notes", action="store_true", help="leave speaker notes out (some Keynote versions refuse decks with notes)")
     b.set_defaults(fn=cmd_build)
     d = sub.add_parser("doctor", help="check what is installed and what is missing")

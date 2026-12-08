@@ -24,6 +24,20 @@ These are what make a deck look like a designer made it. The script takes care o
 * Numbers beat adjectives: "31% of miles wasted" beats "a lot of wasted miles".
 * Write plainly. Cut words like "leverage", "synergy", "robust" and "seamless".
 
+## What makes a deck feel designed
+
+Three versions of the same deck taught this. The one that looked plain had good words and good diagrams, but each slide was a page of boxes: a tree with bullets under each branch, a row of arrows, a grid of stat cards, all in the same weight. The two that looked designed shared these habits, and Gilded's Midnight and Studio themes are built around them:
+
+* **One strong canvas.** A deep navy ground or a dotted one, the same from cover to close, so the deck reads as one piece. The cover picture echoes the deck's shapes (an arrow ring for a dark deck, a chain of tiles for a bright one).
+* **A shape on every slide, not a layout of boxes.** A bento grid, a hub, an infinity loop, a roadmap, a big number, a honeycomb, a wave, pillars. The eye lands on the shape first and the words second.
+* **More, shorter pieces.** Rewrite the content to fit the shape: six spokes with one line each read faster than three branches with two bullets each. If a piece needs a second sentence, it goes in the notes.
+* **One hero per slide.** One piece is lifted and filled with the accent: the center of the hub, the big number, the tallest pillar. Everything else stays quiet.
+* **Soft, rounded shapes and calm type.** Rounded cards, circles and pills, with bold sentence case titles rather than heavy capitals.
+* **A tracker that fits the look.** A slim rail down the edge of a dark deck, a bar of named sections along the bottom of a bright one.
+* **No diagram twice.** Each slide gets a different shape, so every slide feels like a new idea.
+
+When in doubt, start from Midnight for a talk or a pitch and Studio for a report or explainer.
+
 ## Picking the layout
 
 Diagrams are the standard. People remember a picture of how points relate far better than a column of them, so ask of every content slide: do these points happen in order, repeat, build on each other, narrow down, branch, or sit on two scales? If so, it's a diagram. Use a list or tiles only when the points truly have no shape, and never for more slides than the diagrams. The build warns when lists and tiles outnumber diagrams.
@@ -74,7 +88,7 @@ Apart from titles, every word on a slide sits on something: a card, a pill, a ti
 
 ## Trackers
 
-A tracker shows the audience where they are. Pick the one that suits the deck:
+A tracker shows the audience where they are. Every deck with three or more sections gets one, in its theme's style, unless the plan turns it off. Pick the one that suits the deck:
 
 * `tabs` for a longer deck with an agenda: the section names stay readable at the top.
 * `steps` for a short deck where the current section's name is enough.
@@ -101,6 +115,16 @@ A tracker shows the audience where they are. Pick the one that suits the deck:
 * Prefer columns for time, bars for ranking long labels, lines for trends with many points, a doughnut for a share of five parts or fewer.
 * Round the numbers and set `number_format` so labels read like "$49k" or "42%".
 * Never invent data. If you don't have the numbers, ask, or label the slide clearly as an example.
+
+## Sharpness
+
+Every slide should look crisp on a 4K screen and a projector, not just a laptop.
+
+* Text, shapes, charts and icons are drawn as vectors, so they stay sharp at any size. Nothing to do there.
+* Photos and logos need enough pixels for the space they fill. The proof flags anything under 150 pixels per inch of slide as soft and under 100 as blurry. A full bleed photo needs about 2,000 pixels across; a photo in a third of the slide, about 700.
+* Never make a small picture bigger to sharpen it. Ask for the original, find a larger copy, or show it smaller.
+* Logos look best as SVG, or a PNG at least 600 pixels wide.
+* Build with `--shots` and look at a few slides up close before the deck goes out, or hand the plan to the sharpness checker in `agent.md`.
 
 ## Images
 

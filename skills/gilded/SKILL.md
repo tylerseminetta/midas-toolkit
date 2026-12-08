@@ -34,7 +34,7 @@ Send one short message with every open question and a default for each, so the p
 > Happy to build this. A few quick things, or just say go and I'll use the defaults:
 > 1. Who is it for, and what should they think or do afterwards? (default: a general business audience)
 > 2. Roughly how many slides? (default: 10 to 12)
-> 3. Look: Cobalt, Iris, Tide, Studio, Ember, Glacier or Midnight (dark), or send your logo or brand colors (default: I'll pick one that fits)
+> 3. Look: Midnight (bold and dark) or Studio (a bright infographic look on a dotted canvas), or Cobalt, Iris, Tide, Ember or Glacier, or send your logo or brand colors (default: Midnight for a talk or pitch, Studio for a report or explainer)
 > 4. Photos: yours, free stock photos, or none and I'll use icons and shapes (default: icons and shapes)
 
 If they ask to polish an existing deck, ask only about the look and anything that must stay. Never ask about the file type yet; that comes at the end.
@@ -43,15 +43,17 @@ If they say to skip the questions or use the defaults, skip them: pick the theme
 
 Theme guide (run `python3 scripts/gilded.py themes` for the full list):
 
+Midnight and Studio are the two to reach for first. They give a deck one strong look from cover to close, and their defaults already pick the cover picture, the tracker and the label style that suit them.
+
 | Theme | Feels like | Good for |
 |---|---|---|
+| midnight | deep navy canvas, glowing color, raised cards, an arrow ring cover and a rail tracker | keynotes, pitches, launches, anything shown on a big screen |
+| studio | dotted canvas, black and electric blue, tag kickers, a tiles cover and a bar tracker | reports, explainers, brand and creative work, infographics |
 | cobalt | light gray, cobalt blue, crisp | pitch decks, strategy, product, sales |
 | iris | white and periwinkle, charcoal feature slides | company overviews, plans, team and culture |
 | tide | navy fading into teal, calm | reports, finance, operations, anything with tables |
-| studio | dotted canvas, black and electric blue | brand, creative, launches |
 | ember | cream and terracotta with serif titles | stories, talks, nonprofits, education |
 | glacier | bold capital titles, white and bright sky blue, square edges | launches, agencies, tech and creative pitches |
-| midnight | deep navy canvas, glowing color, raised cards | keynotes, launches, anything shown on a big screen |
 
 If they send a logo, run `python3 scripts/gilded.py brand path/to/logo.png` to get a suggested accent color, then put it in the plan file's `brand` block. If they give hex colors, use them directly.
 
@@ -69,7 +71,8 @@ The short version:
 * Never invent numbers, quotes, names or logos. If a slide needs data you don't have, ask, or mark it plainly as a placeholder in round brackets, like (Your name), and tell the person. Square brackets would color the words instead.
 * Vary the layouts. Never put two list or tile slides in a row, and use at least one showpiece (`hub`, `bento`, `showcase`, `feature` or `mosaic`) in a longer deck.
 * No loose text. Apart from titles, every word sits on a card, pill or shape joined to the part of the diagram it describes. The layouts do this on their own, so keep each label to a title and one short line.
-* Give every deck a tracker so the audience knows where they are: `"tracker": "tabs"`, `"steps"`, `"bar"`, `"rail"` or `"line"`. Its sections are the `agenda` items, or the slides' kickers when there is no agenda, so give each content slide a short kicker. For a deck of eight slides or more, add an `agenda` too.
+* Every deck with three or more sections gets a tracker on its own, in the theme's style, so the audience knows where they are. Pick another with `"tracker": "tabs"`, `"steps"`, `"bar"`, `"rail"` or `"line"`, or turn it off with `false`. Its sections are the `agenda` items, or the slides' kickers when there is no agenda, so give each content slide a short kicker that names its section. For a deck of eight slides or more, add an `agenda` too.
+* Make each slide a shape, not a page of boxes. Rewrite the content into more, shorter pieces (six spokes of one line each beat three branches of two bullets each), give the slide one hero piece in the accent, and don't use the same diagram twice in a deck. The design rules explain why this is what makes a deck feel designed.
 
 ### 3. Build the preview and check it
 
@@ -77,10 +80,11 @@ The short version:
 python3 scripts/gilded.py build deck.json --sheet
 ```
 
-This writes `deck.html` (the preview) and, when headless Chrome is available, `deck-sheet.png`, a contact sheet of every slide. Read the warnings it prints: text that may overflow, missing images, unknown icons or layouts. Fix them in `deck.json` and build again. Every build ends with a proof of fonts, colors and layouts. Read it every time, and fix what it flags before you show the deck:
+This writes `deck.html` (the preview) and, when headless Chrome is available, `deck-sheet.png`, a contact sheet of every slide. Read the warnings it prints: text that may overflow, missing images, unknown icons or layouts. Fix them in `deck.json` and build again. Every build ends with a proof of fonts, colors, sharpness and layouts. Read it every time, and fix what it flags before you show the deck:
 
 * **Fonts**: only the theme's two fonts, never a typewriter or terminal style font, and never spaced out capitals. Anything else is swapped or removed on its own, and the proof says where. Text under 10 pt is flagged: cut words so it can be bigger.
 * **Colors**: every text and icon is checked against what sits behind it and fixed if it would be hard to read. Orange and yellow are deepened toward red, never toward brown. Shapes that vanish into what is behind them, and fills that turn muddy brown, are flagged. If you set brand colors, a long list of fixes means the colors fight each other, so pick a deeper or lighter accent.
+* **Sharpness**: text, shapes, charts and icons are vectors in the HTML and PDF, and icons in the .pptx are drawn big enough to stay crisp. Every photo and logo is checked for how many of its pixels land on each inch of the slide: under 150 is flagged as soft, under 100 as blurry. Ask for a bigger original or show it smaller; never make a picture bigger to sharpen it.
 * **Layouts**: how many content slides draw a diagram. The standard is at least half, and in practice most; the proof warns below that and names the diagram to use.
 
 Then look at the slides, either the contact sheet or the HTML, and check:
@@ -89,6 +93,7 @@ Then look at the slides, either the contact sheet or the HTML, and check:
 * Every slide has one clear focal point, and the accent color marks only that.
 * Titles are short and say the point. The deck tells a story from start to finish.
 * No slide is crowded. If one is, split it or move detail into notes.
+* Everything is sharp. Add `--shots` to the build to save every slide as its own 2560 by 1440 image, and look at a few up close: icons, photos, thin lines and the edges of shapes should be crisp. [agent.md](agent.md) is a sharpness checker that does this whole pass for you: hand it the plan file before the deck goes out, or load it as a helper if your app supports them.
 
 ### 4. Show it and take changes
 

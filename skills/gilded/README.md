@@ -28,8 +28,9 @@ It only uses fonts every computer has (Arial, Georgia, Verdana, Trebuchet MS and
 * Seven themes: Cobalt, Iris, Tide, Studio, Ember, Glacier and Midnight, a dark one. Five trackers show the audience where they are. Or send your logo or brand colors and it matches them.
 * Every text and icon color is checked against what sits behind it on every build, so nothing comes out hard to read, even with your own brand colors.
 * About forty layouts, mostly diagrams: process arrows, a funnel, a roadmap, a tree, a quadrant, an arrow ring, an infinity loop, a wave, stacked layers, a target, a honeycomb, pillars, rising steps, petals, plus big numbers in progress rings or on floating cards, poster slides with one giant word, diamond mosaics, icon tiles, a hub diagram, bento grids, browser, phone and chat mockups, steps, timelines, cycles, pyramids, Venn diagrams, real charts, tables, pricing columns, comparison grids, photo slides, team, quotes.
-* A tracker along the top of longer decks that shows the sections and lights up where you are.
-* 73 free icons, built in.
+* A tracker on any deck with three or more sections that shows where you are, along the top, the bottom or down the side.
+* 73 free icons, built in, drawn as vectors so they stay sharp at any size.
+* Sharp on any screen. Every build checks each photo and logo for enough pixels and says which ones will look soft or blurry. A sharpness checker (`agent.md`) can go over a finished deck slide by slide, up close, before it goes out.
 * Your own photos, free stock photos if you ask (with credits in the speaker notes), or none, and the deck still looks finished.
 * PowerPoint files with real, editable text, shapes, charts and tables, and speaker notes. They open in PowerPoint, Keynote and Google Slides.
 

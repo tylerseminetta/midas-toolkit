@@ -244,10 +244,12 @@ class HtmlOut:
                   f'width:{px(w)};height:{px(h)};object-fit:cover;{r}">')
 
     def icon(self, src, tinted, x, y, size, color):
-        # A CSS mask tints the plain icon, so this works without Pillow too.
+        # A CSS mask tints the plain icon, so this works without Pillow too. The vector version is used when
+        # it ships beside the PNG, so icons stay sharp at any zoom and in the PDF.
         name = "ic-" + os.path.splitext(os.path.basename(src))[0]
         if name not in self.icon_css:
-            uri = self.data_uri(src)
+            svg = os.path.splitext(src)[0] + ".svg"
+            uri = self.data_uri(svg if os.path.exists(svg) else src)
             self.icon_css[name] = (f".{name}{{-webkit-mask:url({uri}) center/contain no-repeat;"
                                    f"mask:url({uri}) center/contain no-repeat}}")
         self._add(f'<div class="e {name}" style="left:{px(x)};top:{px(y)};width:{px(size)};height:{px(size)};'
@@ -499,6 +501,9 @@ PAGE = """<!DOCTYPE html>
   var i = 0;
   if (q.indexOf('print') > -1) { document.body.className = 'print'; return; }
   if (q.indexOf('sheet') > -1) { document.body.className = 'sheet'; return; }
+  var one = q.match(/one=(\\d+)/);
+  if (one) { document.body.className = 'print';
+             slides.forEach(function (el, k) { if (k !== +one[1] - 1) el.style.display = 'none'; }); return; }
   var m = location.hash.match(/(\\d+)/); if (m) i = Math.min(slides.length - 1, Math.max(0, +m[1] - 1));
   function fit() {
     var s = Math.min(window.innerWidth / {{W}}, (window.innerHeight - 10) / {{H}}) * 0.96;

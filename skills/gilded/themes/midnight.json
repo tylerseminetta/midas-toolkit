@@ -17,5 +17,6 @@
     "ramp": ["A9C7FF", "7AA9FF", "5E99FF", "4C8DFF", "2F6AE0", "1D4AAD"]
   },
   "style": {"corners": "round", "shadow": true, "background": "plain", "chrome": "pill", "tile_shape": "rounded",
-            "cover": "dark"}
+            "cover": "dark",
+            "cover_art": "rings", "tracker": "rail"}
 }

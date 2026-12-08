@@ -51,7 +51,8 @@
         }
       ],
       "highlight": 0,
-      "notes": "Numbers from our survey of 140 fleets."
+      "notes": "Numbers from our survey of 140 fleets.",
+      "kicker": "The problem"
     },
     {
       "layout": "hub",
@@ -82,7 +83,8 @@
           "text": "Miles, on time rate, cost"
         }
       ],
-      "notes": ""
+      "notes": "",
+      "kicker": "Our product"
     },
     {
       "layout": "process",
@@ -108,7 +110,8 @@
           "title": "Confirm",
           "text": "Photo proof and a text to the customer."
         }
-      ]
+      ],
+      "kicker": "Our product"
     },
     {
       "layout": "chart",
@@ -142,7 +145,8 @@
       "takeaway": {
         "value": "$49k",
         "text": "Monthly recurring revenue in December, up from $12k in July."
-      }
+      },
+      "kicker": "Traction so far"
     },
     {
       "layout": "timeline",
@@ -169,7 +173,8 @@
           "text": "Scale sales across the region"
         }
       ],
-      "highlight": 3
+      "highlight": 3,
+      "kicker": "Traction so far"
     },
     {
       "layout": "columns",
@@ -207,7 +212,8 @@
           "note": "Couriers and grocers"
         }
       ],
-      "highlight": 1
+      "highlight": 1,
+      "kicker": "Business model"
     },
     {
       "layout": "matrix",
@@ -259,7 +265,8 @@
           ]
         }
       ],
-      "highlight": 0
+      "highlight": 0,
+      "kicker": "Business model"
     },
     {
       "layout": "team",
@@ -280,7 +287,8 @@
           "role": "Head of Sales",
           "text": "Sold to 300 local retailers"
         }
-      ]
+      ],
+      "kicker": "The team"
     },
     {
       "layout": "big_number",
@@ -300,7 +308,8 @@
           "title": "Operations",
           "text": "20 percent, for onboarding and support"
         }
-      ]
+      ],
+      "kicker": "The ask"
     },
     {
       "layout": "quote",
