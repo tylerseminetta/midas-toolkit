@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!--
+  The hero image at the top of the main README: every skill's own hero in one picture.
+  Render it:  .github/scripts/make_hero.sh examples/hero.html   (writes examples/hero.png)
+  When a skill is added, add its tile below.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1600px;height:900px;overflow:hidden}
+body{background:#ffffff;color:#17140f;font-family:"Avenir Next","Helvetica Neue",Arial,sans-serif;padding:0 64px 14px;position:relative;display:flex;flex-direction:column;justify-content:center}
+body::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:#9a6b00}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:48px;margin-bottom:64px}
+h1{font-size:104px;line-height:.95;font-weight:800;letter-spacing:-.03em}
+h2{font-size:34px;font-weight:600;margin-top:18px}
+p{font-size:25px;line-height:1.4;color:#4a443a;max-width:560px;text-align:right}
+p b{color:#9a6b00;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:24px 20px}
+.grid img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;box-shadow:0 6px 22px rgba(23,20,15,.16);border:1px solid #e7e1d6;display:block}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1>Midas Toolkit</h1><h2>AI skills and agents to boost your productivity</h2></div>
+  <p><b>Ten free skills</b> for Claude, ChatGPT and Codex. Download one zip, add it to your AI, and ask for the job.</p>
+</div>
+<div class="grid">
+  <img src="touchstone/hero.png"><img src="prospector/hero.png"><img src="gilded/hero.png"><img src="spotlight/hero.png"><img src="foundry/hero.png">
+  <img src="sluice/hero.png"><img src="watchtower/hero.png"><img src="midas-touch/hero.png"><img src="chamberlain/hero.png"><img src="herald/hero.png">
+</div>
+</body>
+</html>

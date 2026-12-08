@@ -6,7 +6,7 @@ This file is for AI agents working in this repo. If you're a person, the [README
 
 * `skills/` has one folder per skill. Every folder holds a SKILL.md with the instructions for that skill. Some folders also have scripts, templates or reference files that SKILL.md points to.
 * Agents live inside their skill's folder as `agent.md`. Each one sets up a helper with its own role and instructions, and its skill can do the same job without it.
-* `docs/` has the templates for new skills and agents.
+* `docs/` has the templates for new skills, agents and pages, and `page-format.md`, the layout every skill page follows.
 * `examples/` has before and after screenshots and demo clips. You don't need these to do the work.
 
 ## How to find a skill
@@ -49,6 +49,7 @@ Read the `agent.md` in the skill's folder. The frontmatter has its name and desc
 * [agentname](skills/agentname/agent.md): what it does
 -->
 
+* [gilded](skills/gilded/agent.md): Gilded's finishing checker as a Claude Code agent. It checks a finished deck for sharp slides and fitting icons, and fixes what it can.
 * [midas-touch](skills/midas-touch/agent.md): the Midas Touch daily automator as a Claude Code agent, with its scanner built in.
 * [chamberlain](skills/chamberlain/agent.md): the Chamberlain chief of staff as a Claude Code agent.
 * [herald](skills/herald/agent.md): the Herald ad campaign manager as a Claude Code agent.
