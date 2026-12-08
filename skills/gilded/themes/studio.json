@@ -16,5 +16,6 @@
     "dark_muted": "9A9DA6",
     "ramp": ["B9BEC9", "8B90A0", "0B0B0F", "3B4BFF", "2A37D6", "1B25A6"]
   },
-  "style": {"corners": "round", "shadow": true, "background": "dots", "chrome": "footer", "tile_shape": "rounded"}
+  "style": {"corners": "round", "shadow": true, "background": "dots", "chrome": "footer", "tile_shape": "rounded",
+            "kicker": "pill", "cover": "light", "cover_art": "tiles", "tracker": "bar"}
 }

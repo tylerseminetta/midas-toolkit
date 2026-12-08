@@ -60,27 +60,30 @@
       ]
     },
     {
-      "layout": "two_column",
+      "layout": "tree",
       "kicker": "What it is",
       "title": "A skill teaches one job, an [agent] adds a helper",
-      "highlight": 1,
-      "columns": [
+      "root": {
+        "title": "Midas Toolkit",
+        "icon": "sparkles"
+      },
+      "items": [
         {
-          "heading": "Skill",
           "icon": "book-open",
-          "bullets": [
-            "A folder with a SKILL.md inside",
+          "title": "Skill",
+          "text": "A folder with a SKILL.md inside",
+          "items": [
             "Teaches your AI one job",
-            "Works in any app that takes skills"
+            "Works in any app with skills"
           ]
         },
         {
-          "heading": "Agent",
           "icon": "users",
-          "bullets": [
-            "A helper with its own role",
+          "title": "Agent",
+          "text": "A helper with its own role",
+          "items": [
             "Comes inside its skill's zip",
-            "Offered the first time in Claude Code"
+            "Offered first in Claude Code"
           ]
         }
       ],
@@ -162,28 +165,29 @@
       "notes": "The screen is a sketch of a dashboard, not real data."
     },
     {
-      "layout": "two_column",
+      "layout": "process",
       "kicker": "What's inside",
       "title": "Get past the screen, [then apply]",
-      "highlight": 0,
-      "columns": [
+      "steps": [
         {
-          "heading": "Touchstone",
           "icon": "shield-check",
-          "bullets": [
-            "Reads your resume like a hiring system",
-            "Gives a pass or reject verdict",
-            "Rewrites it honestly"
-          ]
+          "title": "Screen",
+          "text": "Touchstone reads your resume like a hiring system"
         },
         {
-          "heading": "Prospector",
+          "icon": "file-text",
+          "title": "Rewrite",
+          "text": "Touchstone fixes it, honestly"
+        },
+        {
+          "icon": "search",
+          "title": "Find",
+          "text": "Prospector finds roles that fit you"
+        },
+        {
           "icon": "briefcase",
-          "bullets": [
-            "Finds roles that fit you",
-            "Tailors your resume for each",
-            "Stops before every submit"
-          ]
+          "title": "Apply",
+          "text": "Prospector fills the form and stops before submit"
         }
       ],
       "notes": "Prospector needs Touchstone. It fills in applications on the employer's own site and stops before every submit, account and password."
@@ -269,16 +273,11 @@
       "notes": "Agents come inside their skill's zip. In Claude Code, the first time you use one, it offers to add the agent too. Everywhere else, the skill does the job on its own. Other agents can paste a SKILL.md into their custom instructions, and agents that read AGENTS.md, like Cursor, can use a clone of the repo."
     },
     {
-      "layout": "bento",
+      "layout": "petals",
       "kicker": "Why you can trust it",
       "title": "No surprises [before you install]",
-      "cards": [
-        {
-          "icon": "shield-check",
-          "value": "4",
-          "title": "Things every skill's page tells you",
-          "text": "Up front, before you download anything."
-        },
+      "center": "Every page",
+      "items": [
         {
           "icon": "eye",
           "title": "What it reads",
@@ -300,7 +299,7 @@
           "text": "Delete one folder"
         }
       ],
-      "notes": "To remove a skill, delete its folder from your skills folder, or remove it from Skills in Claude.ai or ChatGPT."
+      "notes": "Every skill's page tells you these four things up front, before you download anything. To remove a skill, delete its folder from your skills folder, or remove it from Skills in Claude.ai or ChatGPT."
     },
     {
       "layout": "statement",

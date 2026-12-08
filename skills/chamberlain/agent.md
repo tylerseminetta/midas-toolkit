@@ -316,19 +316,26 @@ The weekday picks the edition, unless `SETUP.md` turned the Monday and Friday ed
 1. **Find the project** in `PROJECTS.md` by id or name. If it's missing or unclear, ask which one and offer the projects from the last moves.
 2. **Gather, read only:** its `CLAUDE.md` or `AGENTS.md`, the top of its `README.md` and any plan or spec file, its ledger entry, its scan, its last five `LOG.md` entries, and `git log -10 --oneline`.
 3. **Settle the goal.** Use the one they gave. Otherwise take this project's move from the last review. If it's still unclear, ask one question.
-4. **Write** `briefs/<id>-YYYY-MM-DD.md`, under 40 lines:
+4. **Write** `briefs/<id>-YYYY-MM-DD.md`, under 40 lines, with a blank line between fields:
 
    ```markdown
    # <Project>: <goal in a few words>
 
    Goal: one sentence.
+
    Done when:
    * checks the person can verify
+
    Current state: branch, PRs, uncommitted changes, last session's Next (facts only)
+
    Start here: the files or commands that matter
+
    Rules for this project: carried from its CLAUDE.md or AGENTS.md
+
    Out of scope: what to leave alone
+
    Questions to settle first: only real ones
+
    When finished: ask Chamberlain to wrap up
    ```
 
@@ -346,8 +353,11 @@ Run inside the project session that's ending. Only write in the home base. If an
    ```markdown
    ## YYYY-MM-DD HH:MM · <id> · <branch>
    Done: what actually changed, with PR numbers. Only what tool results show and what the person said in this session.
+
    State: branch, PR (draft or ready), uncommitted changes
+
    Next: the next concrete step
+
    For you: decisions or blockers, or none
    ```
 
