@@ -25,4 +25,4 @@ The whole page in each layout.
 * [Briefing](layout-briefing.png), in Paper light: one column that reads like a morning paper.
 * [Bento](layout-bento.png), in Harbor dark: one big focus tile with boxes around it.
 * [Console](layout-console.png), in Evergreen dark: monospace and flat.
-* [Bento on a phone](phone-bento.png), in Ember dark.
+* [Bento on a phone](phone-bento.png), in Ember dark, full length.
