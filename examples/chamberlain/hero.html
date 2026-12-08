@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!--
+  The hero image at the top of every Midas skill page.
+  1. Copy this file into examples/<name>/hero.html.
+  2. Fill in the three text lines and point the images at real output from the skill.
+     Use class "two" on <body> for a wide shot plus a tall phone shot, or "one" for a single wide shot.
+  3. Render it:  .github/scripts/make_hero.sh examples/<name>/hero.html
+     That writes examples/<name>/hero.png at 1600x900.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1600px;height:900px;overflow:hidden}
+body{background:#ffffff;color:#17140f;font-family:"Avenir Next","Helvetica Neue",Arial,sans-serif;display:grid;grid-template-columns:560px 1fr;gap:56px;padding:72px 72px 0 80px;position:relative}
+body::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:#9a6b00}
+.text{display:flex;flex-direction:column;justify-content:center;padding-bottom:84px}
+.kit{font-size:22px;font-weight:600;color:#9a6b00;letter-spacing:.01em;margin-bottom:18px}
+h1{font-size:96px;line-height:1;font-weight:800;letter-spacing:-.03em}
+h2{font-size:34px;line-height:1.15;font-weight:600;margin-top:14px;color:#3a352c}
+p{font-size:25px;line-height:1.4;color:#5f5a50;margin-top:28px;max-width:30ch}
+.shots{position:relative}
+.wide{position:absolute;left:0;top:24px;width:100%;height:700px;border-radius:18px;overflow:hidden;border:1px solid #e3ded3;box-shadow:0 30px 60px -30px rgba(23,20,15,.35)}
+.wide img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.tall{position:absolute;right:-12px;bottom:-40px;width:270px;height:600px;border-radius:34px;overflow:hidden;border:10px solid #17140f;background:#17140f;box-shadow:0 30px 60px -24px rgba(23,20,15,.45)}
+.tall img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block;border-radius:24px}
+body.one .tall{display:none}
+body.two .wide{width:calc(100% - 150px)}
+h1{font-size:84px}
+</style>
+</head>
+<body class="two">
+  <div class="text">
+    <div class="kit">Midas Toolkit</div>
+    <h1>Chamberlain</h1>
+    <h2>Chief of Staff</h2>
+    <p>Tells you what matters today and your top three moves. It never touches your work.</p>
+  </div>
+  <div class="shots">
+    <div class="wide"><img src="hero-week-ahead.png" alt=""></div>
+    <div class="tall"><img src="gallery/tuesday-phone.png" alt=""></div>
+  </div>
+</body>
+</html>
