@@ -1,0 +1,528 @@
+{
+  "about": {
+    "source": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States",
+    "pages": 1,
+    "user_agent": "Sluice/1.0 (+https://github.com/tylerseminetta/midas-toolkit)",
+    "requests": 1,
+    "pages_from_cache": 1,
+    "stopped_early": null,
+    "more_pages_left": false,
+    "rows": 64,
+    "checks": [],
+    "scraped_at": "2026-12-08T17:40:50+00:00"
+  },
+  "rows": [
+    {
+      "name": "Acadia",
+      "state": "Maine",
+      "established": "February 26, 1919",
+      "area_acres": "49071.40",
+      "visitors_2025": "4079318",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "American Samoa",
+      "state": "American Samoa",
+      "established": "October 31, 1988",
+      "area_acres": "8256.67",
+      "visitors_2025": "43258",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Arches",
+      "state": "Utah",
+      "established": "November 12, 1971",
+      "area_acres": "76678.98",
+      "visitors_2025": "1511740",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Badlands",
+      "state": "South Dakota",
+      "established": "November 10, 1978",
+      "area_acres": "242755.94",
+      "visitors_2025": "1139361",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Big Bend",
+      "state": "Texas",
+      "established": "June 12, 1944",
+      "area_acres": "801163.21",
+      "visitors_2025": "568104",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Biscayne",
+      "state": "Florida",
+      "established": "June 28, 1980",
+      "area_acres": "172971.11",
+      "visitors_2025": "486567",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Black Canyon of the Gunnison",
+      "state": "Colorado",
+      "established": "October 21, 1999",
+      "area_acres": "30779.83",
+      "visitors_2025": "250086",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Bryce Canyon",
+      "state": "Utah",
+      "established": "February 25, 1928",
+      "area_acres": "35835.08",
+      "visitors_2025": "1967367",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Canyonlands",
+      "state": "Utah",
+      "established": "September 12, 1964",
+      "area_acres": "337597.83",
+      "visitors_2025": "796057",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Capitol Reef",
+      "state": "Utah",
+      "established": "December 18, 1971",
+      "area_acres": "241904.50",
+      "visitors_2025": "1388476",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Carlsbad Caverns",
+      "state": "New Mexico",
+      "established": "May 14, 1930",
+      "area_acres": "46766.45",
+      "visitors_2025": "410778",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Channel Islands",
+      "state": "California",
+      "established": "March 5, 1980",
+      "area_acres": "249561.00",
+      "visitors_2025": "227186",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Chiricahua",
+      "state": "Arizona",
+      "established": "October 20, 2026",
+      "area_acres": "12024.73",
+      "visitors_2025": "70406",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Congaree",
+      "state": "South Carolina",
+      "established": "November 10, 2003",
+      "area_acres": "26692.60",
+      "visitors_2025": "287833",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Crater Lake",
+      "state": "Oregon",
+      "established": "May 22, 1902",
+      "area_acres": "183224.05",
+      "visitors_2025": "632242",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Cuyahoga Valley",
+      "state": "Ohio",
+      "established": "October 11, 2000",
+      "area_acres": "32571.89",
+      "visitors_2025": "3025325",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Death Valley",
+      "state": "California",
+      "established": "October 31, 1994",
+      "area_acres": "3408395.63",
+      "visitors_2025": "1320134",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Denali",
+      "state": "Alaska",
+      "established": "February 26, 1917",
+      "area_acres": "4740911.16",
+      "visitors_2025": "543300",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Dry Tortugas",
+      "state": "Florida",
+      "established": "October 26, 1992",
+      "area_acres": "64701.22",
+      "visitors_2025": "89355",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Everglades",
+      "state": "Florida",
+      "established": "May 30, 1934",
+      "area_acres": "1508938.57",
+      "visitors_2025": "778198",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Gates of the Arctic",
+      "state": "Alaska",
+      "established": "December 2, 1980",
+      "area_acres": "7523897.45",
+      "visitors_2025": "14923",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Gateway Arch",
+      "state": "Missouri",
+      "established": "February 22, 2018",
+      "area_acres": "91",
+      "visitors_2025": "2209028",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Glacier",
+      "state": "Montana",
+      "established": "May 11, 1910",
+      "area_acres": "1013126.39",
+      "visitors_2025": "3136557",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Glacier Bay",
+      "state": "Alaska",
+      "established": "December 2, 1980",
+      "area_acres": "3223383.43",
+      "visitors_2025": "740044",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Grand Canyon",
+      "state": "Arizona",
+      "established": "February 26, 1919",
+      "area_acres": "1201647.03",
+      "visitors_2025": "4430653",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Grand Teton",
+      "state": "Wyoming",
+      "established": "February 26, 1929",
+      "area_acres": "310044.36",
+      "visitors_2025": "3800648",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Great Basin",
+      "state": "Nevada",
+      "established": "October 27, 1986",
+      "area_acres": "77180.00",
+      "visitors_2025": "161210",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Great Sand Dunes",
+      "state": "Colorado",
+      "established": "September 24, 2004",
+      "area_acres": "107345.73",
+      "visitors_2025": "432498",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Great Smoky Mountains",
+      "state": "North Carolina",
+      "established": "June 15, 1934",
+      "area_acres": "522426.88",
+      "visitors_2025": "11527939",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Guadalupe Mountains",
+      "state": "Texas",
+      "established": "September 30, 1972",
+      "area_acres": "86367.10",
+      "visitors_2025": "206423",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Haleakalā",
+      "state": "Hawaii",
+      "established": "July 1, 1961",
+      "area_acres": "33488.98",
+      "visitors_2025": "853711",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Hawaiʻi Volcanoes",
+      "state": "Hawaii",
+      "established": "August 1, 1916",
+      "area_acres": "344812.18",
+      "visitors_2025": "1877854",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Hot Springs",
+      "state": "Arkansas",
+      "established": "March 4, 1921",
+      "area_acres": "5554.15",
+      "visitors_2025": "2494611",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Indiana Dunes",
+      "state": "Indiana",
+      "established": "February 15, 2019",
+      "area_acres": "15349.08",
+      "visitors_2025": "2629497",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Isle Royale",
+      "state": "Michigan",
+      "established": "April 3, 1940",
+      "area_acres": "571790.30",
+      "visitors_2025": "29091",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Joshua Tree",
+      "state": "California",
+      "established": "October 31, 1994",
+      "area_acres": "795155.85",
+      "visitors_2025": "2932644",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Katmai",
+      "state": "Alaska",
+      "established": "December 2, 1980",
+      "area_acres": "3674529.33",
+      "visitors_2025": "34479",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Kenai Fjords",
+      "state": "Alaska",
+      "established": "December 2, 1980",
+      "area_acres": "669650.05",
+      "visitors_2025": "425369",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Kings Canyon",
+      "state": "California",
+      "established": "March 4, 1940",
+      "area_acres": "461901.20",
+      "visitors_2025": "779791",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Kobuk Valley",
+      "state": "Alaska",
+      "established": "December 2, 1980",
+      "area_acres": "1750716.16",
+      "visitors_2025": "7786",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Lake Clark",
+      "state": "Alaska",
+      "established": "December 2, 1980",
+      "area_acres": "2619816.49",
+      "visitors_2025": "19778",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Lassen Volcanic",
+      "state": "California",
+      "established": "August 9, 1916",
+      "area_acres": "106589.02",
+      "visitors_2025": "504777",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Mammoth Cave",
+      "state": "Kentucky",
+      "established": "July 1, 1941",
+      "area_acres": "72472.87",
+      "visitors_2025": "660734",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Mesa Verde",
+      "state": "Colorado",
+      "established": "June 29, 1906",
+      "area_acres": "52485.17",
+      "visitors_2025": "463130",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Mount Rainier",
+      "state": "Washington",
+      "established": "March 2, 1899",
+      "area_acres": "236381.64",
+      "visitors_2025": "1635342",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "New River Gorge",
+      "state": "West Virginia",
+      "established": "December 27, 2020",
+      "area_acres": "7021",
+      "visitors_2025": "1958440",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "North Cascades",
+      "state": "Washington",
+      "established": "October 2, 1968",
+      "area_acres": "504780.94",
+      "visitors_2025": "46925",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Olympic",
+      "state": "Washington",
+      "established": "June 29, 1938",
+      "area_acres": "922649.41",
+      "visitors_2025": "3584187",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Petrified Forest",
+      "state": "Arizona",
+      "established": "December 9, 1962",
+      "area_acres": "221390.21",
+      "visitors_2025": "315951",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Pinnacles",
+      "state": "California",
+      "established": "January 10, 2013",
+      "area_acres": "26685.73",
+      "visitors_2025": "343208",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Redwood",
+      "state": "California",
+      "established": "October 2, 1968",
+      "area_acres": "138999.37",
+      "visitors_2025": "1202480",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Rocky Mountain",
+      "state": "Colorado",
+      "established": "January 26, 1915",
+      "area_acres": "265847.74",
+      "visitors_2025": "4171431",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Saguaro",
+      "state": "Arizona",
+      "established": "October 14, 1994",
+      "area_acres": "92876.75",
+      "visitors_2025": "847749",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Sequoia",
+      "state": "California",
+      "established": "September 25, 1890",
+      "area_acres": "404062.63",
+      "visitors_2025": "1378337",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Shenandoah",
+      "state": "Virginia",
+      "established": "December 26, 1935",
+      "area_acres": "200445.92",
+      "visitors_2025": "1682152",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Theodore Roosevelt",
+      "state": "North Dakota",
+      "established": "November 10, 1978",
+      "area_acres": "70446.89",
+      "visitors_2025": "729893",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Virgin Islands",
+      "state": "U.S. Virgin Islands",
+      "established": "August 2, 1956",
+      "area_acres": "15052.33",
+      "visitors_2025": "471074",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Voyageurs",
+      "state": "Minnesota",
+      "established": "April 8, 1975",
+      "area_acres": "218222.35",
+      "visitors_2025": "206326",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "White Sands",
+      "state": "New Mexico",
+      "established": "December 20, 2019",
+      "area_acres": "146344.31",
+      "visitors_2025": "659742",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Wind Cave",
+      "state": "South Dakota",
+      "established": "January 9, 1903",
+      "area_acres": "33970.84",
+      "visitors_2025": "606258",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Wrangell–St. Elias",
+      "state": "Alaska",
+      "established": "December 2, 1980",
+      "area_acres": "8323146.48",
+      "visitors_2025": "108840",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Yellowstone",
+      "state": "Wyoming",
+      "established": "March 1, 1872",
+      "area_acres": "2219790.71",
+      "visitors_2025": "4762988",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Yosemite",
+      "state": "California",
+      "established": "October 1, 1890",
+      "area_acres": "761747.50",
+      "visitors_2025": "4278413",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    },
+    {
+      "name": "Zion",
+      "state": "Utah",
+      "established": "November 19, 1919",
+      "area_acres": "147242.66",
+      "visitors_2025": "4984525",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States"
+    }
+  ]
+}

@@ -20,7 +20,7 @@
     ],
     "distinct_days": 9,
     "first": "2026-11-10",
-    "last": "2026-12-04",
+    "last": "2026-12-07",
     "median_minutes_until_next_ask": 11.0
    },
    {
@@ -38,7 +38,7 @@
    },
    {
     "count": 5,
-    "example": "Summarize what changed in bakery-site last week and draft a short status update for the team",
+    "example": "Summarize last week's changes in bakery-site and draft a short status update for the team",
     "projects": [
      "bakery-site"
     ],
@@ -70,7 +70,8 @@
     ],
     "distinct_days": 3,
     "first": "2026-11-10",
-    "last": "2026-11-26",
+    "last": "2026-12-08",
+    "usual_day": "Tue",
     "usual_hour": 17,
     "median_minutes_until_next_ask": 8.0
    },
@@ -85,18 +86,6 @@
     "last": "2026-12-03",
     "usual_hour": 13,
     "median_minutes_until_next_ask": 3.0
-   },
-   {
-    "count": 3,
-    "example": "deploy the site",
-    "projects": [
-     "bakery-site"
-    ],
-    "distinct_days": 3,
-    "first": "2026-11-24",
-    "last": "2026-12-03",
-    "usual_hour": 11,
-    "median_minutes_until_next_ask": 5.0
    }
   ],
   "repeated_corrections": [
@@ -116,10 +105,11 @@
     "count": 2,
     "example": "No, use pnpm not npm. We never use npm in this repo",
     "projects": [
-     "bakery-site"
+     "bakery-site",
+     "invoice-app"
     ],
     "distinct_days": 2,
-    "first": "2026-11-12",
+    "first": "2026-11-18",
     "last": "2026-12-03",
     "median_minutes_until_next_ask": 2.0
    }
@@ -145,7 +135,7 @@
     ],
     "distinct_days": 11,
     "first": "2026-11-10",
-    "last": "2026-12-04"
+    "last": "2026-12-07"
    },
    {
     "count": 9,
@@ -156,7 +146,7 @@
     ],
     "distinct_days": 9,
     "first": "2026-11-10",
-    "last": "2026-12-04"
+    "last": "2026-12-07"
    },
    {
     "count": 6,
@@ -165,7 +155,7 @@
      "bakery-site"
     ],
     "distinct_days": 6,
-    "first": "2026-11-23",
+    "first": "2026-11-11",
     "last": "2026-12-04",
     "usual_hour": 11
    },
@@ -176,7 +166,7 @@
      "bakery-site"
     ],
     "distinct_days": 6,
-    "first": "2026-11-23",
+    "first": "2026-11-11",
     "last": "2026-12-04",
     "usual_hour": 11
    },
@@ -187,7 +177,7 @@
      "bakery-site"
     ],
     "distinct_days": 6,
-    "first": "2026-11-23",
+    "first": "2026-11-11",
     "last": "2026-12-04",
     "usual_hour": 11
    },
@@ -247,80 +237,80 @@
   "cron_and_launch_agents": "not checked, because a different Claude home was given"
  },
  "shell": {
-  "commands_seen": 163,
+  "commands_seen": 166,
   "timestamps": true,
   "repeated_commands": [
    {
-    "count": 23,
+    "count": 24,
     "example": "code .",
-    "distinct_days": 13,
+    "distinct_days": 14,
     "first": "2026-11-09",
-    "last": "2026-12-07"
+    "last": "2026-12-08"
    },
    {
-    "count": 21,
+    "count": 22,
     "example": "cd ~/code/bakery-site",
-    "distinct_days": 21,
+    "distinct_days": 22,
     "first": "2026-11-09",
-    "last": "2026-12-07",
+    "last": "2026-12-08",
     "usual_hour": 8
    },
    {
-    "count": 21,
+    "count": 22,
     "example": "git pull",
-    "distinct_days": 21,
+    "distinct_days": 22,
     "first": "2026-11-09",
-    "last": "2026-12-07",
+    "last": "2026-12-08",
     "usual_hour": 8
    },
    {
-    "count": 21,
+    "count": 22,
     "example": "pnpm install",
-    "distinct_days": 21,
+    "distinct_days": 22,
     "first": "2026-11-09",
-    "last": "2026-12-07",
+    "last": "2026-12-08",
     "usual_hour": 8
    },
    {
-    "count": 21,
+    "count": 22,
     "example": "pnpm dev",
-    "distinct_days": 21,
+    "distinct_days": 22,
     "first": "2026-11-09",
-    "last": "2026-12-07",
+    "last": "2026-12-08",
     "usual_hour": 8
    },
    {
-    "count": 20,
+    "count": 19,
     "example": "git status",
-    "distinct_days": 13,
-    "first": "2026-11-09",
-    "last": "2026-12-04"
-   },
-   {
-    "count": 17,
-    "example": "docker compose up -d",
     "distinct_days": 14,
     "first": "2026-11-09",
     "last": "2026-12-07"
    },
    {
+    "count": 16,
+    "example": "docker compose up -d",
+    "distinct_days": 13,
+    "first": "2026-11-11",
+    "last": "2026-12-08"
+   },
+   {
     "count": 12,
     "example": "open http://localhost:3000",
     "distinct_days": 11,
-    "first": "2026-11-11",
-    "last": "2026-12-04"
+    "first": "2026-11-12",
+    "last": "2026-12-07"
    },
    {
     "count": 5,
     "example": "pnpm lint",
     "distinct_days": 5,
-    "first": "2026-11-10",
-    "last": "2026-12-07"
+    "first": "2026-11-11",
+    "last": "2026-12-08"
    }
   ],
   "repeated_chains": [
    {
-    "count": 21,
+    "count": 22,
     "chain": [
      "cd <path>",
      "git pull",
@@ -328,7 +318,7 @@
     ]
    },
    {
-    "count": 21,
+    "count": 22,
     "chain": [
      "git pull",
      "pnpm install",
@@ -350,19 +340,19 @@
     ],
     "distinct_days": 10,
     "first": "2026-11-09",
-    "last": "2026-12-04",
+    "last": "2026-12-08",
     "usual_hour": 17
    },
    {
     "count": 10,
-    "example": "Bump version to 1.4.4",
+    "example": "Bump version to 1.4.3",
     "repos": [
      "bakery-site",
      "invoice-app"
     ],
     "distinct_days": 10,
     "first": "2026-11-09",
-    "last": "2026-12-04",
+    "last": "2026-12-08",
     "usual_hour": 17
    }
   ]
@@ -377,8 +367,8 @@
   "shell history": {
    "count": 2,
    "where": [
-    "/tmp/sam/zsh_history line 28",
-    "/tmp/sam/zsh_history line 54"
+    "/tmp/sam/zsh_history line 25",
+    "/tmp/sam/zsh_history line 50"
    ]
   }
  }
