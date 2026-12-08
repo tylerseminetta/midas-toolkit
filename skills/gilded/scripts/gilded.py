@@ -1260,15 +1260,59 @@ class Deck:
             self.label_in(pill, bw, 0.36, s["byline"], 12, muted, bold=False, font=self.bfont, minimum=11)
 
     def l_closing(self, s):
+        """The last slide, built like the cover so the deck ends where it began: the same art (and the cover's
+        icons unless the slide gives its own), the title over an accent bar, the subtitle on a card and each
+        contact line in its own pill."""
+        cover = next((x for x in self.spec["slides"] if x.get("layout") == "cover"), {})
         self.new_slide(s, True)
-        self._decor(s.get("image"))
-        self.text(MX, 2.2, 7.6, 1.6, self.ht(s.get("title", "Thank [you]")), 60, self.c["dark_text"], font=self.hfont,
-                  bold=True, accent=self.c["accent_on_dark"], anchor="b", minimum=36)
-        self.box(MX, 4.05, 0.9, 0.06, self.c["accent"])
+        ground = self.c["dark_bg"]
+        acc = self.c["accent_on_dark"]
+        art = s.get("art") or cover.get("art") or self.t["style"].get("cover_art", "pills")
+        if s.get("image") and self.resolve(s["image"]):
+            art = "pills"
+        look = dict(s)
+        for k in ("icon", "icons"):
+            if not look.get(k) and cover.get(k):
+                look[k] = cover[k]
+        if art == "rings":
+            self._cover_rings(look, True)
+        elif art == "tiles":
+            self._cover_tiles(look, True)
+        else:
+            self._decor(s.get("image"))
+        tw = 6.0  # clear of the ring's glow, the tiles and the pills
         lines = list(s.get("contact") or [])
+        top = 4.95
+        self.text(MX, 1.4, tw, top - 0.35 - 1.4 - 0.2, self.ht(s.get("title", "Thank [you]")), 60,
+                  self.c["dark_text"], font=self.hfont, bold=True, accent=acc, anchor="b", minimum=36, spacing=0.95)
+        self.box(MX, top - 0.35, 0.9, 0.06, self.c["accent"])
+        card = mix(ground, "FFFFFF", 0.07)
         if s.get("subtitle"):
-            lines = [s["subtitle"]] + lines
-        self.text(MX, 4.35, 7.0, 2.2, lines, 18, self.c["dark_muted"], minimum=13, gap=0.3)
+            cw = min(tw, text_width(s["subtitle"], self.bfont, 17, False) + 0.9)
+            need = self._height([s["subtitle"]], self.bfont, 17, cw - 0.75, False, 1.12, 0)
+            ch = min(1.5, need + 0.44)
+            self.box(MX, top, cw, ch, card, shape="rounded")
+            self.box(MX + 0.2, top + 0.18, 0.07, ch - 0.36, self.c["accent"], shape="rounded", radius=0.03)
+            self.text(MX + 0.45, top + 0.22, cw - 0.7, ch - 0.44, s["subtitle"], 17, self.c["dark_text"],
+                      minimum=13, anchor="m")
+        # contact lines sit in pills along the bottom, in rows that fit the text column
+        rows, row, used = [], [], 0.0
+        for ln in lines:
+            bw = min(tw, text_width(ln, self.bfont, 12, False) / 0.86 + 0.4)
+            if row and used + bw > tw:
+                rows.append(row)
+                row, used = [], 0.0
+            row.append((ln, bw))
+            used += bw + 0.14
+        if row:
+            rows.append(row)
+        for r, row in enumerate(rows):
+            x, y = MX, H - 0.85 - (len(rows) - 1 - r) * 0.46
+            for ln, bw in row:
+                pill = self.box(x, y, bw, 0.36, card, shape="pill")
+                self.label_in(pill, bw, 0.36, ln, 12, self.c["dark_muted"], bold=False, font=self.bfont,
+                              minimum=10)
+                x += bw + 0.14
 
     def l_section(self, s):
         self.new_slide(s, True)
