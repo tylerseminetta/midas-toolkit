@@ -49,6 +49,8 @@ class PptxOut:
     # ---- shapes
 
     def box(self, b):
+        if b["shape"] == "poly":
+            return self._poly(b)
         shp = self.slide.shapes.add_shape(SHAPES[b["shape"]], Inches(b["x"]), Inches(b["y"]),
                                           Inches(b["w"]), Inches(b["h"]))
         style = shp._element.find(qn("p:style"))
@@ -66,6 +68,29 @@ class PptxOut:
             shp.adjustments[0] = a0 * ANGLE
             shp.adjustments[1] = a1 * ANGLE
             shp.adjustments[2] = t
+        return self._style(shp, b)
+
+    def _poly(self, b):
+        """A native freeform: still a shape you can recolor or reshape in PowerPoint and Keynote."""
+        k = 1000  # local units per inch
+        pts = [(round(x * k), round(y * k)) for x, y in b["pts"]]
+        fb = self.slide.shapes.build_freeform(pts[0][0], pts[0][1], scale=Inches(1) / k)
+        fb.add_line_segments(pts[1:], close=b.get("closed", True))
+        shp = fb.convert_to_shape()
+        style = shp._element.find(qn("p:style"))
+        if style is not None:
+            shp._element.remove(style)
+        self._style(shp, b)
+        if not b.get("closed", True):
+            ln = shp._element.spPr.find(qn("a:ln"))
+            if ln is not None:
+                ln.set("cap", "rnd")
+                if b.get("alpha") is not None:
+                    clr = ln.find(qn("a:solidFill")).find(qn("a:srgbClr"))
+                    etree.SubElement(clr, qn("a:alpha"), val=str(int(b["alpha"] * 1000)))
+        return shp
+
+    def _style(self, shp, b):
         if b.get("gradient"):
             c1, c2 = b["gradient"]
             shp.fill.gradient()
@@ -256,7 +281,20 @@ class PptxOut:
                 dl.position = XL_LABEL_POSITION.OUTSIDE_END
             elif kind == "line":
                 dl.position = XL_LABEL_POSITION.ABOVE
+                keep = c.get("label_points")
+                if keep is not None:
+                    # hide the labels between the ends and the highlight, so they never pile up
+                    for i in range(len(c["categories"])):
+                        if i in keep:
+                            continue
+                        dlbl = plot.series[0].points[i].data_label._get_or_add_dLbl()
+                        for child in list(dlbl):
+                            if child.tag != qn("c:idx"):
+                                dlbl.remove(child)
+                        etree.SubElement(dlbl, qn("c:delete")).set("val", "1")
         va = ch.value_axis
+        if c.get("axis_min") is not None:
+            va.minimum_scale = c["axis_min"]
         grid = kind == "line" or multi
         va.has_major_gridlines = grid
         if grid:
@@ -268,6 +306,15 @@ class PptxOut:
             va.visible = False
         va.format.line.fill.background()
         ca = ch.category_axis
+        if kind == "bar":
+            ca.reverse_order = True  # first category at the top, as in the preview
+        if (c.get("label_stride") or 1) > 1:
+            skip = etree.SubElement(ca._element, qn("c:tickLblSkip"))
+            skip.set("val", str(c["label_stride"]))
+            # tickLblSkip must come before noMultiLvlLbl in the schema
+            nm = ca._element.find(qn("c:noMultiLvlLbl"))
+            if nm is not None:
+                nm.addprevious(skip)
         ca.format.line.color.rgb = rgb(c["line"])
         ca.tick_labels.font.size = Pt(13)
         ca.major_tick_mark = XL_TICK_MARK.NONE
