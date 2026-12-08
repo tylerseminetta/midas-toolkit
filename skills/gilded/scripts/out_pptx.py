@@ -281,7 +281,20 @@ class PptxOut:
                 dl.position = XL_LABEL_POSITION.OUTSIDE_END
             elif kind == "line":
                 dl.position = XL_LABEL_POSITION.ABOVE
+                keep = c.get("label_points")
+                if keep is not None:
+                    # hide the labels between the ends and the highlight, so they never pile up
+                    for i in range(len(c["categories"])):
+                        if i in keep:
+                            continue
+                        dlbl = plot.series[0].points[i].data_label._get_or_add_dLbl()
+                        for child in list(dlbl):
+                            if child.tag != qn("c:idx"):
+                                dlbl.remove(child)
+                        etree.SubElement(dlbl, qn("c:delete")).set("val", "1")
         va = ch.value_axis
+        if c.get("axis_min") is not None:
+            va.minimum_scale = c["axis_min"]
         grid = kind == "line" or multi
         va.has_major_gridlines = grid
         if grid:
@@ -293,6 +306,15 @@ class PptxOut:
             va.visible = False
         va.format.line.fill.background()
         ca = ch.category_axis
+        if kind == "bar":
+            ca.reverse_order = True  # first category at the top, as in the preview
+        if (c.get("label_stride") or 1) > 1:
+            skip = etree.SubElement(ca._element, qn("c:tickLblSkip"))
+            skip.set("val", str(c["label_stride"]))
+            # tickLblSkip must come before noMultiLvlLbl in the schema
+            nm = ca._element.find(qn("c:noMultiLvlLbl"))
+            if nm is not None:
+                nm.addprevious(skip)
         ca.format.line.color.rgb = rgb(c["line"])
         ca.tick_labels.font.size = Pt(13)
         ca.major_tick_mark = XL_TICK_MARK.NONE

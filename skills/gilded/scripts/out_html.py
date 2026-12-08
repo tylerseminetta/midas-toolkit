@@ -310,20 +310,24 @@ class HtmlOut:
             grid = kind == "line" or multi
             top = 34 if multi else 26
             left = 56 if grid else 8
+            if kind == "bar":
+                # category names get their own column, so the bars never cover them
+                left = min(W * 0.4, max(len(str(x)) for x in cats) * 13 * 4 / 3 * 0.55 + 16)
             bottom = 34
             pw, ph = W - left - 8, H - top - bottom
             if kind == "stacked":
                 vmax = max(sum((s["values"][i] or 0) for s in series) for i in range(len(cats)))
             else:
                 vmax = max(max((v or 0) for v in s["values"]) for s in series)
-            vmax = nice_max(vmax * 1.08)
+            vmin = c.get("axis_min") or 0
+            vmax = vmin + nice_max((vmax - vmin) * 1.08)
             n = len(cats)
             if grid:
                 for k in range(5):
                     gy = top + ph - ph * k / 4
                     out.append(f'<line x1="{left}" x2="{left + pw:.1f}" y1="{gy:.1f}" y2="{gy:.1f}" '
                                f'stroke="#{c["line"]}" stroke-width="1"/>')
-                    txt(left - 8, gy + 4, fmt_number(vmax * k / 4, nf), 12, anchor="end")
+                    txt(left - 8, gy + 4, fmt_number(vmin + (vmax - vmin) * k / 4, nf), 12, anchor="end")
             if multi:
                 lx = left
                 for si, s in enumerate(series):
@@ -336,8 +340,8 @@ class HtmlOut:
                 k = 1 if not multi else len(series)
                 bh = cat_h / (k + gapr)
                 for i in range(n):
-                    yy0 = top + ph - (i + 1) * cat_h + (cat_h - bh * k) / 2  # first category at the bottom
-                    txt(left - 6 if grid else left, yy0 + bh * k / 2 + 5, cats[i], 13, anchor="end" if grid else "start")
+                    yy0 = top + i * cat_h + (cat_h - bh * k) / 2  # first category at the top, as people read
+                    txt(left - 8, yy0 + bh * k / 2 + 5, cats[i], 13, c["text"], anchor="end")
                     for si, s in enumerate(series):
                         v = s["values"][i] or 0
                         col = self._bar_color(c, si, i)
@@ -349,16 +353,20 @@ class HtmlOut:
             elif kind == "line":
                 step = pw / max(1, n)
                 for si, s in enumerate(series):
-                    pts = [(left + step * (i + 0.5), top + ph - ph * (v or 0) / vmax) for i, v in enumerate(s["values"])]
+                    pts = [(left + step * (i + 0.5), top + ph - ph * ((v or 0) - vmin) / (vmax - vmin))
+                           for i, v in enumerate(s["values"])]
                     col = c["series_colors"][si]
                     out.append('<polyline fill="none" stroke="#%s" stroke-width="4" points="%s"/>' % (
                         col, " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)))
                     for i, (x, y) in enumerate(pts):
                         out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="#{col}" stroke="#{c["bg"]}" stroke-width="2"/>')
-                        if not multi:
+                        keep = c.get("label_points")
+                        if not multi and (keep is None or i in keep):
                             txt(x, y - 12, fmt_number(s["values"][i], nf), 13, c["text"], bold=True)
+                stride = c.get("label_stride") or 1
                 for i in range(n):
-                    txt(left + step * (i + 0.5), H - 10, cats[i], 13)
+                    if i % stride == 0:
+                        txt(left + step * (i + 0.5), H - 10, cats[i], 13)
             else:
                 cat_w = pw / n
                 k = 1 if (not multi or kind == "stacked") else len(series)

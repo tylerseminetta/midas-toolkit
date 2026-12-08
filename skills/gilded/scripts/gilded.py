@@ -1221,7 +1221,10 @@ class Deck:
         icons = (s.get("icons") or [])[:3]
         side = 2.05
         pts = [(8.6, 5.35), (10.1, 3.85), (11.6, 2.35)]
-        fills = [mix(self.c["line"], "000000", 0.45), self.c["dark_bg"], None]
+        ground = self.c["dark_bg"] if dark else self.c["bg"]
+        # the middle tile is dark on a light slide and a lifted shade on a dark one, so it never vanishes
+        fills = [mix(self.c["line"], "000000", 0.45), mix(ground, "FFFFFF", 0.16) if dark else self.c["dark_bg"],
+                 None]
         hero = self.spectrum(2)[0]
         for i, ((cx, cy), ic) in enumerate(zip(pts, icons + [None] * 3)):
             fill = fills[i] or hero
@@ -1298,20 +1301,8 @@ class Deck:
             self._decor(s.get("image"))
         tw = 6.0  # clear of the ring's glow, the tiles and the pills
         lines = list(s.get("contact") or [])
-        top = 4.95
-        self.text(MX, 1.4, tw, top - 0.35 - 1.4 - 0.2, self.ht(s.get("title", "Thank [you]")), 60,
-                  self.c["dark_text"], font=self.hfont, bold=True, accent=acc, anchor="b", minimum=36, spacing=0.95)
-        self.box(MX, top - 0.35, 0.9, 0.06, self.c["accent"])
-        card = mix(ground, "FFFFFF", 0.07)
-        if s.get("subtitle"):
-            cw = min(tw, text_width(s["subtitle"], self.bfont, 17, False) + 0.9)
-            need = self._height([s["subtitle"]], self.bfont, 17, cw - 0.75, False, 1.12, 0)
-            ch = min(1.5, need + 0.44)
-            self.box(MX, top, cw, ch, card, shape="rounded")
-            self.box(MX + 0.2, top + 0.18, 0.07, ch - 0.36, self.c["accent"], shape="rounded", radius=0.03)
-            self.text(MX + 0.45, top + 0.22, cw - 0.7, ch - 0.44, s["subtitle"], 17, self.c["dark_text"],
-                      minimum=13, anchor="m")
-        # contact lines sit in pills along the bottom, in rows that fit the text column
+        # contact lines sit in pills along the bottom, in rows that fit the text column; plan them first so the
+        # subtitle card and the title make room above them
         rows, row, used = [], [], 0.0
         for ln in lines:
             bw = min(tw, text_width(ln, self.bfont, 12, False) / 0.86 + 0.4)
@@ -1322,8 +1313,24 @@ class Deck:
             used += bw + 0.14
         if row:
             rows.append(row)
+        pills_top = H - 0.85 - (len(rows) - 1) * 0.46 if rows else H - 0.55
+        card = mix(ground, "FFFFFF", 0.07)
+        ch = 0
+        if s.get("subtitle"):
+            cw = min(tw, text_width(s["subtitle"], self.bfont, 17, False) + 0.9)
+            need = self._height([s["subtitle"]], self.bfont, 17, cw - 0.75, False, 1.12, 0)
+            ch = min(1.5, need + 0.44)
+        top = min(4.95, pills_top - 0.3 - ch)
+        self.text(MX, 1.1, tw, top - 0.35 - 1.1 - 0.2, self.ht(s.get("title", "Thank [you]")), 60,
+                  self.c["dark_text"], font=self.hfont, bold=True, accent=acc, anchor="b", minimum=36, spacing=0.95)
+        self.box(MX, top - 0.35, 0.9, 0.06, self.c["accent"])
+        if s.get("subtitle"):
+            self.box(MX, top, cw, ch, card, shape="rounded")
+            self.box(MX + 0.2, top + 0.18, 0.07, ch - 0.36, self.c["accent"], shape="rounded", radius=0.03)
+            self.text(MX + 0.45, top + 0.22, cw - 0.7, ch - 0.44, s["subtitle"], 17, self.c["dark_text"],
+                      minimum=13, anchor="m")
         for r, row in enumerate(rows):
-            x, y = MX, H - 0.85 - (len(rows) - 1 - r) * 0.46
+            x, y = MX, pills_top + r * 0.46
             for ln, bw in row:
                 pill = self.box(x, y, bw, 0.36, card, shape="pill")
                 self.label_in(pill, bw, 0.36, ln, 12, self.c["dark_muted"], bold=False, font=self.bfont,
@@ -3024,7 +3031,25 @@ class Deck:
         else:
             pcs = []
         sc = [self.c["accent"]] if len(series) == 1 else self.ramp(max(2, len(series)))[::-1]
-        cfg = dict(x=MX, y=top, w=cw, h=BODY_BOTTOM - top, kind=kind, categories=cats, series=series,
+        extra = {}
+        if kind == "line" and series:
+            vals = [v for se in series for v in se.get("values", []) if v is not None]
+            lo, hi_v = (min(vals), max(vals)) if vals else (0, 0)
+            # a line shows change, so start the axis just under the data when it all sits far above zero
+            if lo > 0 and lo > 0.5 * hi_v:
+                rng = max(hi_v - lo, hi_v * 0.02)
+                mag = 10 ** math.floor(math.log10(rng))
+                extra["axis_min"] = max(0, math.floor((lo - rng * 0.6) / mag) * mag)
+            n = len(cats)
+            # thin out the month or year names when they would run into each other
+            room = (cw - 0.8) / max(1, n)
+            widest = max((text_width(str(x), self.bfont, 13, False) for x in cats), default=0) + 0.2
+            if widest > room:
+                extra["label_stride"] = math.ceil(widest / room)
+            if len(series) == 1 and n > 7:
+                # label the ends and the highlight, not every point, so the labels never pile up
+                extra["label_points"] = sorted({0, n - 1} | ({hi} if isinstance(hi, int) else set()))
+        cfg = dict(**extra, x=MX, y=top, w=cw, h=BODY_BOTTOM - top, kind=kind, categories=cats, series=series,
                    highlight=hi, number_format=ch.get("number_format"), font=self.bfont, text=self.c["text"],
                    muted=self.c["muted"], line=self.c["line"], bg=self.c["bg"], accent=self.c["accent"],
                    dim=mix(self.c["accent"], self.c["bg"], 0.72), series_colors=sc, point_colors=pcs)
