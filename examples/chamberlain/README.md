@@ -22,3 +22,14 @@ A real run of [Chamberlain - Chief of Staff](../../skills/chamberlain/README.md)
 * **Project rules ride along.** The price change is flagged as Sam's call because Lantern's own `CLAUDE.md` says so.
 * **Research only when it matters.** One item made the cut. The rest of the week's news wasn't worth Sam's time, and the brief says so.
 * **It changed nothing.** Every project folder was only read.
+
+## A second run: from the zip, through Tuesday
+
+A later test run on the same made up projects, starting from a clean install of `chamberlain.zip`. These are the briefs shown on the [skill's page](../../skills/chamberlain/README.md).
+
+* [second-run/week-ahead.md](second-run/week-ahead.md) is the Monday week ahead brief that ended setup.
+* [second-run/tuesday-brief.md](second-run/tuesday-brief.md) is Tuesday's daily brief, after the grant budget was done and the preorder branch was pushed.
+* [second-run/session-brief.md](second-run/session-brief.md) is a session brief for Tide Tracker. In chat it arrives in a code block, ready to paste into a new session.
+* [second-run/wrap-up.md](second-run/wrap-up.md) is the wrap up it logged after a session on Lantern Candles.
+
+[`gallery/`](gallery) holds the screenshots of these briefs, and [`hero.html`](hero.html) builds the picture at the top of the skill's page.
