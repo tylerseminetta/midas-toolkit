@@ -10,9 +10,8 @@ Type in an idea for a website, app or small tool. Foundry researches it, plans i
 
 ## At a glance
 
-| | |
-|---|---|
 | **You give it** | One or two sentences about your idea, like "a website where people can preorder bread from my market stall." |
+|:---|:---|
 | **You get back** | A working site or app you can click through, plus a plan that says what was built, what was left for later, and why. |
 | **Best for** | Small businesses, side projects and anyone who wants a real first version without a site builder. |
 | **Time** | About 10 to 20 minutes. |
@@ -33,15 +32,13 @@ If your AI doesn't know the skill straight away, start a new chat or session.
 
 ```mermaid
 flowchart LR
-  A([Your idea]) --> B[A few quick questions]
-  B --> C[Study similar sites]
-  C --> D[Every page and feature]
-  D --> E[Cut to a first version]
-  E --> F{Your OK}
-  F --> G[Build and check it]
-  G --> H([Working site or app])
+  A([Your idea]) --> B[Quick questions]
+  B --> C[Research and plan]
+  C --> D{Your OK}
+  D --> E[Build and check]
+  E --> F([Working site or app])
   classDef io fill:#fff6db,stroke:#9a6b00,color:#17140f
-  class A,H io
+  class A,F io
 ```
 
 1. **It asks up to six short questions:** who it's for, the one thing they should be able to do, sites you like, what you already have, and whether it needs to take orders, bookings or logins. Say "use your best guess" to any of them.
@@ -58,14 +55,14 @@ Two real test runs, start to finish. Both businesses and everyone in them are ma
 **A website.** One message in: *"I sell sourdough bread and pastries at a Saturday farmers market. I want a website where people can see what I bake and preorder."* Out came three pages, a working preorder form with a Thursday night cutoff, and a plan.
 
 | Home on a laptop | Preorder on a phone |
-|---|---|
-| ![Bakery home page on a laptop](../../examples/foundry/bakery-website/screenshots/home-laptop.png) | ![Bakery preorder page on a phone](../../examples/foundry/bakery-website/screenshots/order-phone.png) |
+|:---:|:---:|
+| <img src="../../examples/foundry/gallery/home-laptop.png" width="560" alt="Bakery home page on a laptop"> | <img src="../../examples/foundry/gallery/order-phone.png" width="160" alt="Bakery preorder page on a phone"> |
 
 **An app.** One message in, with no answers to any questions: *"Make me an app my roommates and I can use to split chores fairly. Just build it."* Out came a single page app that counts real minutes per person, and a plan with every guess marked as a guess.
 
 | This week on a phone | Fair share on a laptop |
-|---|---|
-| ![Chore app week view on a phone](../../examples/foundry/chore-app-artifact/screenshots/m-week.png) | ![Chore app balance view on a laptop](../../examples/foundry/chore-app-artifact/screenshots/d-fair.png) |
+|:---:|:---:|
+| <img src="../../examples/foundry/gallery/m-week.png" width="160" alt="Chore app week view on a phone"> | <img src="../../examples/foundry/gallery/d-fair.png" width="560" alt="Chore app balance view on a laptop"> |
 
 The full runs, with both plans, every screenshot and what each run changed in the skill: [Foundry examples](../../examples/foundry/README.md).
 

@@ -8,13 +8,12 @@ One plain sentence on what someone gets.
 
 [Get started](#get-started) · [How it works](#how-it-works) · [See it in action](#see-it-in-action) · [Options](#options) · [What it touches](#what-it-touches) · [Details](#details) · [Under the hood](#under-the-hood)
 
-<!-- Layout rules: docs/page-format.md. Model page: skills/foundry/README.md. -->
+<!-- Layout rules: docs/page-format.md. Model page: skills/foundry/README.md. If the skill ships an agent.md, add the agent line from page-format.md under Get started. -->
 
 ## At a glance
 
-| | |
-|---|---|
 | **You give it** | ... |
+|:---|:---|
 | **You get back** | ... |
 | **Best for** | ... |
 | **Time** | ... |
@@ -31,17 +30,15 @@ One plain sentence on what someone gets.
 
 If your AI doesn't know the skill straight away, start a new chat or session.
 
-
-
 ## How it works
 
 ```mermaid
 flowchart LR
-  A([What you give it]) --> B[First step]
+  A([What goes in]) --> B[First step]
   B --> C[Next step]
   C --> D{Your OK}
   D --> E[Last step]
-  E --> F([What you get])
+  E --> F([What comes out])
   classDef io fill:#fff6db,stroke:#9a6b00,color:#17140f
   class A,F io
 ```
@@ -56,8 +53,8 @@ One line on where these came from, and whether the people in them are made up.
 **A run.** What went in: *"The exact words."* What came out, in one sentence.
 
 | Before or first view | After or second view |
-|---|---|
-| ![What this shows](../../examples/skillname/one.png) | ![What this shows](../../examples/skillname/two.png) |
+|:---:|:---:|
+| <img src="../../examples/skillname/gallery/one.png" width="400" alt="What this shows"> | <img src="../../examples/skillname/gallery/two.png" width="400" alt="What this shows"> |
 
 The full runs: [Skillname examples](../../examples/skillname/README.md).
 

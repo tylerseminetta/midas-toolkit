@@ -10,7 +10,7 @@ Every skill page in Midas Toolkit follows the same layout, so a page reads the s
 |---|---|---|---|
 | 1 | **Title, one line, hero** | `# Name - Short description`, one plain sentence on what you get, then the hero image. | Someone skimming the list. |
 | 2 | **Download line and jump links** | A bold download link, where it works, and that it's free. Then a line of links to every section below. | |
-| 3 | **At a glance** | A five row table: You give it, You get back, Best for, Time, Needs. | Someone deciding whether to try it. |
+| 3 | **At a glance** | A five row table: You give it, You get back, Best for, Time, Needs. The first row is the table's header, so there's no blank row on top. | Someone deciding whether to try it. |
 | 4 | **Get started** | The three standard install steps and a first thing to say. Add the agent line if the skill ships an `agent.md`. | Someone ready to try it. |
 | 5 | **How it works** | A Mermaid flowchart of the steps, then a numbered list, one bold line each with a short follow up. | Someone who wants to know what happens. |
 | 6 | **See it in action** | Real runs with screenshots side by side, the exact words that went in, and what came out. Link to the full example. | Someone who wants proof. |
@@ -20,6 +20,12 @@ Every skill page in Midas Toolkit follows the same layout, so a page reads the s
 | 10 | **Under the hood** | A table of every file in the skill folder, linked, one line each. | Someone who wants to change it. |
 
 Keep the section names exactly as written, so the jump links work the same on every page. If a section truly has nothing to say, leave it out and drop its jump link too.
+
+## The agent line
+
+If the skill ships an `agent.md`, put this line under Get started, after the install steps, word for word:
+
+> **It also comes with a Claude Code agent.** The first time you use it in Claude Code, it asks whether to add the agent. The agent does the same job as its own helper, in its own space, so big jobs don't clutter your chat. Say no, or use any other app, and the skill still does the whole job. Nothing extra to download either way.
 
 ## The hero image
 
@@ -43,20 +49,32 @@ Use whatever shows the work best for that kind of skill:
 * **Video:** a still frame linked to the video in `examples/`.
 * **Every page:** the How it works flowchart.
 
-Put pictures in a two column table with a short header on each column. Every image gets alt text that says what's in it.
+Put pictures side by side in a two column table with a short header on each column. Full page screenshots are too tall for this, so crop each one to its first screen and size it so the pair lines up:
+
+1. Run `.github/scripts/crop_shot.sh <full shot> examples/<name>/gallery/<file>.png`. Laptop shots come out 1280 by 800 and phone shots 390 by 844.
+2. Use an `<img>` tag with `width="560"` for a laptop shot and `width="160"` for a phone shot. Two laptop shots side by side get `width="400"` each.
+3. Link to the full example page for the full length shots.
+
+```
+| Home on a laptop | Preorder on a phone |
+|:---:|:---:|
+| <img src="../../examples/<name>/gallery/home.png" width="560" alt="What it shows"> | <img src="../../examples/<name>/gallery/order.png" width="160" alt="What it shows"> |
+```
+
+Every image gets alt text that says what's in it.
 
 ## The flowchart
 
-Use this shape so every page looks alike. Rounded ends for what goes in and what comes out, a diamond for the one place it waits for you, plain boxes for everything else. Five to eight boxes, two to five words each.
+Use this shape so every page looks alike. Rounded ends for what goes in and what comes out, a diamond for the one place it waits for you, plain boxes for everything else. Four to six boxes, two or three words each, or the chart shrinks until nobody can read it. The numbered list under it carries the detail.
 
 ````
 ```mermaid
 flowchart LR
-  A([What you give it]) --> B[First step]
+  A([What goes in]) --> B[First step]
   B --> C[Next step]
   C --> D{Your OK}
   D --> E[Last step]
-  E --> F([What you get])
+  E --> F([What comes out])
   classDef io fill:#fff6db,stroke:#9a6b00,color:#17140f
   class A,F io
 ```
