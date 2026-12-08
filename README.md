@@ -6,6 +6,9 @@ AI skills and agents to boost your productivity. Free to use, free to change.
 
 **Pick a skill, download one zip, and ask your AI for the job.** · Works in Claude Code, Claude.ai, ChatGPT and Codex · Free, no accounts or keys, no coding
 
+> **On your phone?** Installing is easiest on a computer, so save this page for later.<br>
+> **Downloading?** Use the download link under each skill. The green Code button gets the whole repo, which isn't something you install.
+
 [The skills](#the-skills) · [Get started](#get-started) · [How it works](#how-it-works) · [Agents](#agents) · [What it touches](#what-it-touches) · [Details](#details) · [Under the hood](#under-the-hood)
 
 ## At a glance
@@ -50,7 +53,7 @@ All the zips are also on the [Releases page](https://github.com/tylerseminetta/m
 
 Every skill installs the same way, wherever you use it.
 
-1. **Download the zip** from the skill above. You don't need to unzip it.
+1. **Download the zip** from the link under the skill above, not the green Code button. You don't need to unzip it.
 2. **Add it to your AI.**
    * **Claude Code or Codex:** tell it *"Install the skill from touchstone.zip in my Downloads folder."* It puts it in the right place for you. If you'd rather do it yourself, unzip it into `~/.claude/skills/` for Claude Code.
    * **Claude.ai:** open Settings, make sure code execution is on, then find Skills and upload the zip.
