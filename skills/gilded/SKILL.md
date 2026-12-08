@@ -70,6 +70,7 @@ The short version:
 * Keep `bullets`, `icon_tiles`, `columns`, `two_column` and `numbered` for points that truly have no shape, and use them for no more slides than the diagrams. The build warns when lists and tiles outnumber diagrams.
 * Never invent numbers, quotes, names or logos. If a slide needs data you don't have, ask, or mark it plainly as a placeholder in round brackets, like (Your name), and tell the person. Square brackets would color the words instead.
 * Vary the layouts. Never put two list or tile slides in a row, and use at least one showpiece (`hub`, `bento`, `showcase`, `feature` or `mosaic`) in a longer deck.
+* Icons only where they fit: one that shows the item itself (a flame for candles, a newspaper for a newspaper), never a sparkle or star as filler. When nothing fits, leave `icon` out and the layout shows the item's number.
 * No loose text. Apart from titles, every word sits on a card, pill or shape joined to the part of the diagram it describes. The layouts do this on their own, so keep each label to a title and one short line.
 * Every deck with three or more sections gets a tracker on its own, in the theme's style, so the audience knows where they are. Pick another with `"tracker": "tabs"`, `"steps"`, `"bar"`, `"rail"` or `"line"`, or turn it off with `false`. Its sections are the `agenda` items, or the slides' kickers when there is no agenda, so give each content slide a short kicker that names its section. For a deck of eight slides or more, add an `agenda` too.
 * Make each slide a shape, not a page of boxes. Rewrite the content into more, shorter pieces (six spokes of one line each beat three branches of two bullets each), give the slide one hero piece in the accent, and don't use the same diagram twice in a deck. The design rules explain why this is what makes a deck feel designed.
@@ -85,6 +86,7 @@ This writes `deck.html` (the preview) and, when headless Chrome is available, `d
 * **Fonts**: only the theme's two fonts, never a typewriter or terminal style font, and never spaced out capitals. Anything else is swapped or removed on its own, and the proof says where. Text under 10 pt is flagged: cut words so it can be bigger.
 * **Colors**: every text and icon is checked against what sits behind it and fixed if it would be hard to read. Orange and yellow are deepened toward red, never toward brown. Shapes that vanish into what is behind them, and fills that turn muddy brown, are flagged. If you set brand colors, a long list of fixes means the colors fight each other, so pick a deeper or lighter accent.
 * **Sharpness**: text, shapes, charts and icons are vectors in the HTML and PDF, and icons in the .pptx are drawn big enough to stay crisp. Every photo and logo is checked for how many of its pixels land on each inch of the slide: under 150 is flagged as soft, under 100 as blurry. Ask for a bigger original or show it smaller; never make a picture bigger to sharpen it.
+* **Icons**: every icon is checked for room inside the shape it sits on; any that touch an edge are named.
 * **Layouts**: how many content slides draw a diagram. The standard is at least half, and in practice most; the proof warns below that and names the diagram to use.
 
 Then look at the slides, either the contact sheet or the HTML, and check:
@@ -93,7 +95,7 @@ Then look at the slides, either the contact sheet or the HTML, and check:
 * Every slide has one clear focal point, and the accent color marks only that.
 * Titles are short and say the point. The deck tells a story from start to finish.
 * No slide is crowded. If one is, split it or move detail into notes.
-* Everything is sharp. Add `--shots` to the build to save every slide as its own 2560 by 1440 image, and look at a few up close: icons, photos, thin lines and the edges of shapes should be crisp. [agent.md](agent.md) is a sharpness checker that does this whole pass for you: hand it the plan file before the deck goes out, or load it as a helper if your app supports them.
+* Everything is sharp. Add `--shots` to the build to save every slide as its own 2560 by 1440 image, and look at a few up close: icons, photos, thin lines and the edges of shapes should be crisp. [agent.md](agent.md) is a finishing checker that does this whole pass for you, and also checks every icon fits its item and has room in its shape: hand it the plan file before the deck goes out, or load it as a helper if your app supports them.
 
 ### 4. Show it and take changes
 

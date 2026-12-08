@@ -382,6 +382,7 @@ class Deck:
         sh = theme["style"].get("shadow")
         self.shadows = "lift" if sh == "lift" else bool(sh)
         self.layers = []        # what has been painted on this slide, for the contrast check
+        self.icon_crowded = []  # icons that touch the edge of the shape they sit on
         self.geo = {}           # where each shape handle sits, so text placed inside it can be checked
         self.round_shapes = set()  # handles whose text area in PowerPoint and Keynote is the box inside them
         self.contrast_fixes = []
@@ -483,28 +484,42 @@ class Deck:
         self.layers.append((b["x"], b["y"], b["w"], b["h"], b["shape"], b.get("rotation") or 0,
                             [hex_clean(c) for c in cols] if cols else None, b.get("pts")))
 
+    @staticmethod
+    def _in_layer(layer, px, py):
+        x, y, w, h, shape, rot = layer[:6]
+        if shape == "poly":
+            return inside_poly(px, py, layer[7])
+        dx, dy = px - (x + w / 2), py - (y + h / 2)
+        if rot:
+            a = math.radians(rot)
+            dx, dy = dx * math.cos(a) + dy * math.sin(a), -dx * math.sin(a) + dy * math.cos(a)
+        hw, hh = w / 2, h / 2
+        if shape == "circle":
+            return (dx / hw) ** 2 + (dy / hh) ** 2 <= 1
+        if shape == "diamond":
+            return abs(dx) / hw + abs(dy) / hh <= 1
+        return abs(dx) <= hw and abs(dy) <= hh
+
     def bg_at(self, px, py):
         """The colors under a point: the topmost filled shape there, or the slide. None over a photo."""
         for layer in reversed(self.layers):
-            x, y, w, h, shape, rot, cols = layer[:7]
-            if shape == "poly":
-                if inside_poly(px, py, layer[7]):
-                    return cols
-                continue
-            dx, dy = px - (x + w / 2), py - (y + h / 2)
-            if rot:
-                a = math.radians(rot)
-                dx, dy = dx * math.cos(a) + dy * math.sin(a), -dx * math.sin(a) + dy * math.cos(a)
-            hw, hh = w / 2, h / 2
-            if shape == "circle":
-                inside = (dx / hw) ** 2 + (dy / hh) ** 2 <= 1
-            elif shape == "diamond":
-                inside = abs(dx) / hw + abs(dy) / hh <= 1
-            else:
-                inside = abs(dx) <= hw and abs(dy) <= hh
-            if inside:
-                return cols
+            if self._in_layer(layer, px, py):
+                return layer[6]
         return [self.slide_bg]
+
+    def _check_icon_room(self, name, x, y, size):
+        """An icon drawn on a shape needs room on every side. Lucide icons fill a circle about 0.92 of their
+        box, so that circle plus a margin of a tenth of the icon must stay inside the shape behind its center."""
+        cx, cy = x + size / 2, y + size / 2
+        under = next((ly for ly in reversed(self.layers) if self._in_layer(ly, cx, cy)), None)
+        if under is None or under[6] is None:
+            return
+        r = size * 0.56
+        for k in range(16):
+            a = 2 * math.pi * k / 16
+            if not self._in_layer(under, cx + r * math.cos(a), cy + r * math.sin(a)):
+                self.icon_crowded.append((self.page, name))
+                return
 
     def _worst_bg(self, color, points):
         worst = None
@@ -633,6 +648,7 @@ class Deck:
             self.warnings.append(f"slide {self.page}: no icon called '{name}' (see the icons folder)")
             return
         c0 = (x + size / 2, y + size / 2)
+        self._check_icon_room(name, x, y, size)
         color = self._legible(color, 3.0, [c0, (x + size * 0.25, y + size / 2), (x + size * 0.75, y + size / 2)],
                               "icon")
         tinted = None
@@ -660,7 +676,7 @@ class Deck:
         p = path if os.path.isabs(path) else os.path.join(self.base_dir, path)
         return p if os.path.exists(p) else None
 
-    def picture(self, path, x, y, w, h, shape="rect", placeholder_icon="sparkles"):
+    def picture(self, path, x, y, w, h, shape="rect", placeholder_icon="image"):
         """A photo cropped to fill its frame, clipped to a shape. A tinted frame with an icon when there is none."""
         real = self.resolve(path)
         if shape == "pill":
@@ -1197,12 +1213,12 @@ class Deck:
         self.box(cx - dd / 2, cy - dd / 2, dd, dd, disc, shape="circle", shadow=bool(self.shadows))
         self.box(cx - dd / 2 + 0.25, cy - dd / 2 + 0.25, dd - 0.5, dd - 0.5, None, shape="circle",
                  line=self.tint(self.c["accent"], disc, 0.6), line_w=1.5)
-        self.icon(s.get("icon", "sparkles"), cx - 0.45, cy - 0.45, 0.9, self.c["accent_on_dark"] if dark else
+        self.icon(s.get("icon"), cx - 0.45, cy - 0.45, 0.9, self.c["accent_on_dark"] if dark else
                   self.c["accent"])
 
     def _cover_tiles(self, s, dark):
         """A diagonal chain of rounded tiles turned like diamonds, each holding an icon."""
-        icons = (s.get("icons") or ["sparkles", "target", "trending-up"])[:3]
+        icons = (s.get("icons") or [])[:3]
         side = 2.05
         pts = [(8.6, 5.35), (10.1, 3.85), (11.6, 2.35)]
         fills = [mix(self.c["line"], "000000", 0.45), self.c["dark_bg"], None]
@@ -1577,11 +1593,14 @@ class Deck:
                 bottom = min(BODY_BOTTOM + 0.05, top + 0.25 + d + 0.35 + 0.6 + words + 0.4)
                 self.card(x, top + 0.25 + dh / 2, cw, bottom - (top + 0.25 + dh / 2))
             ty = top + 0.25 + (-0.15 if on else 0)
-            self.box(x + (cw - d) / 2, ty, d, dh, self.c["accent"] if on else self.c["surface"], shape=shape,
-                     shadow=True, line=None if on else self.surface_line())
+            chip = self.box(x + (cw - d) / 2, ty, d, dh, self.c["accent"] if on else self.c["surface"], shape=shape,
+                            shadow=True, line=None if on else self.surface_line())
             isz = d * 0.36
-            self.icon(tl.get("icon", "sparkles"), x + (cw - isz) / 2, ty + (dh - isz) / 2, isz,
-                      self.c["on_accent"] if on else self.c["accent"])
+            ink = self.c["on_accent"] if on else self.c["accent"]
+            if tl.get("icon"):
+                self.icon(tl["icon"], x + (cw - isz) / 2, ty + (dh - isz) / 2, isz, ink)
+            else:
+                self.label_in(chip, d, dh, f"{i + 1:02d}", 24, ink, minimum=14)
             yy = top + 0.25 + d + 0.35
             self.text(x, yy, cw, 0.6, tl.get("title", ""), 19, self.c["text"], font=self.hfont, bold=True, align="c",
                       minimum=14)
@@ -1654,11 +1673,14 @@ class Deck:
         nd = 0.74 if n > 6 else 0.86
         for i, ((x, y, ca, sa), it) in enumerate(zip(nodes, items)):
             on = s.get("highlight") == i
-            self.box(x - nd / 2, y - nd / 2, nd, nd, self.c["accent"] if on else self.c["surface"], shape="circle",
-                     shadow=True, line=None if on else self.surface_line())
+            node = self.box(x - nd / 2, y - nd / 2, nd, nd, self.c["accent"] if on else self.c["surface"],
+                            shape="circle", shadow=True, line=None if on else self.surface_line())
             isz = nd * 0.44
-            self.icon(it.get("icon", "sparkles"), x - isz / 2, y - isz / 2, isz,
-                      self.c["on_accent"] if on else self.c["accent"])
+            ink = self.c["on_accent"] if on else self.c["accent"]
+            if it.get("icon"):
+                self.icon(it["icon"], x - isz / 2, y - isz / 2, isz, ink)
+            else:
+                self.label_in(node, nd, nd, str(i + 1), 15, ink, minimum=11)
             lw = 2.3
             if self.t["style"].get("labels", "cards") == "cards":
                 lw = 2.5
@@ -2003,10 +2025,13 @@ class Deck:
             # each item is a small floating tile
             self.card(lx, yy, lw - 0.2, ch)
             cs = 0.5
-            self.box(lx + 0.2, yy + (ch - cs) / 2, cs, cs, self.c["accent"] if k == 0 else self.c["dark_bg"],
-                     shape="rounded")
-            self.icon(it.get("icon", "sparkles"), lx + 0.2 + 0.12, yy + (ch - cs) / 2 + 0.12, 0.26,
-                      self.c["on_accent"] if k == 0 else "FFFFFF")
+            chip = self.box(lx + 0.2, yy + (ch - cs) / 2, cs, cs, self.c["accent"] if k == 0 else self.c["dark_bg"],
+                            shape="rounded")
+            ink = self.c["on_accent"] if k == 0 else "FFFFFF"
+            if it.get("icon"):
+                self.icon(it["icon"], lx + 0.2 + 0.12, yy + (ch - cs) / 2 + 0.12, 0.26, ink)
+            else:
+                self.label_in(chip, cs, cs, str(k + 1), 13, ink, minimum=10)
             self.text(lx + 0.9, yy + 0.1, lw - 1.3, 0.34, it.get("title", ""), 15, self.c["text"], bold=True,
                       minimum=10)
             self.text(lx + 0.9, yy + 0.4, lw - 1.15, ch - 0.42, it.get("text", ""), 12, self.c["muted"], minimum=10)
@@ -2623,9 +2648,10 @@ class Deck:
             it = items[i] if i < len(items) else {}
             self.text(x + 0.2, y + 0.15, cw - 0.4, 0.8, f"{i + 1:02d}", 34, "FFFFFF", font=self.hfont, bold=True,
                       fit=False)
-            icon = it.get("icon") or ("trophy" if i == n - 1 else None)
-            if icon and h > 1.35:
-                self.icon(icon, x + cw - 0.62, y + h - 0.62, 0.42, "FFFFFF")
+            icon = it.get("icon")
+            if icon:
+                # level with the number, so even the shortest step has room for it
+                self.icon(icon, x + cw - 0.22 - 0.44, y + 0.15 + 0.29 - 0.22, 0.44, "FFFFFF")
             self._lbl(x + 0.05, y - lab + 0.05, cw - 0.1, lab - 0.12, it, i, number=False, size=16, tsize=12, color=c,
                       valign="b")
         self.chrome()
@@ -2802,64 +2828,49 @@ class Deck:
         self.chrome()
 
     def l_roadmap(self, s):
-        """A winding road with a map pin at each milestone, three to six of them. Items may carry a `date`."""
+        """A straight track across the slide, one stretch of color per milestone, with a ringed disc at each
+        milestone and its card above or below, joined by a short line. Two to six items, each with an optional
+        `date`."""
         self.new_slide(s)
         top = self.title(s)
         items = s.get("items", [])[:6]
         n = max(2, len(items))
         cols = self.spectrum(n)
-        step = (W - 2 * MX) / n
-        x0 = MX + step / 2
-        amp = 0.42
-        cy = (top + BODY_BOTTOM) / 2 + 0.25
-        road = self.c["dark_bg"] if luminance(self.c["bg"]) > 0.3 else mix(self.c["bg"], "FFFFFF", 0.16)
-        xs = [self.edge(0.3) + (W - MX + 0.3 - self.edge(0.3)) * j / 400 for j in range(401)]
-        line = [(x, cy + amp * math.cos(math.pi * (x - x0) / step)) for x in xs]
-        self.poly(band_pts(line, 0.62), road, shadow=bool(self.shadows))
-        # dashes down the middle of the road
-        seg = 12
-        for j in range(0, len(line) - seg, seg * 2):
-            self.poly(band_pts(line[j:j + seg], 0.05), "FFFFFF", alpha=85)
+        left, right = self.edge(0.3), W - MX + 0.3
+        step = (right - left) / n
+        cy = (top + BODY_BOTTOM) / 2 + 0.1
+        th, d, gap = 0.16, 0.86, 0.05
         for i in range(n):
-            x = x0 + i * step
-            ry = cy + amp * math.cos(math.pi * i)
-            low = i % 2 == 0
+            x0 = left + i * step + (gap / 2 if i else 0)
+            x1 = left + (i + 1) * step - (gap / 2 if i < n - 1 else 0)
+            rad = (th / 2 if i == 0 else 0, th / 2 if i == n - 1 else 0, th / 2 if i == n - 1 else 0,
+                   th / 2 if i == 0 else 0)
+            self.poly(round_rect_pts(x0, cy - th / 2, x1 - x0, th, rad), cols[i], **self.grad(cols[i], 0))
+        lw = min(step * 2 - 0.3, 3.0)
+        for i in range(n):
+            x = left + (i + 0.5) * step
             c = cols[i]
-            d = 0.78
-            pcy = ry - 0.95
-            # the pin: a disc with a point resting on the road
-            self.poly([(x - d * 0.36, pcy + d * 0.3), (x + d * 0.36, pcy + d * 0.3), (x, ry - 0.02)], c)
-            self.box(x - d / 2, pcy - d / 2, d, d, c, shape="circle", shadow=bool(self.shadows), **self.grad(c))
             it = items[i] if i < len(items) else {}
+            # the milestone: a disc ringed in the background color so it sits cleanly on the track
+            self.box(x - d / 2, cy - d / 2, d, d, c, shape="circle", shadow=bool(self.shadows),
+                     line=self.c["bg"], line_w=3, **self.grad(c))
             if it.get("icon"):
-                self.icon(it["icon"], x - 0.19, pcy - 0.19, 0.38, "FFFFFF")
+                self.icon(it["icon"], x - 0.2, cy - 0.2, 0.4, "FFFFFF")
             else:
-                self.text(x - d / 2, pcy - d / 2, d, d, f"{i + 1:02d}", 19, "FFFFFF", font=self.hfont, bold=True,
+                self.text(x - d / 2, cy - d / 2, d, d, f"{i + 1:02d}", 19, "FFFFFF", font=self.hfont, bold=True,
                           align="c", anchor="m", fit=False)
-            lw = min(2 * step - 0.3, 3.0)
             lx = min(max(self.edge(0.1), x - lw / 2), W - MX + 0.1 - lw)
             head = it.get("date")
-            if self.t["style"].get("labels", "cards") == "cards":
-                if low:
-                    ly = max(top - 0.1, pcy - d / 2 - 0.12 - 1.6)
-                    self._lbl(lx, ly, lw, pcy - d / 2 - 0.12 - ly, it, i, align="c", number=False, size=16, tsize=12,
-                              color=c, valign="b", head=head)
-                else:
-                    ly = ry + 0.45
-                    self._lbl(lx, ly, lw, BODY_BOTTOM + 0.1 - ly, it, i, align="c", number=False, size=16, tsize=12,
-                              color=c, head=head)
-                continue
-            if low:
-                bottom = pcy - d / 2 - 0.08
-                ly = max(top - 0.15, bottom - (1.45 if head else 1.1))
-                yy = ly
+            above = i % 2 == 0
+            if above:
+                ly = top + 0.05
+                lh = cy - d / 2 - 0.32 - ly
+                self._lbl(lx, ly, lw, lh, it, i, align="c", number=False, size=16, tsize=12, color=c, valign="b",
+                          head=head, to=(x, cy - d / 2 - 0.02))
             else:
-                yy = ry + 0.45
-            if head:
-                self.text(lx, yy, lw, 0.34, head, 14, self.c["accent_text"], font=self.hfont, bold=True, align="c",
-                          fit=False)
-                yy += 0.34
-            self._lbl(lx, yy, lw, 1.05, it, i, align="c", number=False, size=16, tsize=12)
+                ly = cy + d / 2 + 0.32
+                self._lbl(lx, ly, lw, BODY_BOTTOM + 0.1 - ly, it, i, align="c", number=False, size=16, tsize=12,
+                          color=c, head=head, to=(x, cy + d / 2 + 0.02))
         self.chrome()
 
     def l_tree(self, s):
@@ -3151,7 +3162,7 @@ class Deck:
         self.new_slide(s)
         side = s.get("side", "right")
         shape = s.get("image_shape", "full")
-        icon = s.get("icon", "sparkles")
+        icon = s.get("icon", "image")
         if shape == "full":
             ix = W / 2 + 0.4 if side == "right" else 0
             self.picture(s.get("image"), ix, 0, W / 2 - 0.4, H, placeholder_icon=icon)
@@ -3398,6 +3409,15 @@ def cmd_build(a):
                           "check these:"))
     for what, pages in sn.items():
         print(f"    {what}, slide{'s' if len(pages) > 1 else ''} {', '.join(map(str, sorted(pages)))}")
+    n_icons = sum(1 for r in deck.rasters if r[1] == "icon")
+    if n_icons:
+        crowd = {}
+        for page, name in deck.icon_crowded:
+            crowd.setdefault(name, set()).add(page)
+        print(f"  Icons: {n_icons} drawn" + (", each with room on every side of the shape it sits on." if not crowd
+                                             else "; these touch the edge of their shape, so give them room:"))
+        for name, pages in crowd.items():
+            print(f"    {name} on slide{'s' if len(pages) > 1 else ''} {', '.join(map(str, sorted(pages)))}")
     soft = [r for r in deck.rasters if r[3] < 150]
     pics = [r for r in deck.rasters if r[1] != "icon"]
     icons = [r for r in deck.rasters if r[1] == "icon"]

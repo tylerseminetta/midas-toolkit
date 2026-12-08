@@ -61,7 +61,7 @@ Paths to images are relative to the plan file. A missing image shows as a tinted
 
 **big_number**: one big number in a circle, like the ask or the headline result. `value`, `caption`, and up to three `items` (`{"title", "text"}`) underneath, like where the money goes.
 
-**icon_tiles**: three to five features, each an icon in a tile. `tiles`: `{"icon", "title", "text"}`. `highlight` fills one tile with the accent color.
+**icon_tiles**: three to five features, each an icon in a tile. `tiles`: `{"icon", "title", "text"}`. `highlight` fills one tile with the accent color. A tile with no `icon` shows its number instead.
 
 **process**: two to six steps as a row of arrows, each with its number and icon, labels underneath. `steps`: `{"icon", "title", "text"}`. `"style": "columns"` draws numbered columns with colored blocks at the bottom instead.
 
@@ -83,13 +83,13 @@ The layouts from here down to `petals` are diagrams. Their shapes are drawn as n
 
 **pillars**: tall capsules that step up and down across the slide, joined by a soft line, each with a number badge and its icon. Three to six `items`; good for steps when `process` feels too plain.
 
-**climb**: steps that rise toward a goal, each with a big number, labels above. Three to six `items`; the last step shows a trophy unless it has its own `icon`.
+**climb**: steps that rise toward a goal, each with a big number, labels above. Three to six `items`. A step's `icon` sits level with its number; leave it out when no icon fits.
 
 **numbered**: big numbers on floating cards, one point each, in one row of up to four or two rows of up to eight. `items`: `{"title", "text"}`. Good for rules, principles or tips.
 
 **funnel**: stages that narrow from many to few, like visitors to buyers. Two to six `items`; add a `value` (like "22k") to print it in the stage. Labels sit on the right.
 
-**roadmap**: a winding road with a map pin at each milestone, labels above and below. Two to six `items`, each with an optional `date` (like "Q3").
+**roadmap**: a straight track across the slide, one stretch of color per milestone, with a ringed disc at each milestone holding its icon (or its number) and its card above or below, joined by a short line. Two to six `items`, each with an optional `date` (like "Q3") shown at the top of its card.
 
 **quadrant**: a two by two grid on two axes. `quadrants`: four `{"icon", "title", "text"}`, in the order top left, top right, bottom left, bottom right. `x_axis` and `y_axis`: `{"title", "low", "high"}` (or just a title). `highlight` fills one quadrant, usually the one to act on.
 
@@ -138,7 +138,15 @@ The layouts from here down to `petals` are diagrams. Their shapes are drawn as n
 
 ## Icons
 
-Use the file name without `.png` from the `icons` folder: award, bell, book-open, box, brain, briefcase, building-2, calendar, chart-column, chart-line, chart-pie, circle-check, circle-x, clipboard-check, clock, cloud, code, compass, cpu, crown, database, dollar-sign, eye, file-text, filter, flag, gem, gift, git-branch, globe, graduation-cap, handshake, heart, hourglass, house, layers, leaf, lightbulb, link, lock, mail, map-pin, megaphone, message-circle, monitor, network, package, percent, phone, piggy-bank, puzzle, refresh-cw, rocket, route, scale, search, settings, shield-check, shopping-cart, smartphone, sparkles, star, target, trending-down, trending-up, trophy, truck, user, users, wallet, wrench, zap, arrow-right.
+Use the file name without `.png` from the `icons` folder. Only use one that shows the item itself (see the design rules); with no `icon`, a layout shows the item's number instead. By kind:
+
+* Business and work: award, briefcase, building-2, factory, handshake, scale, store, target, trophy, medal, wallet, piggy-bank, dollar-sign, percent, shopping-cart, package, box, truck, megaphone, ticket, flag, key, lock, shield-check
+* Data and tech: chart-column, chart-line, chart-pie, database, cpu, code, cloud, network, git-branch, monitor, smartphone, tv, radio, settings, filter, search, link, zap, rocket
+* People and talk: user, users, baby, heart, message-circle, mail, phone, mic, headphones, bell, graduation-cap, school, brain, eye
+* Time and plans: calendar, clock, hourglass, history, route, map, map-pin, compass, layers, puzzle, lightbulb, refresh-cw, recycle, trending-up, trending-down, circle-check, circle-x, clipboard-check, file-text, book-open, scroll, newspaper, pencil, pen-tool, ruler, arrow-right
+* Places and travel: house, landmark, castle, church, hospital, globe, plane, car, bus, bike, train-front, ship, sailboat, anchor, tent, mountain, footprints
+* Nature and seasons: sun, moon, star, snowflake, cloud, droplet, wind, waves, thermometer, flame, leaf, sprout, flower, tree-pine, trees, tree-deciduous, tree-palm, feather, bird, fish, dog
+* Making and fun: hammer, wrench, axe, swords, palette, camera, image, film, music, gift, cake, candy-cane, sparkles, gem, crown, coffee, utensils, apple, pill, stethoscope, microscope, flask-conical, atom, dumbbell, shirt, lamp
 
 The icons are from Lucide (ISC license, see `icons/LICENSE-lucide.txt`).
 

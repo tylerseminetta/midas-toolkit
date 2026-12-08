@@ -53,7 +53,7 @@ Diagrams are the standard. People remember a picture of how points relate far be
 | one key idea that deserves a poster | `feature` (one giant word beside a dark panel) |
 | a few categories, or a set of photos | `mosaic` (a cluster of diamonds) |
 | steps in order | `process` (arrows), `pillars` for a bolder look, or `wave` for a journey |
-| plans or milestones over time | `roadmap` (a winding road with pins), or `timeline` |
+| plans or milestones over time | `roadmap` (a straight track with a disc at each milestone), or `timeline` |
 | a funnel, or many becoming few | `funnel` |
 | options rated on two scales, like effort and impact | `quadrant` |
 | a breakdown, a team, or a big idea and its parts with sub points | `tree` |
@@ -116,6 +116,15 @@ A tracker shows the audience where they are. Every deck with three or more secti
 * Round the numbers and set `number_format` so labels read like "$49k" or "42%".
 * Never invent data. If you don't have the numbers, ask, or label the slide clearly as an example.
 
+## Icons
+
+An icon earns its place only when it shows the thing it sits beside. A flame for candles, a palm tree for palm fronds, a newspaper for a newspaper, a landmark for a capital. A sparkle, a star or a layers icon standing in for "something" reads as clip art and makes the slide feel generic.
+
+* Pick the icon after the words, by asking what a person would draw for this item. If nothing in the icons folder shows it, leave the icon out. The layouts show the item's number in its place, which always fits.
+* Don't reuse one icon for two items on the same slide, and don't use the same icon for every item of a list.
+* On the cover, the icons should name the deck's own parts in order (one per section), not general good vibes.
+* Icons need room. The build checks that every icon sits inside its shape with space on every side, and the proof names any that touch an edge.
+
 ## Sharpness
 
 Every slide should look crisp on a 4K screen and a projector, not just a laptop.
@@ -124,7 +133,7 @@ Every slide should look crisp on a 4K screen and a projector, not just a laptop.
 * Photos and logos need enough pixels for the space they fill. The proof flags anything under 150 pixels per inch of slide as soft and under 100 as blurry. A full bleed photo needs about 2,000 pixels across; a photo in a third of the slide, about 700.
 * Never make a small picture bigger to sharpen it. Ask for the original, find a larger copy, or show it smaller.
 * Logos look best as SVG, or a PNG at least 600 pixels wide.
-* Build with `--shots` and look at a few slides up close before the deck goes out, or hand the plan to the sharpness checker in `agent.md`.
+* Build with `--shots` and look at a few slides up close before the deck goes out, or hand the plan to the finishing checker in `agent.md`.
 
 ## Images
 
