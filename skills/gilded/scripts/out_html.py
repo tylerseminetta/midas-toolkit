@@ -125,6 +125,9 @@ class HtmlOut:
         shadow = ("filter:drop-shadow(0 14px 18px rgba(17,19,23,.16));" if lift else
                   "filter:drop-shadow(0 6px 12px rgba(26,31,54,.10));") if b.get("shadow") else ""
         line = f"box-shadow:inset 0 0 0 {pt(b.get('line_w', 1))} {css_color(b['line'])};" if b.get("line") else ""
+        if shape == "poly":
+            self._poly(b, base, shadow)
+            return
         if shape == "arc":
             a0, a1, t = b["arc"]
             th = t * ss
@@ -178,6 +181,33 @@ class HtmlOut:
                 line = ""
             self._add(f'<div class="e" style="{base}background:{fill};{radius}{sh}{line}"></div>')
 
+    def _poly(self, b, base, shadow):
+        x, y = b["x"], b["y"]
+        pts = b["pts"]
+        d = "M " + " L ".join(f"{(px_ - x) * PX:.2f} {(py_ - y) * PX:.2f}" for px_, py_ in pts)
+        if b.get("closed", True):
+            d += " Z"
+        defs = ""
+        if b.get("gradient"):
+            self.gid = getattr(self, "gid", 0) + 1
+            gid = f"g{self.gid}"
+            a = math.radians(b.get("grad_angle", 180))
+            sx, sy = math.sin(a) / 2, -math.cos(a) / 2
+            defs = (f'<defs><linearGradient id="{gid}" x1="{0.5 - sx:.3f}" y1="{0.5 - sy:.3f}" x2="{0.5 + sx:.3f}" '
+                    f'y2="{0.5 + sy:.3f}"><stop offset="0" stop-color="{css_color(b["gradient"][0])}"/>'
+                    f'<stop offset="1" stop-color="{css_color(b["gradient"][1])}"/></linearGradient></defs>')
+            fill = f"url(#{gid})"
+        elif b.get("fill"):
+            fill = css_color(b["fill"], b.get("alpha"))
+        else:
+            fill = "none"
+        stroke = ""
+        if b.get("line"):
+            stroke = (f' stroke="{css_color(b["line"], b.get("alpha") if fill == "none" else None)}" '
+                      f'stroke-width="{b.get("line_w", 1) / 72 * PX:.2f}" stroke-linecap="round" stroke-linejoin="round"')
+        self._add(f'<svg class="e" style="{base}overflow:visible;{shadow}" viewBox="0 0 {b["w"] * PX:.2f} '
+                  f'{b["h"] * PX:.2f}">{defs}<path d="{d}" fill="{fill}"{stroke}/></svg>')
+
     def text(self, t, into=None):
         x, y, w, h = t["x"], t["y"], t["w"], t["h"]
         if into is not None:
@@ -214,10 +244,12 @@ class HtmlOut:
                   f'width:{px(w)};height:{px(h)};object-fit:cover;{r}">')
 
     def icon(self, src, tinted, x, y, size, color):
-        # A CSS mask tints the plain icon, so this works without Pillow too.
+        # A CSS mask tints the plain icon, so this works without Pillow too. The vector version is used when
+        # it ships beside the PNG, so icons stay sharp at any zoom and in the PDF.
         name = "ic-" + os.path.splitext(os.path.basename(src))[0]
         if name not in self.icon_css:
-            uri = self.data_uri(src)
+            svg = os.path.splitext(src)[0] + ".svg"
+            uri = self.data_uri(svg if os.path.exists(svg) else src)
             self.icon_css[name] = (f".{name}{{-webkit-mask:url({uri}) center/contain no-repeat;"
                                    f"mask:url({uri}) center/contain no-repeat}}")
         self._add(f'<div class="e {name}" style="left:{px(x)};top:{px(y)};width:{px(size)};height:{px(size)};'
@@ -278,20 +310,24 @@ class HtmlOut:
             grid = kind == "line" or multi
             top = 34 if multi else 26
             left = 56 if grid else 8
+            if kind == "bar":
+                # category names get their own column, so the bars never cover them
+                left = min(W * 0.4, max(len(str(x)) for x in cats) * 13 * 4 / 3 * 0.55 + 16)
             bottom = 34
             pw, ph = W - left - 8, H - top - bottom
             if kind == "stacked":
                 vmax = max(sum((s["values"][i] or 0) for s in series) for i in range(len(cats)))
             else:
                 vmax = max(max((v or 0) for v in s["values"]) for s in series)
-            vmax = nice_max(vmax * 1.08)
+            vmin = c.get("axis_min") or 0
+            vmax = vmin + nice_max((vmax - vmin) * 1.08)
             n = len(cats)
             if grid:
                 for k in range(5):
                     gy = top + ph - ph * k / 4
                     out.append(f'<line x1="{left}" x2="{left + pw:.1f}" y1="{gy:.1f}" y2="{gy:.1f}" '
                                f'stroke="#{c["line"]}" stroke-width="1"/>')
-                    txt(left - 8, gy + 4, fmt_number(vmax * k / 4, nf), 12, anchor="end")
+                    txt(left - 8, gy + 4, fmt_number(vmin + (vmax - vmin) * k / 4, nf), 12, anchor="end")
             if multi:
                 lx = left
                 for si, s in enumerate(series):
@@ -304,8 +340,8 @@ class HtmlOut:
                 k = 1 if not multi else len(series)
                 bh = cat_h / (k + gapr)
                 for i in range(n):
-                    yy0 = top + ph - (i + 1) * cat_h + (cat_h - bh * k) / 2  # first category at the bottom
-                    txt(left - 6 if grid else left, yy0 + bh * k / 2 + 5, cats[i], 13, anchor="end" if grid else "start")
+                    yy0 = top + i * cat_h + (cat_h - bh * k) / 2  # first category at the top, as people read
+                    txt(left - 8, yy0 + bh * k / 2 + 5, cats[i], 13, c["text"], anchor="end")
                     for si, s in enumerate(series):
                         v = s["values"][i] or 0
                         col = self._bar_color(c, si, i)
@@ -317,16 +353,20 @@ class HtmlOut:
             elif kind == "line":
                 step = pw / max(1, n)
                 for si, s in enumerate(series):
-                    pts = [(left + step * (i + 0.5), top + ph - ph * (v or 0) / vmax) for i, v in enumerate(s["values"])]
+                    pts = [(left + step * (i + 0.5), top + ph - ph * ((v or 0) - vmin) / (vmax - vmin))
+                           for i, v in enumerate(s["values"])]
                     col = c["series_colors"][si]
                     out.append('<polyline fill="none" stroke="#%s" stroke-width="4" points="%s"/>' % (
                         col, " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)))
                     for i, (x, y) in enumerate(pts):
                         out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="#{col}" stroke="#{c["bg"]}" stroke-width="2"/>')
-                        if not multi:
+                        keep = c.get("label_points")
+                        if not multi and (keep is None or i in keep):
                             txt(x, y - 12, fmt_number(s["values"][i], nf), 13, c["text"], bold=True)
+                stride = c.get("label_stride") or 1
                 for i in range(n):
-                    txt(left + step * (i + 0.5), H - 10, cats[i], 13)
+                    if i % stride == 0:
+                        txt(left + step * (i + 0.5), H - 10, cats[i], 13)
             else:
                 cat_w = pw / n
                 k = 1 if (not multi or kind == "stacked") else len(series)
@@ -469,6 +509,9 @@ PAGE = """<!DOCTYPE html>
   var i = 0;
   if (q.indexOf('print') > -1) { document.body.className = 'print'; return; }
   if (q.indexOf('sheet') > -1) { document.body.className = 'sheet'; return; }
+  var one = q.match(/one=(\\d+)/);
+  if (one) { document.body.className = 'print';
+             slides.forEach(function (el, k) { if (k !== +one[1] - 1) el.style.display = 'none'; }); return; }
   var m = location.hash.match(/(\\d+)/); if (m) i = Math.min(slides.length - 1, Math.max(0, +m[1] - 1));
   function fit() {
     var s = Math.min(window.innerWidth / {{W}}, (window.innerHeight - 10) / {{H}}) * 0.96;

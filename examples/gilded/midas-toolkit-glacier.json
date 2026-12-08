@@ -287,16 +287,11 @@
       "notes": "Agents come inside their skill's zip. In Claude Code, the first time you use one, it offers to add the agent too. Everywhere else, the skill does the job on its own. Other agents can paste a SKILL.md into their custom instructions, and agents that read AGENTS.md, like Cursor, can use a clone of the repo."
     },
     {
-      "layout": "bento",
+      "layout": "petals",
       "kicker": "Why you can trust it",
       "title": "No surprises [before you install]",
-      "cards": [
-        {
-          "icon": "shield-check",
-          "value": "4",
-          "title": "Things every skill's page tells you",
-          "text": "Up front, before you download anything."
-        },
+      "center": "Every page",
+      "items": [
         {
           "icon": "eye",
           "title": "What it reads",
@@ -318,7 +313,7 @@
           "text": "Delete one folder"
         }
       ],
-      "notes": "To remove a skill, delete its folder from your skills folder, or remove it from Skills in Claude.ai or ChatGPT."
+      "notes": "Every skill's page tells you these four things up front, before you download anything. To remove a skill, delete its folder from your skills folder, or remove it from Skills in Claude.ai or ChatGPT."
     },
     {
       "layout": "statement",
