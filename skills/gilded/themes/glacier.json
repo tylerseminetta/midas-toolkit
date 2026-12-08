@@ -4,8 +4,8 @@
   "good_for": "Creative studios, portfolios, launches and agencies. Bold capital titles, bright cyan, big numbers, photo friendly.",
   "fonts": {"heading": "Arial Black", "body": "Arial"},
   "colors": {
-    "bg": "FFFFFF",
-    "surface": "F3F6F9",
+    "bg": "F3F5F8",
+    "surface": "FFFFFF",
     "text": "111317",
     "muted": "6B7280",
     "line": "E4E8EE",

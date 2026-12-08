@@ -1,6 +1,6 @@
 ---
 name: gilded
-description: Builds a polished slide deck from a topic, outline, notes or document, or restyles and tightens an existing deck, then exports it as PowerPoint (.pptx), PDF or HTML. Use it when someone asks for a deck, slides, a presentation or a pitch deck, wants a PowerPoint or Google Slides file, or wants an old deck cleaned up, redesigned, made consistent, shortened or put on brand. Ships six themes, about twenty five layouts and free icons, and only uses fonts that are already on every computer.
+description: Builds a polished slide deck from a topic, outline, notes or document, or restyles and tightens an existing deck, then exports it as PowerPoint (.pptx), PDF or HTML. Use it when someone asks for a deck, slides, a presentation or a pitch deck, wants a PowerPoint or Google Slides file, or wants an old deck cleaned up, redesigned, made consistent, shortened or put on brand. Ships seven themes, five trackers, about forty layouts (mostly diagrams: funnels, roadmaps, trees, quadrants, loops, stacks, targets, honeycombs) and free icons, and only uses fonts that are already on every computer.
 ---
 
 # Gilded: deck builder and polisher
@@ -34,7 +34,7 @@ Send one short message with every open question and a default for each, so the p
 > Happy to build this. A few quick things, or just say go and I'll use the defaults:
 > 1. Who is it for, and what should they think or do afterwards? (default: a general business audience)
 > 2. Roughly how many slides? (default: 10 to 12)
-> 3. Look: Cobalt, Iris, Tide, Studio, Ember or Glacier, or send your logo or brand colors (default: I'll pick one that fits)
+> 3. Look: Midnight (bold and dark) or Studio (a bright infographic look on a dotted canvas), or Cobalt, Iris, Tide, Ember or Glacier, or send your logo or brand colors (default: Midnight for a talk or pitch, Studio for a report or explainer)
 > 4. Photos: yours, free stock photos, or none and I'll use icons and shapes (default: icons and shapes)
 
 If they ask to polish an existing deck, ask only about the look and anything that must stay. Never ask about the file type yet; that comes at the end.
@@ -43,12 +43,15 @@ If they say to skip the questions or use the defaults, skip them: pick the theme
 
 Theme guide (run `python3 scripts/gilded.py themes` for the full list):
 
+Midnight and Studio are the two to reach for first. They give a deck one strong look from cover to close, and their defaults already pick the cover picture, the tracker and the label style that suit them.
+
 | Theme | Feels like | Good for |
 |---|---|---|
+| midnight | deep navy canvas, glowing color, raised cards, an arrow ring cover and a rail tracker | keynotes, pitches, launches, anything shown on a big screen |
+| studio | dotted canvas, black and electric blue, tag kickers, a tiles cover and a bar tracker | reports, explainers, brand and creative work, infographics |
 | cobalt | light gray, cobalt blue, crisp | pitch decks, strategy, product, sales |
 | iris | white and periwinkle, charcoal feature slides | company overviews, plans, team and culture |
 | tide | navy fading into teal, calm | reports, finance, operations, anything with tables |
-| studio | dotted canvas, black and electric blue | brand, creative, launches |
 | ember | cream and terracotta with serif titles | stories, talks, nonprofits, education |
 | glacier | bold capital titles, white and bright sky blue, square edges | launches, agencies, tech and creative pitches |
 
@@ -63,10 +66,14 @@ The short version:
 * One idea per slide. Two ideas means two slides.
 * Titles say the point as a sentence, in 12 words or fewer: "Revenue grew [4x] in six months", not "Revenue". Wrap one or two key words in square brackets to color them.
 * About 40 words of body text at most, five bullets at most, each under 12 words. Extra detail goes in `notes`, so nothing is lost.
-* Pick the layout from the content: a number becomes `stats` or `big_number`, steps become `process`, dates become `timeline`, options become `columns` or `matrix`, data becomes `chart`.
+* Draw it, don't list it. Most points have a shape, so most content slides should be diagrams: steps become `process`, `pillars` or `wave`, a repeating loop becomes `cycle` or `loop`, parts of one thing become `hub`, `honeycomb` or `petals`, layers become `stack` or `pyramid`, narrowing down becomes `funnel` or `target`, options on two scales become `quadrant`, a breakdown or a team becomes `tree`, plans over time become `roadmap` or `timeline`, and data becomes `chart`. A number becomes `stats` or `big_number`.
+* Keep `bullets`, `icon_tiles`, `columns`, `two_column` and `numbered` for points that truly have no shape, and use them for no more slides than the diagrams. The build warns when lists and tiles outnumber diagrams.
 * Never invent numbers, quotes, names or logos. If a slide needs data you don't have, ask, or mark it plainly as a placeholder in round brackets, like (Your name), and tell the person. Square brackets would color the words instead.
-* Vary the layouts. Avoid three bullet slides in a row, and use at least one showpiece (`hub`, `bento`, `showcase`, `feature` or `mosaic`) in a longer deck.
-* For a deck of eight slides or more, add an `agenda` and give each slide a `kicker` that matches one of its items. A tracker then shows the sections at the top of every slide, with the current one lit.
+* Vary the layouts. Never put two list or tile slides in a row, and use at least one showpiece (`hub`, `bento`, `showcase`, `feature` or `mosaic`) in a longer deck.
+* Icons only where they fit: one that shows the item itself (a flame for candles, a newspaper for a newspaper), never a sparkle or star as filler. When nothing fits, leave `icon` out and the layout shows the item's number.
+* No loose text. Apart from titles, every word sits on a card, pill or shape joined to the part of the diagram it describes. The layouts do this on their own, so keep each label to a title and one short line.
+* Every deck with three or more sections gets a tracker on its own, in the theme's style, so the audience knows where they are. Pick another with `"tracker": "tabs"`, `"steps"`, `"bar"`, `"rail"` or `"line"`, or turn it off with `false`. Its sections are the `agenda` items, or the slides' kickers when there is no agenda, so give each content slide a short kicker that names its section. For a deck of eight slides or more, add an `agenda` too.
+* Make each slide a shape, not a page of boxes. Rewrite the content into more, shorter pieces (six spokes of one line each beat three branches of two bullets each), give the slide one hero piece in the accent, and don't use the same diagram twice in a deck. The design rules explain why this is what makes a deck feel designed.
 
 ### 3. Build the preview and check it
 
@@ -74,7 +81,13 @@ The short version:
 python3 scripts/gilded.py build deck.json --sheet
 ```
 
-This writes `deck.html` (the preview) and, when headless Chrome is available, `deck-sheet.png`, a contact sheet of every slide. Read the warnings it prints: text that may overflow, missing images, unknown icons or layouts. Fix them in `deck.json` and build again. It also checks every text and icon color against what sits behind it, fixes any that would be hard to read, and lists what it changed. If you set brand colors, read that list: a long one means the colors fight each other, so pick a deeper or lighter accent.
+This writes `deck.html` (the preview) and, when headless Chrome is available, `deck-sheet.png`, a contact sheet of every slide. Read the warnings it prints: text that may overflow, missing images, unknown icons or layouts. Fix them in `deck.json` and build again. Every build ends with a proof of fonts, colors, sharpness and layouts. Read it every time, and fix what it flags before you show the deck:
+
+* **Fonts**: only the theme's two fonts, never a typewriter or terminal style font, and never spaced out capitals. Anything else is swapped or removed on its own, and the proof says where. Text under 10 pt is flagged: cut words so it can be bigger.
+* **Colors**: every text and icon is checked against what sits behind it and fixed if it would be hard to read. Orange and yellow are deepened toward red, never toward brown. Shapes that vanish into what is behind them, and fills that turn muddy brown, are flagged. If you set brand colors, a long list of fixes means the colors fight each other, so pick a deeper or lighter accent.
+* **Sharpness**: text, shapes, charts and icons are vectors in the HTML and PDF, and icons in the .pptx are drawn big enough to stay crisp. Every photo and logo is checked for how many of its pixels land on each inch of the slide: under 150 is flagged as soft, under 100 as blurry. Ask for a bigger original or show it smaller; never make a picture bigger to sharpen it.
+* **Icons**: every icon is checked for room inside the shape it sits on; any that touch an edge are named.
+* **Layouts**: how many content slides draw a diagram. The standard is at least half, and in practice most; the proof warns below that and names the diagram to use.
 
 Then look at the slides, either the contact sheet or the HTML, and check:
 
@@ -82,6 +95,7 @@ Then look at the slides, either the contact sheet or the HTML, and check:
 * Every slide has one clear focal point, and the accent color marks only that.
 * Titles are short and say the point. The deck tells a story from start to finish.
 * No slide is crowded. If one is, split it or move detail into notes.
+* Everything is sharp. Add `--shots` to the build to save every slide as its own 2560 by 1440 image, and look at a few up close: icons, photos, thin lines and the edges of shapes should be crisp. [agent.md](agent.md) is a finishing checker that does this whole pass for you, and also checks every icon fits its item and has room in its shape: hand it the plan file before the deck goes out, or load it as a helper if your app supports them.
 
 ### 4. Show it and take changes
 
@@ -133,6 +147,13 @@ The core steps above work in any agent that can run Python. How the person views
 * **Claude Code**: open `deck.html` in the browser (`open deck.html` on a Mac, `start deck.html` on Windows, `xdg-open deck.html` on Linux), or show it in the app's preview pane when there is one. Look at `deck-sheet.png` yourself to check the slides.
 * **ChatGPT, Codex and other agents**: give a download link to `deck.html` (and the contact sheet image when there is one) and say to open it in a browser. If nothing can be shown inline, describe the deck slide by slide in a few words.
 
+## The agent, offered once (Claude Code only)
+
+This folder also holds `agent.md`, the finishing checker, as a Claude Code agent. The first time you show someone a deck in Claude Code (you have a shell and a `~/.claude` folder), check whether `~/.claude/agents/gilded.md` exists and whether this folder holds a file called `.agent-answer`:
+
+* **Neither there:** offer once, in a line or two: "Want me to add Gilded's finishing checker as a Claude Code agent? It looks over a finished deck slide by slide in its own space. It's one file, copied from this skill." On yes, run `mkdir -p ~/.claude/agents && cp "<this skill's folder>/agent.md" ~/.claude/agents/gilded.md` and say it's ready from their next session. On no, carry on: this skill does the whole job by itself. Either way, write `added` or `declined` into `.agent-answer` in this folder so you never ask again.
+* **There, but different from `agent.md`** (the skill was updated): say so once and offer to copy the new one over. Never copy without a yes.
+
 ## Setup and troubleshooting
 
 Run this first in a new place, or whenever something fails:
@@ -172,7 +193,7 @@ Common problems:
 ## What it reads, writes and sends
 
 * **Reads** only the files you point it at: the plan file, pictures, a logo, an old deck.
-* **Writes** only the deck files next to the plan file (or where `-o` says), plus small cached icons and crops in the system temp folder.
+* **Writes** only the deck files next to the plan file (or where `-o` says), plus small cached icons and crops in the system temp folder. In Claude Code, with the person's yes, it also copies `agent.md` to `~/.claude/agents/gilded.md`.
 * **Sends nothing** over the internet. The scripts make no network calls. The only time anything is downloaded is when the person asks for stock photos, and then the agent does it in the open, one photo at a time.
 * **Never** installs software, uploads a deck, or changes a file the person gave it. Old decks are only read. Exports are named after the plan file, so a rebuild only replaces files Gilded made before.
 
