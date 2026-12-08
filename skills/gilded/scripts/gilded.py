@@ -383,6 +383,7 @@ class Deck:
         self.shadows = "lift" if sh == "lift" else bool(sh)
         self.layers = []        # what has been painted on this slide, for the contrast check
         self.geo = {}           # where each shape handle sits, so text placed inside it can be checked
+        self.round_shapes = set()  # handles whose text area in PowerPoint and Keynote is the box inside them
         self.contrast_fixes = []
         self.contrast_checked = 0
         self.fonts_used = {}        # font: pieces of text, for the proof
@@ -418,6 +419,10 @@ class Deck:
         self._paint(b)
         handles = [o.box(b) for o in self.outs]
         self.geo[id(handles)] = (x, y, w, h, rotation)
+        if shape in ("circle", "donut", "hexagon", "diamond", "triangle"):
+            self.round_shapes.add(id(handles))
+        else:  # a freed handle's id can come back for a new shape
+            self.round_shapes.discard(id(handles))
         return handles
 
     def poly(self, pts, fill=None, line=None, line_w=1.0, shadow=False, alpha=None, closed=True, **extra):
@@ -431,6 +436,7 @@ class Deck:
             self._paint(b)
         handles = [o.box(b) for o in self.outs]
         self.geo[id(handles)] = (x, y, w, h, 0)
+        self.round_shapes.discard(id(handles))
         return handles
 
     def stroke(self, pts, color, width=2.0, alpha=None):
@@ -606,8 +612,10 @@ class Deck:
         return lines * size * 1.2 * spacing / 72 + gap * size / 72 * max(0, len(paras) - 1)
 
     def label_in(self, handle, w, h, content, size, color, bold=True, font=None, minimum=None):
-        """Centered text inside a shape made by box()."""
-        self.text(0, 0, w * 0.86, h * 0.86, content, size, color, font=font or self.hfont, bold=bold, align="c",
+        """Centered text inside a shape made by box(). PowerPoint and Keynote lay out text in a circle or a
+        hexagon only within the box that fits inside it, about 70% of its width, so it is measured that way."""
+        k = 0.7 if id(handle) in self.round_shapes else 0.86
+        self.text(0, 0, w * k, h * k, content, size, color, font=font or self.hfont, bold=bold, align="c",
                   anchor="m", minimum=minimum, into=handle)
 
     def image(self, path, x, y, w, h, shape="rect", radius=0):
@@ -765,6 +773,7 @@ class Deck:
         self.slide_bg = hex_clean(bg)
         self.layers = []
         self.geo = {}
+        self.round_shapes = set()
         dots = (not dark) and self.t["style"].get("background") == "dots"
         dot_color = mix(self.c["line"], "000000", 0.12)
         dots_png = self._dots_png(dot_color) if dots else None
