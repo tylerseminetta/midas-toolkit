@@ -38,7 +38,7 @@ flowchart LR
   B --> C[Plan and build]
   C --> D[Check the proof]
   D --> E{Your OK}
-  E --> F([PowerPoint, PDF or web])
+  E --> F([Finished deck])
   classDef io fill:#fff6db,stroke:#9a6b00,color:#17140f
   class A,F io
 ```
