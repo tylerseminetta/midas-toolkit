@@ -34,7 +34,7 @@ If your AI doesn't know the skills straight away, start a new chat or session.
 
 ```mermaid
 flowchart LR
-  A([Resume and what you want]) --> B[Find roles]
+  A([Your resume]) --> B[Find roles]
   B --> C[Screen and tailor]
   C --> D[Fill the form]
   D --> E{Your review}

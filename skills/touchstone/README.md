@@ -34,14 +34,13 @@ To find roles instead, try *"Find roles that fit my resume in fintech in New Yor
 
 ```mermaid
 flowchart LR
-  A([Resume and job post]) --> B[What the system reads]
-  B --> C[Recruiter read]
-  C --> D[Score and ceiling]
-  D --> E{Your OK}
-  E --> F[Honest rewrite]
-  F --> G([Verdict and new resume])
+  A([Resume and job]) --> B[System and recruiter]
+  B --> C[Score and ceiling]
+  C --> D{Your OK}
+  D --> E[Honest rewrite]
+  E --> F([New resume])
   classDef io fill:#fff6db,stroke:#9a6b00,color:#17140f
-  class A,G io
+  class A,F io
 ```
 
 1. **It reads the full job post,** never a summary, and asks one thing: is anything true about your work missing from the resume? Real facts you tell it can go in the rewrite. Nothing else can.
