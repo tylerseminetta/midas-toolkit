@@ -147,6 +147,13 @@ The core steps above work in any agent that can run Python. How the person views
 * **Claude Code**: open `deck.html` in the browser (`open deck.html` on a Mac, `start deck.html` on Windows, `xdg-open deck.html` on Linux), or show it in the app's preview pane when there is one. Look at `deck-sheet.png` yourself to check the slides.
 * **ChatGPT, Codex and other agents**: give a download link to `deck.html` (and the contact sheet image when there is one) and say to open it in a browser. If nothing can be shown inline, describe the deck slide by slide in a few words.
 
+## The agent, offered once (Claude Code only)
+
+This folder also holds `agent.md`, the finishing checker, as a Claude Code agent. The first time you show someone a deck in Claude Code (you have a shell and a `~/.claude` folder), check whether `~/.claude/agents/gilded.md` exists and whether this folder holds a file called `.agent-answer`:
+
+* **Neither there:** offer once, in a line or two: "Want me to add Gilded's finishing checker as a Claude Code agent? It looks over a finished deck slide by slide in its own space. It's one file, copied from this skill." On yes, run `mkdir -p ~/.claude/agents && cp "<this skill's folder>/agent.md" ~/.claude/agents/gilded.md` and say it's ready from their next session. On no, carry on: this skill does the whole job by itself. Either way, write `added` or `declined` into `.agent-answer` in this folder so you never ask again.
+* **There, but different from `agent.md`** (the skill was updated): say so once and offer to copy the new one over. Never copy without a yes.
+
 ## Setup and troubleshooting
 
 Run this first in a new place, or whenever something fails:
@@ -186,7 +193,7 @@ Common problems:
 ## What it reads, writes and sends
 
 * **Reads** only the files you point it at: the plan file, pictures, a logo, an old deck.
-* **Writes** only the deck files next to the plan file (or where `-o` says), plus small cached icons and crops in the system temp folder.
+* **Writes** only the deck files next to the plan file (or where `-o` says), plus small cached icons and crops in the system temp folder. In Claude Code, with the person's yes, it also copies `agent.md` to `~/.claude/agents/gilded.md`.
 * **Sends nothing** over the internet. The scripts make no network calls. The only time anything is downloaded is when the person asks for stock photos, and then the agent does it in the open, one photo at a time.
 * **Never** installs software, uploads a deck, or changes a file the person gave it. Old decks are only read. Exports are named after the plan file, so a rebuild only replaces files Gilded made before.
 
