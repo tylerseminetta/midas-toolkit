@@ -68,6 +68,20 @@ Vary the layouts. Never put three bullet slides in a row. In a deck of eight sli
 
 Give a longer deck an `agenda` and a matching `kicker` on each slide. Then the tracker at the top shows the audience where they are. Give each agenda item a short line and an icon when you can; the cards look far richer than bare titles.
 
+## No loose text
+
+Apart from titles, every word on a slide sits on something: a card, a pill, a tile or a shape, and that card is joined to the part of the diagram it describes, by touching it or by a thin line ending in a dot. Text floating on the background reads as unfinished. The layouts do this on their own (the `labels` style is `cards` by default), so keep each label to a title and one short line, which keeps the cards small.
+
+## Trackers
+
+A tracker shows the audience where they are. Pick the one that suits the deck:
+
+* `tabs` for a longer deck with an agenda: the section names stay readable at the top.
+* `steps` for a short deck where the current section's name is enough.
+* `bar` when the bottom edge is free: every section is named, so it doubles as a table of contents.
+* `rail` for dark or bold decks with wide diagrams: it sits quietly down the left edge.
+* `line` when the slides are busy and a hint of progress is all you want.
+
 ## Type
 
 * Two fonts at most: the theme's heading font and its body font. Never a typewriter or terminal style font.

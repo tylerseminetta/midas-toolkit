@@ -1,0 +1,21 @@
+{
+  "name": "midnight",
+  "label": "Midnight",
+  "good_for": "Launches, keynotes, product and brand decks shown on a big screen. A deep navy canvas, glowing color, raised cards.",
+  "fonts": {"heading": "Arial", "body": "Arial"},
+  "colors": {
+    "bg": "0F1724",
+    "surface": "1A2536",
+    "text": "F4F6FA",
+    "muted": "A3AFC2",
+    "line": "2A374B",
+    "accent": "4C8DFF",
+    "on_accent": "FFFFFF",
+    "dark_bg": "080D16",
+    "dark_text": "FFFFFF",
+    "dark_muted": "A3AFC2",
+    "ramp": ["A9C7FF", "7AA9FF", "5E99FF", "4C8DFF", "2F6AE0", "1D4AAD"]
+  },
+  "style": {"corners": "round", "shadow": true, "background": "plain", "chrome": "pill", "tile_shape": "rounded",
+            "cover": "dark"}
+}

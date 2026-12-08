@@ -1,6 +1,6 @@
 ---
 name: gilded
-description: Builds a polished slide deck from a topic, outline, notes or document, or restyles and tightens an existing deck, then exports it as PowerPoint (.pptx), PDF or HTML. Use it when someone asks for a deck, slides, a presentation or a pitch deck, wants a PowerPoint or Google Slides file, or wants an old deck cleaned up, redesigned, made consistent, shortened or put on brand. Ships six themes, about forty layouts (mostly diagrams: funnels, roadmaps, trees, quadrants, loops, stacks, targets, honeycombs) and free icons, and only uses fonts that are already on every computer.
+description: Builds a polished slide deck from a topic, outline, notes or document, or restyles and tightens an existing deck, then exports it as PowerPoint (.pptx), PDF or HTML. Use it when someone asks for a deck, slides, a presentation or a pitch deck, wants a PowerPoint or Google Slides file, or wants an old deck cleaned up, redesigned, made consistent, shortened or put on brand. Ships seven themes, five trackers, about forty layouts (mostly diagrams: funnels, roadmaps, trees, quadrants, loops, stacks, targets, honeycombs) and free icons, and only uses fonts that are already on every computer.
 ---
 
 # Gilded: deck builder and polisher
@@ -34,7 +34,7 @@ Send one short message with every open question and a default for each, so the p
 > Happy to build this. A few quick things, or just say go and I'll use the defaults:
 > 1. Who is it for, and what should they think or do afterwards? (default: a general business audience)
 > 2. Roughly how many slides? (default: 10 to 12)
-> 3. Look: Cobalt, Iris, Tide, Studio, Ember or Glacier, or send your logo or brand colors (default: I'll pick one that fits)
+> 3. Look: Cobalt, Iris, Tide, Studio, Ember, Glacier or Midnight (dark), or send your logo or brand colors (default: I'll pick one that fits)
 > 4. Photos: yours, free stock photos, or none and I'll use icons and shapes (default: icons and shapes)
 
 If they ask to polish an existing deck, ask only about the look and anything that must stay. Never ask about the file type yet; that comes at the end.
@@ -51,6 +51,7 @@ Theme guide (run `python3 scripts/gilded.py themes` for the full list):
 | studio | dotted canvas, black and electric blue | brand, creative, launches |
 | ember | cream and terracotta with serif titles | stories, talks, nonprofits, education |
 | glacier | bold capital titles, white and bright sky blue, square edges | launches, agencies, tech and creative pitches |
+| midnight | deep navy canvas, glowing color, raised cards | keynotes, launches, anything shown on a big screen |
 
 If they send a logo, run `python3 scripts/gilded.py brand path/to/logo.png` to get a suggested accent color, then put it in the plan file's `brand` block. If they give hex colors, use them directly.
 
@@ -67,7 +68,8 @@ The short version:
 * Keep `bullets`, `icon_tiles`, `columns`, `two_column` and `numbered` for points that truly have no shape, and use them for no more slides than the diagrams. The build warns when lists and tiles outnumber diagrams.
 * Never invent numbers, quotes, names or logos. If a slide needs data you don't have, ask, or mark it plainly as a placeholder in round brackets, like (Your name), and tell the person. Square brackets would color the words instead.
 * Vary the layouts. Never put two list or tile slides in a row, and use at least one showpiece (`hub`, `bento`, `showcase`, `feature` or `mosaic`) in a longer deck.
-* For a deck of eight slides or more, add an `agenda` and give each slide a `kicker` that matches one of its items. A tracker then shows the sections at the top of every slide, with the current one lit.
+* No loose text. Apart from titles, every word sits on a card, pill or shape joined to the part of the diagram it describes. The layouts do this on their own, so keep each label to a title and one short line.
+* Give every deck a tracker so the audience knows where they are: `"tracker": "tabs"`, `"steps"`, `"bar"`, `"rail"` or `"line"`. Its sections are the `agenda` items, or the slides' kickers when there is no agenda, so give each content slide a short kicker. For a deck of eight slides or more, add an `agenda` too.
 
 ### 3. Build the preview and check it
 

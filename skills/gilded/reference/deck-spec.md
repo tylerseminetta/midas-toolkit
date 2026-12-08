@@ -22,11 +22,12 @@ A deck is one JSON file. The script reads it and draws every slide the same way 
 
 | Key | What it does |
 |---|---|
-| `theme` | `cobalt`, `iris`, `tide`, `studio`, `ember`, `glacier`, or a path to a theme file. |
+| `theme` | `cobalt`, `iris`, `tide`, `studio`, `ember`, `glacier`, `midnight` (a dark navy canvas), or a path to a theme file. |
 | `title` | Name of the deck, used for the browser tab. Optional. |
 | `footer` | Small text at the bottom of content slides, like the company and the occasion. Optional. |
 | `brand` | Optional. `logo`: a path to a PNG or JPG, shown at the top right of content slides and on the cover. `colors`: any theme color to replace, usually just `accent`; a matching set of shades is made from it. `fonts`: `{"heading": "Georgia", "body": "Arial"}` to change fonts. Only fonts every computer has work (Arial, Arial Black, Georgia, Verdana, Trebuchet MS, Tahoma); any other, and any typewriter or terminal style font like Courier or Consolas, is replaced with Arial and the proof says so. |
-| `tracker` | Optional. A thin progress line along the top of every content slide, and the deck's sections with the current one lit. The sections are the `agenda` items. It's on by default when the deck has an agenda with three or more items and at least eight slides; `false` turns it off, `true` turns it on. |
+| `tracker` | Optional. Shows the audience where they are, on every content slide. Give a style: `"tabs"` (a progress line along the top and a row of section tabs, this one lit), `"steps"` (numbered dots joined by a line at the top right, this one a pill with its name), `"bar"` (a segmented bar along the bottom with every section named inside its segment; it takes the footer's place), `"rail"` (numbered dots down the left edge, this one larger) or `"line"` (just the progress line). The sections are the `agenda` items; with no agenda they are the kickers of the content slides in order, or give them yourself with `{"style": "steps", "sections": ["Why", "How", "Ask"]}`. `true` means tabs and `false` turns it off. It's on as tabs by default when the deck has an agenda with three or more items and at least eight slides. |
+| `style` | Optional. Changes how the theme looks for this deck, like `{"chrome": "pill", "kicker": "pill", "title_case": "none"}`. `chrome` is the page frame: `pill` puts the footer in a soft pill and the page number in a disc. `kicker`: `pill` sets each kicker in a tinted tag. `labels`: `cards` (the default) puts every diagram's words on a floating card joined to its shape; `plain` leaves them as loose text. `cover_art` picks the cover picture for every cover (see cover). |
 | `slides` | The slides, in order. |
 
 ## Keys every slide can use
@@ -44,7 +45,7 @@ Paths to images are relative to the plan file. A missing image shows as a tinted
 
 ## Layouts
 
-**cover**: the first slide. `kicker`, `title`, `subtitle`, `byline`, optional `image` (shown in a tall pill on the right), optional `dark` (true or false; the default depends on the theme).
+**cover**: the first slide. `kicker` (in a tag), `title`, `subtitle` (on a card with an accent strip), `byline` (in a pill), optional `image` (shown in a tall pill on the right), optional `dark` (true or false; the default depends on the theme). `art` picks the picture on the right: `pills` (rotated bars, the default), `rings` (an arrow ring that glows, with an `icon` in the middle and up to four `icons` on its pieces) or `tiles` (a diagonal chain of three rounded tiles holding the `icons`).
 
 **agenda**: a dark panel with the title and a big count of the sections, beside the sections as numbered cards, staggered and floating. `kicker`, `title`, `subtitle`, `items` (up to 7). Each item is a short string, or `{"title", "text", "icon"}` to add a short line and an icon chip; the tracker uses the title. `highlight` fills one card with the accent, and `count_label` changes the word beside the count (default "Sections").
 
