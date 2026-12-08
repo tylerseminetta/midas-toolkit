@@ -72,8 +72,11 @@ A wrap up is a block:
 ```markdown
 ## YYYY-MM-DD HH:MM · <id> · <branch>
 Done: what actually changed, with PR numbers. Only what tool results show and what the person said in this session.
+
 State: branch, PR (draft or ready), uncommitted changes
+
 Next: the next concrete step
+
 For you: decisions or blockers, or none
 ```
 
@@ -107,18 +110,25 @@ Leave out a section that would be empty, except Top moves. Every core and second
 
 ## Session brief, saved as `briefs/<id>-YYYY-MM-DD.md`
 
-Under 40 lines.
+Under 40 lines, with a blank line between fields so the saved file reads cleanly outside chat too.
 
 ```markdown
 # <Project>: <goal in a few words>
 
 Goal: one sentence.
+
 Done when:
 * checks the person can verify
+
 Current state: branch, PRs, uncommitted changes, last session's Next (facts only)
+
 Start here: the files or commands that matter
+
 Rules for this project: carried from its CLAUDE.md or AGENTS.md
+
 Out of scope: what to leave alone
+
 Questions to settle first: only real ones
+
 When finished: ask Chamberlain to wrap up
 ```

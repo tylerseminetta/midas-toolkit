@@ -1,0 +1,471 @@
+{
+  "title": "Gilded diagram layouts",
+  "theme": "glacier",
+  "footer": "Gilded diagrams",
+  "slides": [
+    {
+      "layout": "process",
+      "kicker": "Process",
+      "title": "How an order [ships]",
+      "steps": [
+        {
+          "icon": "shopping-cart",
+          "title": "Order",
+          "text": "The customer checks out"
+        },
+        {
+          "icon": "package",
+          "title": "Pack",
+          "text": "Picked and boxed in an hour"
+        },
+        {
+          "icon": "truck",
+          "title": "Ship",
+          "text": "Out the same afternoon"
+        },
+        {
+          "icon": "house",
+          "title": "Deliver",
+          "text": "At the door next day"
+        }
+      ]
+    },
+    {
+      "layout": "funnel",
+      "kicker": "Funnel",
+      "title": "From [visitor] to repeat buyer",
+      "items": [
+        {
+          "icon": "eye",
+          "value": "100k",
+          "title": "Visitors",
+          "text": "Monthly site visits"
+        },
+        {
+          "icon": "search",
+          "value": "22k",
+          "title": "Browsers",
+          "text": "Viewed a product page"
+        },
+        {
+          "icon": "shopping-cart",
+          "value": "5.1k",
+          "title": "Carts",
+          "text": "Added something to cart"
+        },
+        {
+          "icon": "wallet",
+          "value": "2.4k",
+          "title": "Buyers",
+          "text": "Finished checkout"
+        },
+        {
+          "icon": "heart",
+          "value": "900",
+          "title": "Fans",
+          "text": "Bought again within 90 days"
+        }
+      ]
+    },
+    {
+      "layout": "quadrant",
+      "kicker": "Quadrant",
+      "title": "Where to spend the [next quarter]",
+      "y_axis": {
+        "title": "Impact",
+        "low": "Low",
+        "high": "High"
+      },
+      "x_axis": {
+        "title": "Effort",
+        "low": "Low",
+        "high": "High"
+      },
+      "highlight": 0,
+      "quadrants": [
+        {
+          "icon": "zap",
+          "title": "Quick wins",
+          "text": "Do these first: checkout fixes and better photos"
+        },
+        {
+          "icon": "rocket",
+          "title": "Big bets",
+          "text": "Plan carefully: the mobile app and a loyalty program"
+        },
+        {
+          "icon": "clock",
+          "title": "Fill ins",
+          "text": "When there is spare time: blog posts"
+        },
+        {
+          "icon": "circle-x",
+          "title": "Skip",
+          "text": "Not worth it now: a print catalog"
+        }
+      ]
+    },
+    {
+      "layout": "roadmap",
+      "kicker": "Roadmap",
+      "title": "The year [ahead]",
+      "items": [
+        {
+          "date": "Q1",
+          "icon": "flag",
+          "title": "Kickoff",
+          "text": "Team and budget set"
+        },
+        {
+          "date": "Q2",
+          "icon": "code",
+          "title": "Build",
+          "text": "First version in testing"
+        },
+        {
+          "date": "Q3",
+          "icon": "users",
+          "title": "Beta",
+          "text": "Two hundred early users"
+        },
+        {
+          "date": "Q4",
+          "icon": "rocket",
+          "title": "Launch",
+          "text": "Open to everyone"
+        }
+      ]
+    },
+    {
+      "layout": "tree",
+      "kicker": "Tree",
+      "title": "How the team is [organized]",
+      "root": {
+        "title": "Founders",
+        "icon": "crown"
+      },
+      "items": [
+        {
+          "icon": "code",
+          "title": "Product",
+          "text": "Builds the app",
+          "items": [
+            "Design",
+            "Engineering"
+          ]
+        },
+        {
+          "icon": "megaphone",
+          "title": "Growth",
+          "text": "Finds customers",
+          "items": [
+            "Marketing",
+            "Sales",
+            "Partnerships"
+          ]
+        },
+        {
+          "icon": "heart",
+          "title": "Customers",
+          "text": "Keeps them happy",
+          "items": [
+            "Support",
+            "Success"
+          ]
+        },
+        {
+          "icon": "settings",
+          "title": "Operations",
+          "text": "Runs the business",
+          "items": [
+            "Finance",
+            "People"
+          ]
+        }
+      ]
+    },
+    {
+      "layout": "cycle",
+      "kicker": "Cycle",
+      "title": "A loop that [turns]",
+      "center": "One loop",
+      "items": [
+        {
+          "icon": "monitor",
+          "title": "Watch",
+          "text": "Ads build demand on screens"
+        },
+        {
+          "icon": "message-circle",
+          "title": "Ask",
+          "text": "The assistant answers"
+        },
+        {
+          "icon": "shopping-cart",
+          "title": "Buy",
+          "text": "Sponsored picks close it"
+        },
+        {
+          "icon": "chart-column",
+          "title": "Measure",
+          "text": "Each sale ties to its ad"
+        }
+      ]
+    },
+    {
+      "layout": "loop",
+      "kicker": "Loop",
+      "title": "Plan and learn, [forever]",
+      "items": [
+        {
+          "icon": "lightbulb",
+          "title": "Plan",
+          "text": "Pick the bet"
+        },
+        {
+          "icon": "rocket",
+          "title": "Launch",
+          "text": "Ship it small"
+        },
+        {
+          "icon": "chart-line",
+          "title": "Measure",
+          "text": "Read the numbers"
+        },
+        {
+          "icon": "refresh-cw",
+          "title": "Adjust",
+          "text": "Keep what works"
+        }
+      ]
+    },
+    {
+      "layout": "wave",
+      "kicker": "Wave",
+      "title": "The road to [launch]",
+      "items": [
+        {
+          "icon": "lightbulb",
+          "title": "Idea",
+          "text": "A problem worth solving"
+        },
+        {
+          "icon": "search",
+          "title": "Research",
+          "text": "Talk to twenty users"
+        },
+        {
+          "icon": "code",
+          "title": "Build",
+          "text": "A first working version"
+        },
+        {
+          "icon": "users",
+          "title": "Beta",
+          "text": "Fifty early customers"
+        },
+        {
+          "icon": "rocket",
+          "title": "Launch",
+          "text": "Open to everyone"
+        }
+      ]
+    },
+    {
+      "layout": "stack",
+      "kicker": "Stack",
+      "title": "Four layers, [one platform]",
+      "items": [
+        {
+          "icon": "monitor",
+          "title": "Apps",
+          "text": "What customers touch"
+        },
+        {
+          "icon": "network",
+          "title": "Services",
+          "text": "Shared logic and APIs"
+        },
+        {
+          "icon": "database",
+          "title": "Data",
+          "text": "One source of truth"
+        },
+        {
+          "icon": "cloud",
+          "title": "Cloud",
+          "text": "Runs on any provider"
+        }
+      ]
+    },
+    {
+      "layout": "target",
+      "kicker": "Target",
+      "title": "Who we sell to [first]",
+      "items": [
+        {
+          "title": "Everyone online",
+          "text": "Too wide to start with"
+        },
+        {
+          "title": "Small shops",
+          "text": "Ten to fifty staff"
+        },
+        {
+          "title": "Shops that ship",
+          "text": "Daily parcels, own delivery"
+        },
+        {
+          "title": "Florists",
+          "text": "Our first hundred customers"
+        }
+      ]
+    },
+    {
+      "layout": "honeycomb",
+      "kicker": "Honeycomb",
+      "title": "Five pieces that [fit together]",
+      "items": [
+        {
+          "icon": "lightbulb",
+          "title": "Ideas",
+          "text": "Start with the problem"
+        },
+        {
+          "icon": "users",
+          "title": "Team",
+          "text": "Small and senior"
+        },
+        {
+          "icon": "settings",
+          "title": "Process",
+          "text": "Weekly shipping"
+        },
+        {
+          "icon": "chart-line",
+          "title": "Metrics",
+          "text": "One number per goal"
+        },
+        {
+          "icon": "trophy",
+          "title": "Wins",
+          "text": "Shared with everyone"
+        }
+      ]
+    },
+    {
+      "layout": "pillars",
+      "kicker": "Pillars",
+      "title": "Five steps to [onboard]",
+      "items": [
+        {
+          "icon": "mail",
+          "title": "Invite",
+          "text": "One email, one link"
+        },
+        {
+          "icon": "user",
+          "title": "Sign up",
+          "text": "Under a minute"
+        },
+        {
+          "icon": "settings",
+          "title": "Set up",
+          "text": "Import your data"
+        },
+        {
+          "icon": "rocket",
+          "title": "First win",
+          "text": "A result on day one"
+        },
+        {
+          "icon": "heart",
+          "title": "Habit",
+          "text": "Back every week"
+        }
+      ]
+    },
+    {
+      "layout": "climb",
+      "kicker": "Climb",
+      "title": "Four steps to [the top]",
+      "items": [
+        {
+          "title": "Seed",
+          "text": "Prove people want it"
+        },
+        {
+          "title": "Traction",
+          "text": "Grow to a thousand users"
+        },
+        {
+          "title": "Scale",
+          "text": "Hire and expand"
+        },
+        {
+          "title": "Lead",
+          "text": "Own the category"
+        }
+      ]
+    },
+    {
+      "layout": "numbered",
+      "kicker": "Numbered",
+      "title": "Six rules we [live by]",
+      "items": [
+        {
+          "title": "Ship weekly",
+          "text": "Small changes, every week"
+        },
+        {
+          "title": "Ask users",
+          "text": "Five calls a week"
+        },
+        {
+          "title": "Write it down",
+          "text": "Decisions live in docs"
+        },
+        {
+          "title": "Measure",
+          "text": "One number per goal"
+        },
+        {
+          "title": "Stay small",
+          "text": "Teams of four"
+        },
+        {
+          "title": "Have fun",
+          "text": "Or what is the point"
+        }
+      ]
+    },
+    {
+      "layout": "petals",
+      "kicker": "Petals",
+      "title": "Four parts of a [strong brand]",
+      "center": "Brand",
+      "items": [
+        {
+          "icon": "eye",
+          "title": "Look",
+          "text": "Colors, type and logo"
+        },
+        {
+          "icon": "message-circle",
+          "title": "Voice",
+          "text": "How we sound"
+        },
+        {
+          "icon": "heart",
+          "title": "Values",
+          "text": "What we stand for"
+        },
+        {
+          "icon": "star",
+          "title": "Promise",
+          "text": "What customers get"
+        }
+      ]
+    }
+  ]
+}
