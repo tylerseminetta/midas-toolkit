@@ -1,5 +1,7 @@
 # Herald example: a mobile dog groomer
 
+![Herald's real campaign plan for the made up dog groomer, next to the search ads it wrote](hero.png)
+
 This is a real run of Herald on a made up business. Bramble & Bath Mobile Grooming is a one person grooming van in Westbrook Falls, a made up town of about 60,000 people. The owner has $900 a month for three months and wants to fill about 8 open slots a week with new clients.
 
 Nothing here is a real business, a real ad account or real results. The Google Ads exports in `inputs/` are invented to test the weekly review.
@@ -22,4 +24,4 @@ Nothing here is a real business, a real ad account or real results. The Google A
 
 ## How to try it yourself
 
-Install steps for Claude Code, Claude.ai, ChatGPT and Codex are in [skills/herald/README.md](../../skills/herald/README.md). Then say what you sell and what you can spend.
+Download it and see every install step on [Herald's page](../../skills/herald/README.md). Then say what you sell and what you can spend.
