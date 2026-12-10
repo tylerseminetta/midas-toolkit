@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sandpaper recipe · Strip wipe</title>
+<!-- Fonts are the one outside thing. For an offline render, keep the woff2 files beside the page instead. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@400..900&family=Figtree:wght@300..900&display=swap">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; }
+
+  /* Three scenes stacked in one stage. The wipes own their opacity. */
+  .scene { position: absolute; inset: 0; overflow: hidden; }
+  .plane { position: absolute; left: -10%; width: 120%; bottom: 0; }          /* wider than the frame, so the camera move never shows an edge */
+  .plane svg, .floe svg { display: block; width: 100%; height: 100%; }
+  .plane.far { filter: blur(1.5px); }                                          /* far things the camera moves past are a little soft */
+  .head { position: absolute; left: 110px; margin: 0; font: 800 340px/0.8 var(--sp-display); letter-spacing: -0.01em; text-transform: none; }
+  .cap p { margin: 0; font: 600 32px/1.2 var(--sp-text); }
+
+  /* Glass for video (references/glass.md): a tinted pane with a lit top edge, a rim, three soft shadows and a
+     pre-made highlight that slides by transform. No backdrop blur in a rendered video. */
+  .pane { position: absolute; overflow: hidden; border-radius: 18px; background: var(--pane);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .42), inset 0 0 0 1px rgb(255 255 255 / .09), inset 0 -1px 0 rgb(0 0 0 / .12),
+      0 1px 2px rgb(0 0 0 / .12), 0 10px 28px rgb(0 0 0 / .14), 0 28px 70px rgb(0 0 0 / .16); }
+  .pane > * { position: relative; }
+  .pane .sheen { position: absolute; top: -80%; bottom: -80%; left: -40%; width: 70%; pointer-events: none;
+    background: radial-gradient(closest-side, rgb(255 255 255 / .2), rgb(255 255 255 / 0)); }
+  .cap { left: 84px; bottom: 44px; padding: 18px 28px 20px; }
+  .sun { position: absolute; border-radius: 50%; }
+
+  /* A: late April, the ice going out */
+  .a { background: linear-gradient(180deg, #a3bccf 0%, #d3e0e9 46%, #e8eff3 60%); }
+  .a .sun { left: 1380px; top: 470px; width: 150px; height: 150px; background: #f6dac4; box-shadow: 0 0 90px 30px rgba(246, 218, 196, .55); }
+  .a .far { height: 560px; color: #b6c8d6; }
+  .a .head { bottom: 330px; color: #12293a; }
+  .a .mid { height: 400px; color: #83a0b5; }
+  .a .lake { height: 300px; color: #2b5671; }
+  .a .near { height: 470px; color: #0c2030; }
+  .a .cap { color: #e9f1f5; --pane: linear-gradient(180deg, rgb(20 46 66 / .5), rgb(12 32 48 / .42)); }
+
+  /* B: July, the same lake */
+  .b { background: linear-gradient(180deg, #ffb95a 0%, #ffd58c 44%, #ffe7b8 60%); }
+  .b .sun { left: 1460px; top: 170px; width: 190px; height: 190px; background: #fff4d8; box-shadow: 0 0 120px 46px rgba(255, 244, 216, .6); }
+  .b .far { height: 560px; color: #9dbd8c; }
+  .b .head { bottom: 330px; color: #13281c; }
+  .b .mid { height: 400px; color: #4c875a; }
+  .b .lake { height: 300px; color: #26847f; }
+  .b .near { height: 470px; color: #183522; }
+  .b .cap { color: #fbf3dc; --pane: linear-gradient(180deg, rgb(36 72 46 / .46), rgb(24 53 34 / .38)); }
+
+  .floe, .boat, .dock { position: absolute; }
+
+  /* C: the call to action: the lake at dusk, still, with the offer on a glass pane across the ridges */
+  .c { background: linear-gradient(180deg, #0c3340 0%, #0e3a46 55%, #12475499 100%), #0e3a46; color: #f3ecdc; }
+  .c .ridge { position: absolute; left: 0; width: 100%; bottom: 0; }
+  .c .ridge svg { display: block; width: 100%; height: 100%; }
+  .c .ridge.far { height: 470px; color: #14505f; }
+  .c .ridge.mid { height: 330px; color: #0b2f3a; }
+  .c .ridge.lake { height: 170px; color: #08252e; }
+  .c .head { top: 280px; font-size: 250px; color: #f3ecdc; }
+  .c .offer { left: 84px; top: 540px; padding: 34px 40px 40px; --pane: linear-gradient(180deg, rgb(243 236 220 / .14), rgb(243 236 220 / .07)); }
+  .c .sub { margin: 0; font: 400 44px/1.3 var(--sp-text); color: #cfe3e6; }
+  .c .book { display: inline-block; margin-top: 30px; font: 700 36px/1 var(--sp-text); color: #10262e; padding: 28px 44px; border-radius: 10px; text-decoration: none;
+    background: radial-gradient(90% 80% at 50% -20%, rgb(255 255 255 / .3), transparent 62%), linear-gradient(180deg, #ffd95a, #f7c52b);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), inset 0 -1px 0 rgb(120 80 0 / .2),
+      0 1px 2px rgb(0 0 0 / .16), 0 8px 20px rgb(0 0 0 / .16), 0 20px 44px rgb(0 0 0 / .18); }
+  .c .sweep { position: absolute; top: 0; bottom: 0; left: 0; width: 46%; pointer-events: none;
+    background: linear-gradient(100deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / .3) 50%, rgb(255 255 255 / 0) 70%); transform: translateX(-110%); }
+</style>
+</head>
+<body>
+<div id="clip">
+
+  <section class="scene a" aria-label="Late April on Loon Lake">
+    <div class="sun" data-plane="-3"></div>
+    <div class="plane far" data-plane="-2"><svg viewBox="0 0 2304 560" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 120C180 60 360 30 560 90S900 170 1120 100S1480 10 1700 70S2100 150 2304 80V560H0Z"/></svg></div>
+    <h2 class="head">Ice out.</h2>
+    <div class="plane mid" data-plane="0.5"><svg viewBox="0 0 2304 400" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 64C140 44 230 76 300 88S560 104 820 100S1160 94 1320 70S1620 0 1860 40S2200 90 2304 60V400H0Z"/></svg></div>
+    <div class="plane lake" data-plane="0.8"><svg viewBox="0 0 2304 300" preserveAspectRatio="none" aria-hidden="true"><rect width="2304" height="300" fill="currentColor"/><g class="glints" fill="#fff" opacity=".16"></g></svg></div>
+    <div class="floes"></div>
+    <div class="plane near" data-plane="2.2"><svg viewBox="0 0 2304 470" preserveAspectRatio="none" aria-hidden="true"><g class="trees" fill="currentColor"></g></svg></div>
+    <div class="pane cap"><i class="sheen" data-plane="-1" data-drift="14"></i><p>Late April on Loon Lake</p></div>
+  </section>
+
+  <section class="scene b" aria-label="July on Loon Lake">
+    <div class="sun" data-plane="-3"></div>
+    <div class="plane far" data-plane="-2"><svg viewBox="0 0 2304 560" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 140C240 70 420 60 620 110S980 150 1200 80S1560 30 1760 90S2120 130 2304 70V560H0Z"/></svg></div>
+    <h2 class="head">Swim season.</h2>
+    <div class="plane mid" data-plane="0.5"><svg viewBox="0 0 2304 400" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 76C220 68 420 92 640 90S1000 100 1240 94S1640 106 1900 92S2200 50 2304 40V400H0Z"/></svg></div>
+    <div class="plane lake" data-plane="0.8"><svg viewBox="0 0 2304 300" preserveAspectRatio="none" aria-hidden="true"><rect width="2304" height="300" fill="currentColor"/><g class="glints" fill="#fff" opacity=".2"></g></svg></div>
+    <div class="boat" data-plane="1" data-drift="-9" style="left:640px;top:872px;width:330px;height:64px">
+      <svg viewBox="0 0 330 64" aria-hidden="true"><path fill="#7d2617" d="M14 30Q165 70 316 30L300 44Q165 78 30 44Z" opacity=".35" transform="translate(0 14)"/><path fill="#cf4a2f" d="M6 22Q165 60 324 22L306 38Q165 70 24 38Z"/><path fill="#8f2f1d" d="M40 27Q165 52 290 27L282 31Q165 54 48 31Z"/></svg>
+    </div>
+    <div class="dock" data-plane="1.3" style="left:1240px;top:900px;width:900px;height:140px">
+      <svg viewBox="0 0 900 140" aria-hidden="true"><g fill="#5c3a20"><rect x="120" y="40" width="16" height="96"/><rect x="380" y="40" width="16" height="96"/><rect x="640" y="40" width="16" height="96"/></g><path fill="#7b4f2d" d="M60 30H900V52H40Z"/><path fill="#b27c4d" d="M100 0H900V30H60Z"/><g stroke="#8d5d36" stroke-width="3"><path d="M230 0V30M380 0V30M530 0V30M680 0V30M830 0V30"/></g></svg>
+    </div>
+    <div class="plane near" data-plane="2.2"><svg viewBox="0 0 2304 470" preserveAspectRatio="none" aria-hidden="true"><g class="reeds" fill="currentColor"></g></svg></div>
+    <div class="pane cap"><i class="sheen" data-plane="-1" data-drift="14"></i><p>The water warms by July</p></div>
+  </section>
+
+  <section class="scene c" aria-label="Loon Hollow cabins">
+    <div class="ridge far"><svg viewBox="0 0 1920 470" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 150C200 90 380 70 560 120S900 190 1120 120S1460 40 1660 100S1860 150 1920 130V470H0Z"/></svg></div>
+    <div class="ridge mid"><svg viewBox="0 0 1920 330" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 90C220 40 420 60 640 80S1000 130 1240 70S1620 30 1920 70V330H0Z"/></svg></div>
+    <div class="ridge lake"><svg viewBox="0 0 1920 170" preserveAspectRatio="none" aria-hidden="true"><rect width="1920" height="170" fill="currentColor"/></svg></div>
+    <h2 class="head">Loon Hollow</h2>
+    <div class="pane offer">
+      <i class="sweep"></i>
+      <p class="sub">Four cabins on the lake, open May to October.</p>
+      <a class="book" href="#">Book a week</a>
+    </div>
+  </section>
+
+</div>
+
+<script src="../../runtime/sandpaper.js"></script>
+<script src="../../runtime/type.js"></script>
+<script src="../../runtime/finish.js"></script>
+<script src="strip-wipe.js"></script>
+<script type="module">
+// Strip wipe recipe: an 11.2 second 16:9 clip.
+//   node scripts/sandpaper.mjs flow recipes/strip-wipe/index.html
+//   node scripts/sandpaper.mjs render recipes/strip-wipe/index.html --out recipes/strip-wipe/preview.mp4
+await Sandpaper.setFonts({ display: 'Big Shoulders Display', text: 'Figtree' });
+const sp = Sandpaper.create({ el: '#clip', look: { base: 'studio', bg: '#0b0d10', fg: '#12293a', accent: '#ffcf3f' }, size: [1920, 1080], duration: 11.2, fps: 60, loop: false, viewer: false });   // the end card is fully still from about 8.8 s: a 2.4 s hold
+const $ = (s, r = document) => r.querySelector(s), rand = Sandpaper.rand(11);
+const NS = 'http://www.w3.org/2000/svg', svg = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+// ---- flat shapes, made once from a seed, so every render draws the same picture
+const spruce = (cx, base, h) => { const w = h * 0.42, p = (x, y) => `${(cx + x * w).toFixed(1)} ${(base - h + y * h).toFixed(1)}`;
+  return `M${p(0, 0)}L${p(.18, .22)}L${p(.09, .22)}L${p(.32, .5)}L${p(.16, .5)}L${p(.5, .86)}L${p(.05, .86)}L${p(.05, 1)}L${p(-.05, 1)}L${p(-.05, .86)}L${p(-.5, .86)}L${p(-.16, .5)}L${p(-.32, .5)}L${p(-.09, .22)}L${p(-.18, .22)}Z`; };
+const trees = $('.a .trees');
+trees.append(svg('path', { d: 'M0 300Q320 280 760 420L790 470H0Z' }), svg('path', { d: 'M2304 280Q1980 270 1640 420L1610 470H2304Z' }));
+for (let i = 0; i < 9; i++) trees.append(svg('path', { d: spruce(rand.range(120, 700), rand.range(440, 470), rand.range(150, 285)) }));   // under the headline: kept below its letters
+for (let i = 0; i < 9; i++) trees.append(svg('path', { d: spruce(rand.range(1640, 2220), rand.range(440, 470), rand.range(230, 430)) }));
+
+const reeds = $('.b .reeds');
+reeds.append(svg('path', { d: 'M0 380Q360 360 820 440L840 470H0Z' }), svg('path', { d: 'M2304 360Q1960 350 1600 440L1580 470H2304Z' }));
+for (const [a, b] of [[60, 780], [1620, 2260]]) for (let i = 0; i < 46; i++) {
+  const x = rand.range(a, b), h = rand.range(110, 300), bend = rand.range(-50, 50), base = 470;
+  reeds.append(svg('path', { d: `M${x} ${base}Q${x + bend * 0.4} ${base - h * 0.5} ${x + bend} ${base - h}Q${x + bend * 0.5 + 9} ${base - h * 0.5} ${x + 12} ${base}Z` }));
+}
+
+for (const g of document.querySelectorAll('.glints')) for (let i = 0; i < 26; i++)
+  g.append(svg('rect', { x: rand.range(0, 2304).toFixed(0), y: rand.range(12, 280).toFixed(0), width: rand.range(50, 240).toFixed(0), height: 3, rx: 1.5 }));
+
+// ice floes: a lit top and a darker side, nearer ones bigger, lower and faster
+const floes = $('.a .floes');
+for (const [x, y, w, z, drift] of [[300, 820, 230, 0.9, 6], [880, 846, 300, 1.1, 5], [1360, 812, 190, 0.85, 7], [1040, 950, 420, 1.5, 4]]) {
+  const h = w * 0.26, d = document.createElement('div');
+  d.className = 'floe'; d.dataset.plane = z; d.dataset.drift = drift;
+  d.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+  const pts = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2, r = 0.82 + rand() * 0.18; return [50 + Math.cos(a) * 48 * r, 34 + Math.sin(a) * 26 * r]; });
+  const poly = (dy) => pts.map(([px, py]) => `${px.toFixed(1)},${(py + dy).toFixed(1)}`).join(' ');
+  const s = svg('svg', { viewBox: '0 0 100 70', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  s.append(svg('polygon', { points: poly(9), fill: '#9fbccd' }), svg('polygon', { points: poly(0), fill: '#eef6fa' }));
+  d.append(s); floes.append(d);
+}
+
+// ---- the camera: a slow arc around the headline. Behind it drifts right, in front drifts left, the type holds still.
+// Nothing in front of a headline may reach its letters (only the subject may cover type): the middle hills dip
+// under each headline for the whole camera move, and rise only past the words.
+const TRUCK = 10;      // px per second, per unit of depth
+function pose(root, t) {
+  for (const el of root.querySelectorAll('[data-plane]')) {
+    const x = -t * TRUCK * Number(el.dataset.plane) + t * Number(el.dataset.drift || 0);
+    el.style.transform = `translateX(${x.toFixed(2)}px)`;
+  }
+}
+const A = $('.scene.a'), B = $('.scene.b');
+sp.update((t) => { pose(A, t); pose(B, t); });
+
+// ---- the words
+Sandpaper.type.reveal(sp, '.a .head', { kind: 'mask', at: 0.15 });
+Sandpaper.type.reveal(sp, '.a .cap p', { kind: 'rise', at: 0.8 });
+Sandpaper.type.reveal(sp, '.c .head', { kind: 'mask', at: 7.0 });
+Sandpaper.type.reveal(sp, '.c .sub', { kind: 'rise', at: 7.45 });
+
+// rise and fade in from below, landing exactly on its place (an empty transform at rest)
+const arrive = (el, at, dur, by) => sp.update((t) => {
+  const p = Sandpaper.span(t, at, dur, 'enter');
+  el.style.opacity = p >= 0.999 ? '' : p.toFixed(3);
+  el.style.transform = p >= 0.999 ? '' : `translateY(${((1 - p) * by).toFixed(2)}px)`;
+});
+arrive($('.a .cap'), 0.6, 0.8, 18);                    // the first caption's pane, just ahead of its words
+arrive($('.c .offer'), 7.3, 0.8, 30);                  // the offer's pane, then its button
+arrive($('.c .book'), 7.65, 0.7, 20);
+// one sheen sweep across the offer as it lands, then the end card holds still
+const sweep = $('.c .sweep');
+sp.update((t) => { const p = Sandpaper.span(t, 7.85, 0.75, 'inOut'); sweep.style.transform = `translateX(${(-110 + p * 330).toFixed(2)}%)`; });
+
+// ---- the two wipes. Created in time order; the second starts from the scene the first brings in.
+Sandpaper.stripWipe(sp, { from: '.scene.a', to: '.scene.b', kind: 'turn', at: 2.6, pose });
+Sandpaper.stripWipe(sp, { from: '.scene.b', to: '.scene.c', kind: 'bars', at: 6.0, color: '#ffcf3f' });
+
+Sandpaper.finish(sp, { grain: 0.035, vignette: 0.12, leak: 0 });
+</script>
+</body>
+</html>

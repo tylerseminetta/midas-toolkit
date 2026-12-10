@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sandpaper recipe · Object in the sentence</title>
+<!-- Fonts are the one outside thing. For an offline render, keep the woff2 files beside the page instead. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Schibsted+Grotesk:wght@400..900&display=swap">
+<style>
+  html, body { margin: 0; background: #e5e6e0; }
+  #hero { width: 100vw; height: 100vh; height: 100svh; }
+
+  .ground { background: #e5e6e0; }
+  /* a chainring far behind the type: it turns with the wheel, then stops when the wheel does */
+  .ring { position: absolute; right: -9vmin; bottom: -14vmin; width: 62vmin; aspect-ratio: 1; color: #d3d5cd; }
+  .ring svg { display: block; width: 100%; height: 100%; }
+
+  .bar { position: absolute; left: clamp(20px, 4.4vw, 72px); right: clamp(20px, 4.4vw, 72px); top: clamp(18px, 3.4vw, 48px);
+    display: flex; justify-content: space-between; align-items: baseline; font: 700 clamp(14px, 1.15vw, 18px)/1 var(--sp-text); color: #141619; }
+  .bar span:last-child { font-weight: 500; color: #5b6067; }
+
+  h1 { position: absolute; left: clamp(20px, 4.4vw, 72px); right: clamp(20px, 4.4vw, 72px); top: 24%; margin: 0;
+    font: 850 clamp(48px, 8.2vw, 170px)/0.92 var(--sp-display); font-stretch: 78%; letter-spacing: -0.012em; color: #141619; }
+  /* the gap the wheel lands in, sized in em so it scales with the type */
+  .slot { display: inline-block; width: 0.98em; height: 0.72em; }
+  .wheel { width: 0.9em; height: 0.9em; }
+  .wheel .spin, .wheel svg { display: block; width: 100%; height: 100%; }
+  /* the light on the wheel stays put while the spokes turn under it, and slides a touch with the viewer */
+  .wheel .gloss { position: absolute; inset: 0; pointer-events: none;
+    transform: translate(calc(var(--sp-vx, 0) * -2%), calc(var(--sp-vy, 0) * 2%)); }
+  .wheel .shadow { position: absolute; left: 12%; right: 12%; bottom: -0.05em; height: 0.09em; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(20, 22, 25, .32), rgba(20, 22, 25, 0)); }
+
+  .lede { position: absolute; left: clamp(20px, 4.4vw, 72px); bottom: clamp(96px, 15vh, 170px); margin: 0; max-width: 30ch;
+    font: 450 clamp(17px, 1.6vw, 24px)/1.4 var(--sp-text); color: #33373d; }
+  .book { position: absolute; left: clamp(20px, 4.4vw, 72px); bottom: clamp(32px, 7vh, 80px);
+    font: 700 clamp(15px, 1.2vw, 18px)/1 var(--sp-text); color: #141619; padding: 16px 22px; border-radius: 4px; text-decoration: none;
+    /* gloss: a face a few percent lighter at the top, a soft highlight, a lit top edge and three soft shadows */
+    background: radial-gradient(90% 80% at 50% -20%, rgb(255 255 255 / .24), transparent 62%), linear-gradient(180deg, #ff6c31, #f5521a);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), inset 0 -1px 0 rgb(120 30 0 / .18),
+      0 1px 2px rgb(20 22 25 / .14), 0 8px 20px rgb(20 22 25 / .10), 0 20px 44px rgb(20 22 25 / .10); }
+
+  @media (orientation: portrait) { h1 { font-size: 13.5vw; top: 20%; } }
+</style>
+</head>
+<body>
+<div id="hero">
+  <div class="ground sp-back"></div>
+  <div class="ring" data-depth="-2.2" aria-hidden="true"><svg viewBox="0 0 200 200"><g class="teeth" fill="currentColor"></g><circle cx="100" cy="100" r="74" fill="none" stroke="currentColor" stroke-width="12"/><g fill="none" stroke="currentColor" stroke-width="9"><path d="M100 30V82M160.6 135L115.6 109M39.4 135L84.4 109M160.6 65L115.6 91M39.4 65L84.4 91M100 170V118"/></g><circle cx="100" cy="100" r="16" fill="currentColor"/></svg></div>
+
+  <header class="bar" data-depth="0.3" data-sharp><span>Northside Cycle Repair</span><span>Open Tuesday to Saturday</span></header>
+
+  <h1 data-depth="0" data-sharp>Bring your <span class="slot" data-word="bike"></span> in Monday.<br>Ride it home Friday.</h1>
+
+  <div class="wheel">
+    <div class="spin"><svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="90" fill="none" stroke="#141619" stroke-width="19"/>
+      <g class="sharp">                                      <!-- tread and spokes: crisp when slow -->
+        <circle cx="100" cy="100" r="90" fill="none" stroke="#3a3e44" stroke-width="19" stroke-dasharray="3 9"/>
+        <g class="spokes" stroke="#8e939a" stroke-width="2"></g>
+      </g>
+      <g class="smear" style="opacity:0">                    <!-- the same, spun into a haze: shown when fast -->
+        <circle cx="100" cy="100" r="74" fill="#8e939a" opacity=".3"/><circle cx="100" cy="100" r="40" fill="#8e939a" opacity=".2"/>
+      </g>
+      <circle cx="100" cy="100" r="77" fill="none" stroke="#b9bdc3" stroke-width="8"/>
+      <circle cx="100" cy="100" r="80.5" fill="none" stroke="#ff5b1f" stroke-width="3"/>
+      <circle cx="100" cy="100" r="11" fill="#2a2d31"/><circle cx="100" cy="100" r="4.5" fill="#ff5b1f"/>
+    </svg></div>
+    <svg class="gloss" viewBox="0 0 200 200" aria-hidden="true">   <!-- the light: fixed while the wheel turns under it -->
+      <defs>
+        <linearGradient id="tyreSheen" gradientUnits="userSpaceOnUse" x1="10" y1="76" x2="124" y2="10">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <radialGradient id="spec"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path d="M2.5 82.8A99 99 0 0 1 197.5 82.8" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.4"/>             <!-- the lit outer edge -->
+      <path d="M10.2 75.9A93 93 0 0 1 124.1 10.2" fill="none" stroke="url(#tyreSheen)" stroke-opacity=".38" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="48.4" cy="26.3" rx="24" ry="7" fill="url(#spec)" transform="rotate(-35 48.4 26.3)"/>                     <!-- the specular highlight -->
+      <path d="M26.7 73.3A78 78 0 0 1 73.3 26.7" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>   <!-- glint on the metal rim -->
+      <path d="M173.3 126.7A78 78 0 0 1 126.7 173.3" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="96.5" cy="96.5" r="2.4" fill="#fff" fill-opacity=".55"/>
+    </svg>
+    <i class="shadow"></i>
+  </div>
+
+  <p class="lede" data-depth="0.2" data-sharp>Tune-ups, flats and full rebuilds, done in four days.</p>
+  <a class="book" href="#" data-depth="0.35">Book a tune-up</a>
+</div>
+
+<script src="../../runtime/sandpaper.js"></script>
+<script src="../../runtime/type.js"></script>
+<script src="in-sentence.js"></script>
+<script type="module">
+// Object in the sentence recipe: a live hero. The wheel rolls in behind the words and lands in the gap.
+//   node scripts/sandpaper.mjs stills recipes/object-in-sentence/index.html --count 6
+//   node scripts/sandpaper.mjs flow recipes/object-in-sentence/index.html
+await Sandpaper.setFonts({ display: 'Anybody', text: 'Schibsted Grotesk' });
+const NS = 'http://www.w3.org/2000/svg';
+
+// 24 spokes, crossed in pairs the way a laced wheel is, so the turn reads at any size
+const spokes = document.querySelector('.spokes');
+for (let i = 0; i < 24; i++) {
+  const a = (i / 24) * Math.PI * 2, hub = a + (i % 2 ? 0.5 : -0.5);
+  const l = document.createElementNS(NS, 'line');
+  l.setAttribute('x1', (100 + Math.cos(hub) * 9).toFixed(2)); l.setAttribute('y1', (100 + Math.sin(hub) * 9).toFixed(2));
+  l.setAttribute('x2', (100 + Math.cos(a) * 74).toFixed(2)); l.setAttribute('y2', (100 + Math.sin(a) * 74).toFixed(2));
+  spokes.append(l);
+}
+const teeth = document.querySelector('.teeth');
+for (let i = 0; i < 40; i++) {
+  const r = document.createElementNS(NS, 'rect');
+  r.setAttribute('x', '96'); r.setAttribute('y', '12'); r.setAttribute('width', '8'); r.setAttribute('height', '12'); r.setAttribute('rx', '2');
+  r.setAttribute('transform', `rotate(${(i * 9).toFixed(1)} 100 100)`); teeth.append(r);
+}
+
+const sp = Sandpaper.create({ el: '#hero', look: { base: 'studio', bg: '#e5e6e0', fg: '#141619', accent: '#ff5b1f' }, duration: 4.5, loop: false, still: 4.5, viewer: { drift: 0 } });   // no idle drift: at rest the type sits on whole pixels
+sp.layers({ strength: (sp) => Math.min(26, sp.width / 48), focus: 0, aperture: 1.2 });
+
+// The wheel first, then the reveal, so the hidden word is in the sentence before the type kit splits it
+const wheel = Sandpaper.inSentence(sp, { slot: '.slot', object: '.wheel', enter: 'roll', at: 0.35, dur: 1.6 });   // starts while the headline is still landing
+Sandpaper.type.reveal(sp, 'h1', { kind: 'mask', at: 0.1 });
+Sandpaper.type.reveal(sp, '.lede', { kind: 'rise', at: 1.2 });
+
+// The chainring turns with the wheel, geared well down, so the whole picture moves for one reason
+const ring = document.querySelector('.ring svg'), book = document.querySelector('.book');
+sp.update(() => {
+  const t = sp.elapsed, a = wheel.angle(t) / 12;
+  ring.style.transform = Math.abs(a) < 0.001 ? '' : `rotate(${a.toFixed(3)}deg)`;
+  const p = Sandpaper.span(t, 1.5, 0.7, 'enter');
+  book.style.opacity = p >= 0.999 ? '' : p.toFixed(3);
+  book.style.transform = p >= 0.999 ? '' : `translateY(${((1 - p) * 16).toFixed(2)}px)`;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sandpaper: Frames template</title>
+<!-- The typeface is chosen for the piece, never left to the system. Swap it for the brief's own (see references/taste.md),
+     and for renders that must work offline keep the woff2 files beside the page instead of this link. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<style>
+  html, body { margin: 0; background: #f3f4f6; color: #0c0e13; font-family: "Archivo", -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  .intro, .outro { min-height: 70vh; display: grid; place-content: center; text-align: center; padding: 24px; }
+  .intro h1, .outro h2 { margin: 0; font-size: clamp(36px, 6vw, 84px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+  .intro p, .outro p { margin: 16px auto 0; max-width: 40ch; font-size: clamp(15px, 1.4vw, 19px); line-height: 1.45; color: #5d6675; }
+
+  /* A pinned section: the wrapper is tall, the stage sticks, and progress runs 0 to 1 across the wrapper.
+     The page scrolls natively the whole time. Nothing takes over the wheel. */
+  .sp-pin { height: 380vh; }
+  #stage { position: sticky; top: 0; width: 100%; height: 100vh; height: 100svh; }
+  /* the picture fades into the page at the top and bottom, so the stage has no visible edge as it scrolls in */
+  #stage .sp-canvas, #stage .sp-poster { -webkit-mask-image: linear-gradient(#0000, #000 16%, #000 84%, #0000); mask-image: linear-gradient(#0000, #000 16%, #000 84%, #0000); }
+
+  .caps { pointer-events: none; }
+  .cap { position: absolute; left: clamp(20px, 6vw, 96px); bottom: clamp(28px, 9vh, 96px); max-width: min(78vw, 460px); opacity: 0; }
+  .cap b { display: block; font: 800 clamp(44px, 5vw, 72px)/0.9 var(--sp-display); color: var(--sp-accent); margin-bottom: 10px; }      /* the step number: these three are a real sequence */
+  .cap span { font: 800 clamp(26px, 3.6vw, 52px)/1.04 var(--sp-display); letter-spacing: -0.03em; text-wrap: balance; }
+  .rail { position: absolute; right: clamp(16px, 3vw, 40px); top: 50%; width: 2px; height: 120px; margin-top: -60px; background: color-mix(in srgb, var(--sp-fg) 14%, transparent); border-radius: 2px; }
+  .rail i { display: block; width: 100%; height: 100%; background: var(--sp-fg); border-radius: 2px; transform-origin: top; transform: scaleY(var(--sp-p)); }
+</style>
+</head>
+<body>
+
+<section class="intro">
+  <h1>Scroll to turn it.</h1>
+  <p>The picture below was rendered once, at full quality, by the Scene engine. Here it plays back as frames, so every device keeps up.</p>
+</section>
+
+<div class="sp-pin">
+  <div id="stage">
+    <div class="caps sp-front">
+      <div class="cap" data-depth="0.6" data-from="0.02" data-to="0.30"><b>1</b><span>Rendered offline, at full quality.</span></div>
+      <div class="cap" data-depth="0.6" data-from="0.36" data-to="0.64"><b>2</b><span>Played back by your scroll.</span></div>
+      <div class="cap" data-depth="0.6" data-from="0.70" data-to="0.98"><b>3</b><span>Sharp on every device.</span></div>
+      <div class="rail" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+</div>
+
+<section class="outro">
+  <h2>Make your own.</h2>
+  <p>node scripts/sandpaper.mjs scrub page.html --frames 96<br>It also takes any video, shot or AI made.</p>
+</section>
+
+<script src="../runtime/sandpaper.js"></script>
+<script src="../runtime/frames.js"></script>
+<script type="module">
+await Sandpaper.setFonts({ display: 'Archivo', text: 'Archivo' });
+// drive: 'scroll' makes t follow the scroll position: t = progress × duration
+const sp = Sandpaper.create({ el: '#stage', look: 'studio', drive: 'scroll', duration: 10, still: 3.2 });
+
+// Frames load coarse to fine (every 16th first), phones get the small set, and only frames near the playhead stay decoded
+// The demo set is kept small on purpose (36 frames, 960 px wide) so the template is light to carry. Make your own at full size:
+//   node scripts/sandpaper.mjs scrub your-page.html --frames 96 --width 1920
+Sandpaper.frames(sp, { manifest: 'frames-demo/manifest.json' });
+
+// Captions fade and rise in and out by progress. Functions of progress, so they scrub both ways.
+const caps = [...document.querySelectorAll('.cap')].map((el) => ({ el, from: +el.dataset.from, to: +el.dataset.to }));
+sp.update(() => {
+  const p = sp.progress, E = Sandpaper.ease;
+  for (const c of caps) {
+    const a = E.enter(sp.clamp((p - c.from) / 0.07)) * (1 - E.exit(sp.clamp((p - c.to + 0.07) / 0.07)));
+    c.el.style.opacity = a.toFixed(3);
+    c.el.style.transform = `translateY(${((1 - a) * (p < (c.from + c.to) / 2 ? 18 : -18)).toFixed(1)}px)`;
+  }
+});
+sp.layers({ strength: 12 });
+</script>
+</body>
+</html>

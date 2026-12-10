@@ -1,0 +1,342 @@
+---
+name: sandpaper
+description: Makes visuals that feel 3D and immersive on a flat laptop or phone screen, for websites, app screens, videos and slide-deck clips. By default it builds layered 2.5D work: sharp flat shapes and cutouts on layers in real CSS 3D space, finished in glass and gloss, with fluid, liquid motion. On websites they respond to scroll and the pointer, as heroes and scroll stories. For video it makes 6 to 15 second motion graphics like logo reveals and product animations. When asked, it also builds three.js scenes, shader backgrounds, extruded 3D logos, tilt cards and scroll-scrubbed frame films. It renders sharp 60 fps MP4s and stills with free tools. Use it whenever someone wants something to look 3D, glassy, immersive, premium, cinematic or "like an Apple page", or asks for a hero section, landing page animation, scroll animation, parallax, a three.js scene, a 3D product shot, a logo reveal, motion graphics, tilt or glass effects, an animated app screen, or a clip for a deck, even if they never say "3D".
+---
+
+# Sandpaper
+
+Sandpaper makes a flat screen feel like a window into a real space. It gives you a small tested runtime with good defaults (studio light, filmic finish, sharp text, phone-safe speed), four engines, looks, recipes that already look right, and a renderer that turns any scene into a sharp video. You write only what belongs to the scene.
+
+What the user gets, depending on the job:
+
+* **A website section or page:** by default, a live layered 2.5D animation in the page itself, not a video file. It responds to scroll or the pointer, with one memorable moment and everything around it calm. It has a poster and a reduced-motion still.
+* **An app screen:** tilt cards, a floating device, a shader background, as plain HTML or a React component.
+* **A video:** by default, a 6 to 15 second 2.5D motion graphic: flat vector layers moving through real CSS 3D space with a slow camera move. It's rendered frame by frame at 60 fps to MP4 (plus a master if wanted) in 16:9, 9:16, 1:1 or 4:5, with no dropped frames.
+* **A scroll film (sparingly):** frames rendered offline and scrubbed live, only where realistic materials or a turning product need it.
+* **Deck material:** a short looping clip and a 2x still.
+
+## When to use this
+
+* "Make our hero feel 3D, like those premium sneaker sites"
+* "Build a scroll story for my bakery like the Apple product pages"
+* "A 6 second logo reveal, horizontal and vertical"
+* "Make the onboarding cards feel like glass that tilts"
+* "I need a spinning product shot for my deck"
+
+Don't use it for flat charts and dashboards, plain marketing copy, editing real footage (use a video editor), or generating photoreal images. Claude can't generate images; Sandpaper can write prompts for an image model, use the user's photos, or render its own 3D.
+
+## Pick how far you can go
+
+Check this first and tell the user which applies:
+
+1. **Full (you can run commands, like Claude Code).** Run the setup check from the user's project folder:
+
+   ```
+   node <skill>/scripts/sandpaper.mjs doctor
+   ```
+
+   It looks for Node 22+, ffmpeg and a Chrome-style browser, and prints the install command for anything missing on Mac, Windows or Linux. Show that line and ask before installing anything. Until it passes, work at level 2. At level 1 you can make stills, check pages, render video and build frame sets.
+
+2. **Page (you can make files but not run commands, like Claude.ai).** Build a single self-contained HTML page. Inline the runtime files you use (or use a bundled file), and load three.js from cdnjs only if the user asked for 3D. To let the user save a still, use the page's downloads capability (see "Only in Claude"). In-page MP4 export isn't built yet, so for a video file, say it needs level 1. Inside Claude.ai, phone tilt is blocked, so touch drag and a gentle drift take its place. Remote images don't load there either, so use procedural visuals or files the user uploads.
+
+3. **Code only.** Deliver the page as code blocks, with a note on where each runtime file goes.
+
+`<skill>` means this skill's folder. Use the full path in commands, and run them from the user's project folder.
+
+## What it reads, writes and sends
+
+Tell the user if they ask, and keep to it:
+
+* **Reads:** only files the user points to (photos, logos, screenshots, clips, a brand file) and the skill's own files.
+* **Writes:** only inside a `visuals/` folder in the user's project (one folder per piece, e.g. `visuals/hero/`), plus temporary files it deletes.
+* **Sends:** nothing. Pages load only three.js and Google Fonts from public CDNs, if they use them. The renderer runs a private headless browser with a throwaway profile, serves files only to itself, and never touches the user's logins or history.
+* **Never without asking:** installing software, uploading or posting anything, or using an account.
+
+## First time: the look
+
+Look for `visuals/brand.json`. If there isn't one, ask in one short message, with your suggestion filled in so they can say yes: the brand or project name, one or two colours (or offer to pull them from their logo or site), fonts if they have them, and which look fits best (see the table). Save it and reuse it. If there's no brand, just pick a look and say which.
+
+| Look | Feels like | Use for |
+|---|---|---|
+| `studio` | Clean product shot on a soft sweep | Tech, SaaS, app launches |
+| `noir` | Night, rim light, warm halation | Cinematic reveals, fashion, music |
+| `aurora` | Coloured light, glow | AI products, creative tools |
+| `clay` | Soft, matte, friendly | Wellness, kids, explainers |
+| `chrome` | Hard reflections, metal | Hardware, bold launches |
+| `editorial` | Warm paper, big serif, cutouts | Food, craft, hospitality, scroll stories |
+
+Details and the brand file format are in `references/looks.md`.
+
+## Steps
+
+### 1. Get the brief
+
+Work out, asking only what you can't infer:
+* **Where it goes:** website section, full page, app screen, video, deck.
+* **Shape:** for video, which sizes (16:9, 9:16, 1:1, 4:5), length and fps. For web, desktop and phone both, always.
+* **Assets:** none (procedural), the user's files, or prompts for an image model (see `references/assets.md`).
+* **The one moment:** what should someone feel or remember? Every good piece has one signature moment.
+
+### 2. Plan the depth stack and the engine, then show the plan
+
+Write a short plan and show it to the user before you build anything bigger than one section:
+
+```
+Piece: Maison Crumb, how a croissant is made: website scroll story in 4 steps
+Look: built from the bakery's own colours; Young Serif and Figtree
+Moment: the croissant's layers separate in depth as you scroll
+Depth stack: object sandwich, layer parallax, soft layered shadows, blur on far layers, grain
+Engine: Layers (2.5D), with SVG and cutout layers
+Delivery: one page, about 1.2 MB first load
+```
+
+Use at least four depth cues (`references/depth.md`).
+
+**The default is layered 2.5D, for websites and video, finished in glass and gloss and moved with liquid motion.** Use the Layers engine: flat, sharp SVG and CSS shapes (and photo cutouts) on layers in real CSS 3D space. Depth comes from perspective, translateZ, gentle rotations, soft layered shadows and slight blur on far layers.
+* **Glass:** a few translucent panels in front of real content, with a backdrop blur, a lit top edge and a highlight that follows the viewer.
+* **Gloss:** shapes get a face gradient, a specular highlight, a light rim and one sheen sweep on the subject.
+* **Liquid motion:** soft springs, overlapping arrivals, layers that follow each other with their own lag, and a slow drift. Velocity never jumps.
+* Text stays sharp, and only `transform` and `opacity` are animated.
+
+How to build each, with the CSS, the budgets and the Safari limits, is in `references/glass.md`.
+
+**A thing made of a material is the exception.** When the subject is an object named with what it's made of ("a glass pretzel", "a chrome logo", "a crystal heart", "a knot of liquid metal"), the user wants that material: thick glass that bends what's behind it, like a lens. Flat strokes with gradients and a sheen don't read as glass, however many layers they sit on. Build it on the Scene engine with `S.material('glass')`, starting from `recipes/glass-object/`, even if the user never says "3D". The glass finish above is for flat layers and panels. A glass object is a Scene.
+
+Otherwise, use the other engines only for what layers can't do, or when the user asks:
+
+| The piece needs | Engine | Template |
+|---|---|---|
+| **Default:** heroes, scroll stories, cards, UI, text, cutouts, motion graphics | **Layers** (2.5D, CSS 3D) | `templates/layers.html` |
+| The subject is an object made of glass, metal, chrome, crystal or liquid, or the user asks for 3D: real geometry, extruded logos, a lifelike product | **Scene** (three.js) | `templates/scene.html`, `recipes/glass-object/` |
+| The user asks for a shader: gradients, fluid, bokeh, depth-map photo parallax | **Shader** (WebGL2) | `templates/shader.html` |
+| Realistic materials or a turning product scrubbed by scroll (sparingly) | **Frames** | `templates/frames.html` |
+
+**Websites:**
+* A live animation in the page, never a video file standing in for one. It responds to scroll or the pointer.
+* One memorable moment per page; everything around it stays calm.
+* A hero is the object sandwich: a large headline behind, the product in the middle, small details in front.
+* To explain something, tell a 3 or 4 step scroll story.
+
+See `references/web.md`.
+
+**Videos:**
+* A 6 to 15 second 2.5D motion graphic with a slow camera move.
+* The first 2 seconds hold the most striking image or line.
+* The middle shows one idea per scene, with items arriving one after another.
+* The last 2 to 3 seconds hold the logo or call to action still.
+* It must read with the sound off.
+* Vertical for Reels and TikTok, horizontal for YouTube and slides.
+* Plain HTML, CSS and JavaScript only, with no outside libraries, on one timeline at 60 fps. The one exception is a material object (above), which uses the Scene engine and the three.js file that ships in `vendor/`.
+
+The rules and the process are in `references/video.md` under "The house style for video".
+
+**Loops:** a loop ("an animated loop of…", a background, a screensaver, a deck clip) has no hook and no end card. It's one continuous move of 8 to 20 seconds, and everything in it turns or drifts a whole number of times, so the last frame meets the first. Check it with `flow --loop`.
+
+**Words only when the brief has words.** A loop, a background or an object on its own gets no headline, caption or label. Never invent a title, a tagline or product copy to fill the frame. Add text when the user gives it or asks for it, or when the piece is a page, an ad or a reveal that can't work without it.
+
+Engines layer: a Frames stage with DOM headlines and a grain overlay uses three.
+
+**Recipes** are tested patterns, each a working demo with a README. Read the README before you use one, and give its demo the brief's own colours (and for the layered ones, its fonts and the glass finish):
+* `recipes/strip-wipe/`: a change of scene in strips, either slats turning like blinds or colour bars rising. For video, or between the steps of a scroll story.
+* `recipes/object-in-sentence/`: a small object stands in for a word in a headline and rolls, drops or pops into its gap. One per page, as its memorable moment.
+* `recipes/glass-object/`: a named thing made of real glass (the demo is a pretzel), leaning in a seamless loop with no words. On the Scene engine. Use it for any "a glass X", and swap the material for metal or chrome objects.
+
+**Open brief? Show concepts first.** When the user hasn't given a clear direction ("make it look amazing"), don't bet everything on one idea. At level 1, build 2 or 3 short concept pages that differ in look, layout or engine. Put them side by side with `node <skill>/scripts/sandpaper.mjs concepts a.html b.html c.html` and let the user pick. At level 2, describe 2 or 3 directions in a line each and ask. Skip this when the brief is already specific. See `references/flow.md`.
+
+### 3. Build it
+
+Start from the template or recipe. At level 1, `node <skill>/scripts/sandpaper.mjs new <engine> visuals/<name>` starts from a template, and `new --recipe <name> visuals/<name>` starts from a recipe's finished page, with its runtime, three.js and its own script copied beside it. Otherwise copy the file. Then write the scene: see **The runtime** below. Keep these in mind as you go:
+
+* Time comes from `t` (seconds), never the clock, so the page renders to video exactly.
+* All readable text is DOM or SVG, not pixels in a canvas. Mark it `data-sharp` so depth blur never touches it.
+* Take colours, fonts and finish from the look. Don't hand-tune thirty values.
+
+### 4. Look at it
+
+At level 1, render stills at key moments and look at the contact sheet before anything else:
+
+```
+node <skill>/scripts/sandpaper.mjs stills visuals/hero/index.html --count 6
+node <skill>/scripts/sandpaper.mjs check visuals/hero/index.html
+```
+
+`check` covers:
+* console errors and page weight
+* frame times at phone and desktop sizes
+* reduced motion, the poster and pixel ratio
+* whether seeking is deterministic
+* a lint for code that breaks exact renders (unseeded random, clock reads, timers, private animation loops, CSS transitions on timeline motion) and for fonts that didn't load
+
+For anything that moves, also run `flow`, and fix until it reports zero FAILs:
+
+```
+node <skill>/scripts/sandpaper.mjs flow visuals/hero/index.html          # add --loop for loops
+```
+
+It reads every frame for stutters, one-frame flashes, jumps, moves that stop dead, layers that update slower than the timeline, and text left blurred or scaled at rest. For loops it also checks the seam. The rules and numbers are in `references/flow.md`.
+
+Look at the live page too, not only the stills or the rendered file. Stop it at every hold and every place where layers cross. Two things count as bugs even when the render looks fine:
+* text cut by a layer that passes over it
+* words or shapes from the scene before that are still visible
+
+Then fix what looks cheap (flat light, floating objects, soft text, too much glow) using `references/glass.md`, `references/finish.md` and `references/depth.md`. At level 2, open the page yourself if you have a browser tool, or tell the user what to look for.
+
+### 5. Deliver
+
+* **Website or app:** run `check` until it's clean. Use `bundle` for a single self-contained file, or `bundle --folder` for a folder to publish as files (a Claude artifact with frame sets, for example). See `references/web.md` and `references/app.md`.
+* **Video:** once `flow` shows zero FAILs, `render` with the sizes asked for. Then confirm size, fps and length with `ffprobe`, and look at a middle frame. See `references/video.md`.
+* **Scroll film:** render the scene, then `scrub` it into a frame set for the page, or scrub the user's own clip.
+
+### 6. Hand it over
+
+Tell the user what was made and where, how to open or embed it, the weight on phones, and one or two things they could change (the look, the accent colour, the length). Show a still.
+
+## The quality bar
+
+Hold every piece to these. They come from where this genre usually fails:
+
+* **Four or more depth cues** that agree. One cue alone looks like a gimmick.
+* **Sharp text:** DOM or SVG on live pages; 2x render for small text in video. No layer ever cuts through a word, and no leftover text sits behind the next scene.
+* **Fast on phones:** first load about 2.5 MB at most; pixel ratio capped at 2; rendering paused off screen and in hidden tabs; poster first.
+* **No scroll hijacking.** Native scroll; pinned sections at most about 4 screens long.
+* **Reduced motion** gets a still, with no parallax and no auto-play.
+* **No text baked into images.** Set it in HTML.
+* **Seamless backgrounds:** the scene or image background matches the page hex exactly.
+* **iOS limits:** never decode more than about 20 large images at once; keep 3D CSS layers to a handful per section; tilt only behind a "Tilt to explore" tap.
+* **Assets live with the page,** never hot-linked from someone else's server.
+* **Glass within budget:** at most three glass panels in view, blur from 12 to 24 px, a solid fill on low tiers and for reduced transparency. Check the frame time in Safari.
+* **Restraint:** if the first thing a viewer notices is the grain, the glow, the gloss or the bounce, turn it down.
+
+## Type and taste
+
+Generic is the failure that hurts most, because the user has seen it a hundred times. These apply to every piece, whether or not another design skill is installed:
+
+* **Ground it in the subject.** Distinctive choices come from the subject's own world: its materials, history, vernacular and audience. A bakery, a bank and a game studio should not share a palette or a typeface.
+* **Choose the typefaces on purpose for this brief.** One family or two clearly different ones, a clear type scale, and real weights loaded (no faux bold). Never fall back on the usual defaults: Inter, Roboto, Arial, plain system stacks, Space Grotesk, Instrument Serif, Bricolage Grotesque, Geist, DM Sans, Manrope, Poppins. Use one only if the brand or the user asks for it. In a headline, treat the type as part of the picture, not just a container for words.
+* **Plan before you build.** Write 4 to 6 named hex colours, the typefaces and their roles, the layout in a sentence, and what makes this piece unlike others. Then ask whether a similar brief would have landed in the same place. If it would, change that part and say what you changed.
+* **Avoid the tells of generated design** unless the brief asks for them:
+  * warm cream with a big serif and a terracotta accent
+  * near-black with one acid-green or vermilion accent
+  * the SaaS card kit: identical rounded cards, the same soft grey shadow, gradient washes
+  * tracked-out ALL-CAPS eyebrow labels over every heading
+  * one accented word in a headline
+  * "A · B · C" meta strings
+  * arrows tacked onto buttons
+  * 01 / 02 / 03 markers on content that isn't really a sequence
+* **One memorable moment.** Spend boldness in one place and keep the rest quiet. A single orchestrated reveal beats fade-and-slide-up on every section.
+* **Words are design too.** Plain, specific copy in the user's language, in sentence case. A button says what it does. And no words at all on a loop or an object piece whose brief has none.
+
+Details and font suggestions are in `references/taste.md`. `check` flags default fonts (lint SP108) and fonts that didn't load (SP106).
+
+## The runtime
+
+Plain script files in `runtime/`, with no build step and nothing from npm. Load `sandpaper.js` first, then only the kits you use: `type.js`, `finish.js`, and `shader.js`, `scene.js` or `frames.js` when the piece needs that engine. The templates show each one working.
+
+A 2.5D Layers stage, the default:
+
+```html
+<div id="stage">
+  <div class="sp-back sky"></div>                                <!-- behind everything -->
+  <h1 data-depth="-1.3" data-sharp>Bread, slowly</h1>             <!-- headline behind the subject -->
+  <img src="loaf.svg" data-depth="0" alt="A sourdough loaf">      <!-- the subject -->
+  <p class="sp-front" data-depth="0.6" data-sharp>Order by 8 pm</p>
+</div>
+<script src="runtime/sandpaper.js"></script>
+<script>
+const sp = Sandpaper.create({ el: '#stage', look: 'editorial', duration: 8 });
+sp.layers({ strength: 30, focus: 0, aperture: 1.5 });           // parallax and depth blur by data-depth
+sp.update((t) => { /* set transform and opacity from t only */ });
+</script>
+```
+
+**Core.** `Sandpaper.create({ el, look, duration, fps, loop, drive, … })`:
+* `drive: 'time'` (the default) or `'scroll'`. A tall `.sp-pin` wrapper around a sticky stage turns native scroll into progress from 0 to 1.
+* `look` takes a look name or a brand object, such as `{ base: 'studio', bg, fg, accent }`.
+* `viewer: { pointer, touch, tilt, drift }` sets what moves the eye; `false` turns it off.
+* Also: `size`, `poster`, `still`, `tier`, `pixels` (the total-pixel cap) and `motion: 'force'`. A fixed `size: [1920, 1080]` stage scales to fit its parent, so a video can also play inside a page.
+
+On the stage:
+* `sp.update((t, dt) => …)` runs every frame. Set styles from `t` only.
+* `sp.seek(t)`, `sp.play()`, `sp.pause()`, `sp.setLook(name)`, `sp.on('ready' | 'look' | 'tier' | 'resize' | 'visible', fn)`.
+* State: `sp.t`, `sp.elapsed`, `sp.progress`, `sp.scroll`, `sp.viewer` (x, y, z from -1 to 1), `sp.width`, `sp.height`, `sp.tier` (0 still to 3 high), `sp.reduced`, `sp.rendering`.
+* `sp.elapsed` never wraps with the loop. Use it for entrances that should play only once.
+
+**Layout hooks:**
+* Classes: `.sp-back` and `.sp-front` place a layer behind or in front of the canvas. `.sp-ui` is hidden in renders.
+* Look colours and fonts arrive as CSS variables on the stage: `--sp-bg`, `--sp-fg`, `--sp-muted`, `--sp-accent`, `--sp-accent2`, `--sp-accent3`, `--sp-display`, `--sp-text`. Looks name system fonts only as fallbacks. Load the typefaces you chose for the brief (a Google Fonts link), then `await Sandpaper.setFonts({ display, text })` before `create()`. It settles once the fonts load (3 s at most), and the first frame waits for them. When you keep a look's own pairing instead, `Sandpaper.fontsHref('noir', 'clay')` gives the Google Fonts address for those looks, and `await Sandpaper.fontsReady('noir')` waits for that look's faces before you measure or split text.
+
+**Timeline helpers on `Sandpaper`:**
+* `span(t, start, dur, ease)`: 0 before, 1 after, eased in between.
+* `stagger(i, each)`, `key(t, keyframes)`, `rand(seed)`, `noise`.
+* `ease.spring`: the house spring. Also `ease.enter`, `exit`, `inOut` and `soft`.
+* `cssSpring(bounce = 0.2, points = 32)`: the same spring as a CSS `linear()` string, for CSS or Web Animations.
+* `camera.push`, `punch`, `shake`, `whip`, `beat`.
+* `clamp`, `lerp`, `remap`, `smoothstep`, `damp`.
+
+**Kits:**
+* `sp.layers({ strength, focus, aperture, haze })`: every `data-depth` element becomes a plane (0 is the screen, negative is behind). At rest, planes sit on whole pixels.
+* `sp.tilt(card, { max })`: a tilt card whose children carry `data-z`, with a `.sp-glare` child that tracks the light.
+* `Sandpaper.type.reveal(sp, 'h1', { kind: 'keynote' | 'rise' | 'mask' | 'fade', at, each })`: title entrances as a function of time, so they scrub and render exactly. They move only transform and opacity.
+* `Sandpaper.finish(sp, { grain, vignette, leak })`: grain and lens finish over DOM, from the look.
+
+**Other engines, used only when asked for or needed:**
+* **Shader:** `Sandpaper.shader(sp, { fragment, uniforms })`. You write `vec4 image(vec2 p, vec2 uv)`, with the look colours, time, viewer and scroll built in. `#include <noise>`, `<sdf>` and `<ray>` add helpers.
+* **Scene:** `const THREE = await Sandpaper.three(url)`, then `Sandpaper.scene(sp, THREE, { camera: 'window' })`. It gives studio materials (`S.material('glass' | 'chrome' | 'clay' | …)`), shapes (`S.roundedBox`, and `S.tube(points, { radius })` for anything bent from one strand), `S.text`, `S.contactShadow`, `S.haze` and a finish pass. `S.extrudeSVG` and depth of field aren't tested yet, so check them in stills before relying on them.
+* **Frames:** `Sandpaper.frames(sp, { manifest })` plays a scrub pack made by `scrub`, loading coarse to fine within a memory budget.
+
+**Render contract.** Every page exposes `window.SANDPAPER = { ready, duration, fps, size, drive, seek(t) }`, and the renderer drives that. Anything that moves must be a pure function of `t` (or of `sp.elapsed` for once-only entrances), so `seek` always draws the same frame. Scroll pages are really scrolled.
+
+**Commands** (level 1, `node <skill>/scripts/sandpaper.mjs …`):
+
+| Command | Does | Useful flags |
+|---|---|---|
+| `doctor` | Checks Node, ffmpeg and a browser | |
+| `new <layers\|shader\|scene\|frames> <folder>` | Starts a piece from a template | `--recipe <name>` starts from a recipe instead, `--force` |
+| `stills <page>` | Captures stills and a contact sheet | `--at 0,2.5,5` `--count` `--size 9:16` `--scale 2` `--reduced` |
+| `check <page>` | Checks errors, weight, frame time, determinism and the lint | |
+| `flow <page>` | Checks motion frame by frame | `--loop` |
+| `concepts a b c` | Shows concepts side by side | |
+| `render <page>` | Renders video | `--size` `--fps` `--duration` `--format mp4\|gif\|png` `--supersample` `--motion-blur` `--crf` |
+| `scrub <page\|clip>` | Makes a frame set for scroll | `--frames 96` `--width` `--mobile-width` `--hide ".ui"` |
+| `bundle <page>` | Builds one self-contained file, or with `--folder` a folder that stands on its own (relative paths, three.js from cdnjs), to publish as a multi-file page | `--folder out/` `--offline` `--inline-frames` `--out` |
+| `preview <page>` | Serves the page locally | |
+
+Not built or not tested yet, so don't promise them:
+* in-page MP4 export (the export panel), the transition kit and a web component
+* `hevc`, `prores`, `webm-alpha` and `--master` outputs, which are untested; use `mp4` and say so if the user needs another format
+
+## References
+
+Read the one you need, when you need it:
+
+| File | Read when |
+|---|---|
+| `references/depth.md` | Planning any scene: depth cues, the object sandwich, the window camera |
+| `references/speed.md` | Anything live: tiers, budgets, loading order, iOS limits |
+| `references/sharpness.md` | Text or edges look soft; before a final render |
+| `references/motion.md` | Writing a timeline: easing, durations, camera moves, beats |
+| `references/flow.md` | Before any timeline and before every render: the smoothness bar `flow` measures, control rules, avoiding the generic look, concepts first |
+| `references/finish.md` | The last pass: grain, bloom, halation, leaks, transitions |
+| `references/glass.md` | Any default piece: glass panels, gloss, liquid motion, and their budgets |
+| `references/taste.md` | Choosing typefaces and a palette for the brief; avoiding the generic look |
+| `references/looks.md` | Picking or building a look; brand files; tone mapping |
+| `references/layouts.md` | Page or frame composition: scroll films, dials, connector lines |
+| `references/assets.md` | Photos, cutouts, depth maps, image-model prompts, frame sets |
+| `references/web.md` | Shipping a website section; Claude.ai artifacts |
+| `references/video.md` | Any video: the house 2.5D style and process, sizes, formats, decks |
+| `references/app.md` | App screens: tilt cards, device float, shader backgrounds |
+
+## Only in Claude
+
+* **Claude.ai:** work at level 2. One HTML page with the runtime inlined, and three.js from cdnjs only for 3D. The artifact frame refuses downloads the page starts itself, so saving goes through the downloads capability, and the viewer confirms each save:
+
+  ```js
+  const d = await claude.use('downloads');           // declare the capability when publishing
+  canvas.toBlob(async (blob) => {
+    const r = await d.save({ filename: 'hero.png', data: blob }).catch((e) => e);
+    // r can come back late, or as a code: declined, rate_limited, too_large…
+  });
+  ```
+
+  Tilt is blocked there, so the page falls back to touch drag and a gentle drift. Remote images don't load; use procedural shapes or files the user uploads.
+* **Claude Code:** work at level 1. The renderer runs locally, and `visuals/` stays in the user's repo.

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sandpaper recipe · Glass object</title>
+<style>
+  html, body { margin: 0; background: #eceeeb; }
+  #stage { width: 100vw; height: 100vh; height: 100svh; }
+</style>
+</head>
+<body>
+<!-- No words: the brief was "a loop of a glass pretzel", so the object is the whole picture. -->
+<div id="stage" role="img" aria-label="A pretzel made of clear glass, leaning slowly in front of a dark bar and a mustard disc"></div>
+
+<script src="../../runtime/sandpaper.js"></script>
+<script src="../../runtime/scene.js"></script>
+<script type="module">
+// A named thing made of glass: real glass on the Scene engine, with no type.
+// Glass shows only what it bends, so two flat shapes sit behind it where a hero would put its headline.
+// Everything moves a whole number of times in DUR seconds, so the last frame meets the first.
+const DUR = 12, TAU = Math.PI * 2;
+const look = { base: 'studio', name: 'glass-pretzel',
+  bg: '#eceeeb', bg2: '#d6dad5',            // the ground: coarse salt
+  fg: '#2a1a11',                            // dark crust: the bar behind
+  accent: '#dcebee',                        // the faint tint of the glass itself
+  accent2: '#dc9a10',                       // mustard: the disc behind
+  accent3: '#ffffff',
+  post: { grain: 0.03, vignette: 0.06, leak: 0 } };
+
+const sp = Sandpaper.create({ el: '#stage', look, duration: DUR,
+  viewer: { path: (t) => ({ x: 0.16 * Math.sin(TAU * t / DUR), y: 0.08 * Math.sin(2 * TAU * t / DUR + 1.3) }) } });   // the idle drift, in whole cycles
+
+sp.scene(async (sp) => {
+  const THREE = await Sandpaper.three('../../vendor/three.module.min.js');
+  const S = Sandpaper.scene(sp, THREE, { frame: [5.4, 3.4], fov: 26, background: true });
+
+  // ---- behind the glass: flat, bold shapes in the look's colours. They are what the glass bends.
+  const flat = (geometry, hex) => { const m = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: S.exact(hex) })); m.userData.shadow = false; return S.add(m); };
+  const pill = new THREE.Shape(); pill.absarc(-2.1, 0, 0.36, Math.PI / 2, -Math.PI / 2, false); pill.absarc(2.1, 0, 0.36, -Math.PI / 2, Math.PI / 2, false);
+  const bar = flat(new THREE.ShapeGeometry(pill, 48), look.fg);
+  const disc = flat(new THREE.CircleGeometry(1.02, 128), look.accent2);
+
+  // ---- the object: one strand through a list of points. Swap the points for another shape.
+  const strand = [
+    [-0.62, -0.76, 0.29], [-0.31, -0.32, 0.20], [0.00, 0.06, 0.17], [0.36, 0.48, 0.06],            // one end rests on the bottom arc, then crosses over the middle
+    [0.70, 0.82, 0], [1.04, 0.80, 0], [1.26, 0.44, 0], [1.16, -0.12, 0], [0.74, -0.74, 0],          // round the right lobe
+    [0.00, -1.04, 0],                                                                               // the bottom arc
+    [-0.74, -0.74, 0], [-1.16, -0.12, 0], [-1.26, 0.44, 0], [-1.04, 0.80, 0], [-0.70, 0.82, 0],     // round the left lobe
+    [-0.36, 0.48, -0.06], [0.00, 0.06, -0.17], [0.31, -0.32, 0.06], [0.62, -0.76, 0.29],            // crosses under, and the other end rests on the arc
+  ];
+  // thickness is how far the glass throws what is behind it: under 1 it barely bends, near 2 it bends like a lens
+  const pretzel = S.add(new THREE.Mesh(S.tube(strand, { radius: 0.165 }), S.material('glass', { thickness: 1.7 })));
+  pretzel.scale.setScalar(1.22);
+
+  S.contactShadow({ y: -1.72, size: 8 });           // pins it over an unseen floor
+
+  return (t) => {
+    const a = (t / DUR) * TAU;
+    pretzel.rotation.set(0.34 * Math.sin(a), 0.46 * Math.cos(a), 0.05 * Math.sin(2 * a));     // the face leans round in a circle: never edge on, and it closes
+    pretzel.position.y = 0.06 + 0.05 * Math.sin(2 * a);
+    bar.position.set(0, 0.12 + 0.06 * Math.sin(a), -2.6);
+    disc.position.set(1.35 + 0.22 * Math.sin(a + 1.1), 0.5 + 0.12 * Math.sin(2 * a), -3.4);
+  };
+});
+</script>
+</body>
+</html>

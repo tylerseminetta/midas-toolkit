@@ -1,0 +1,379 @@
+/* Sandpaper Scene engine: three.js with the defaults that make 3D look expensive. Load after sandpaper.js.
+ *
+ * Bare three.js looks cheap: flat light, no reflections, no tone mapping, jagged edges, no shadows.
+ * This sets up what a lighting artist would: a studio light rig baked into an environment map, a
+ * filmic finish pass (bloom, halation, streaks, depth of field, vignette, grain), contact shadows,
+ * a light that follows the viewer, and an off-axis "window" camera. Only three.js core is needed
+ * (cdnjs hosts no add-ons), so everything here is built from core.
+ *
+ *   const THREE = await Sandpaper.three();                 // CDN, or the inlined copy in a bundle
+ *   const S = Sandpaper.scene(sp, THREE, { frame: [6, 3.6], fov: 28 });
+ *   S.add(new THREE.Mesh(S.roundedBox(1.4, 1.4, 1.4, 0.3), S.material('glass')));
+ *   S.contactShadow({ y: -1.1 });
+ *   return (t) => { ...move things for time t... };        // from inside sp.scene()
+ *
+ * The camera: the screen is a pane of glass at z = 0. `frame` is the least world width and height
+ * that must stay visible on it at any aspect ratio. Things at z < 0 are behind the glass, z > 0 pokes
+ * out toward the viewer. The viewer moves the eye, and the frustum is skewed to keep the glass fixed.
+ */
+(function (root) {
+  'use strict';
+  const SP = root.Sandpaper; if (!SP) throw new Error('Load sandpaper.js before scene.js');
+  const doc = root.document;
+
+  SP.THREE_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js';
+  // three(local?): the inlined copy if the page was bundled --offline, else a local file if given, else the CDN.
+  let threeOnce = null;                                  // one copy per page, however many scenes ask
+  SP.three = (local) => threeOnce || (threeOnce = loadThree(local).catch((e) => { threeOnce = null; throw e; }));
+  async function loadThree(local) {
+    if (root.THREE && root.THREE.WebGLRenderer) return root.THREE;
+    const core = doc.getElementById('sp-three-core'), mod = doc.getElementById('sp-three-module');
+    if (core && mod) {
+      const blob = (text) => URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+      const coreUrl = blob(core.textContent);
+      return import(blob(mod.textContent.replace(/from\s*["']\.\/three\.core(?:\.min)?\.js["']/g, `from"${coreUrl}"`)));
+    }
+    const list = (local ? [].concat(local) : []).concat(SP.THREE_CDN); let last;
+    for (const u of list) { try { return await import(new URL(u, doc.baseURI).href); } catch (e) { last = e; } }
+    throw new Error('Sandpaper: three.js did not load (' + (last && last.message) + ')');
+  };
+
+  const QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+  const DOWN_FS = 'uniform sampler2D tMap; uniform vec2 uTexel; varying vec2 vUv; void main(){ vec2 h = uTexel * .5; vec4 s = texture2D(tMap, vUv) * 4.; s += texture2D(tMap, vUv - h); s += texture2D(tMap, vUv + h); s += texture2D(tMap, vUv + vec2(h.x, -h.y)); s += texture2D(tMap, vUv - vec2(h.x, -h.y)); gl_FragColor = s / 8.; }';
+  const UP_FS = 'uniform sampler2D tMap, tAdd; uniform vec2 uTexel; varying vec2 vUv; void main(){ vec2 h = uTexel * .5; vec4 s = texture2D(tMap, vUv + vec2(-h.x * 2., 0.)); s += texture2D(tMap, vUv + vec2(-h.x, h.y)) * 2.; s += texture2D(tMap, vUv + vec2(0., h.y * 2.)); s += texture2D(tMap, vUv + h) * 2.; s += texture2D(tMap, vUv + vec2(h.x * 2., 0.)); s += texture2D(tMap, vUv + vec2(h.x, -h.y)) * 2.; s += texture2D(tMap, vUv + vec2(0., -h.y * 2.)); s += texture2D(tMap, vUv - h) * 2.; gl_FragColor = s / 12. + texture2D(tAdd, vUv); }';
+  // anamorphic streak: a long horizontal smear of only the brightest pixels. uHot is how bright counts as a light:
+  // set just above page white, so white type and a white background never streak, only lamps and glints do.
+  const STREAK_FS = 'uniform sampler2D tMap; uniform vec2 uTexel; uniform float uHot; varying vec2 vUv; void main(){ vec3 s = vec3(0.); float w = 0.; for (int i = -14; i <= 14; i++){ float f = float(i), k = exp(-f * f / 90.); vec3 c = texture2D(tMap, vUv + vec2(f * uTexel.x * 2.6, 0.)).rgb; float l = dot(c, vec3(.2126, .7152, .0722)); s += c * (max(l - uHot, 0.) / max(l, 1e-4)) * k; w += k; } gl_FragColor = vec4(s / w, 1.); }';
+  const BLUR_FS = 'uniform sampler2D tMap; uniform vec2 uDir; varying vec2 vUv; void main(){ vec4 s = texture2D(tMap, vUv) * .227; s += (texture2D(tMap, vUv + uDir * 1.385) + texture2D(tMap, vUv - uDir * 1.385)) * .316; s += (texture2D(tMap, vUv + uDir * 3.231) + texture2D(tMap, vUv - uDir * 3.231)) * .0703; gl_FragColor = s; }';
+  const FINISH_FS = () => `
+uniform sampler2D tScene, tBloom, tNear, tStreak, tDepth, tBlurA, tBlurB;
+uniform vec2 uRes; uniform vec3 uLeakTint;
+uniform float uTime, uBloom, uHalation, uStreak, uVignette, uGrain, uCA, uLeak, uExposure, uLevels, uFocus, uAperture, uNear, uFar, uOpaque, uHot;
+varying vec2 vUv;
+${SP.glsl.common}${SP.glsl.finish}
+void main(){
+  vec2 uv = vUv, d = uv - .5;
+  vec4 s = texture2D(tScene, uv);
+  if (uCA > 0.){ float k = uCA * .012 * dot(d, d); s.r = texture2D(tScene, uv + d * k).r; s.b = texture2D(tScene, uv - d * k).b; }   // lens fringing, growing toward the corners
+#ifdef SP_DOF
+  float z = texture2D(tDepth, uv).x; z = uNear * uFar / (uFar - z * (uFar - uNear));
+  float coc = sat(abs(z - uFocus) / uFocus * uAperture);                                      // how far out of focus this pixel is
+  s.rgb = mix(s.rgb, mix(texture2D(tBlurA, uv).rgb, texture2D(tBlurB, uv).rgb, sat(coc * 2. - 1.)), sat(coc * 2.));
+#endif
+  vec3 bl = texture2D(tBloom, uv).rgb / uLevels, c = mix(s.rgb, bl, uBloom);                  // bloom that keeps the total light the same
+  vec3 nr = texture2D(tNear, uv).rgb; float nl = luma(nr);
+  c += nr * (max(nl - uHot, 0.) / max(nl, 1e-4)) * vec3(1., .3, .1) * uHalation;               // halation: a red-orange halo round hot highlights
+#ifdef SP_STREAK
+  c += texture2D(tStreak, uv).rgb * vec3(.35, .62, 1.) * uStreak;
+#endif
+  float glow = sat(luma(max(c - s.rgb, 0.)) * 3.), a = mix(sat(s.a + glow * (1. - s.a)), 1., uOpaque);
+  c = toSRGB(aces(c / max(a, .001) * uExposure / .6));
+  if (uLeak > 0.) c = spLeak(c, uv, uLeak, uTime, uLeakTint);
+  c = spVignette(c, uv, uVignette); c = spGrain(c, gl_FragCoord.xy, uRes, uGrain, uTime); c = spDither(c, gl_FragCoord.xy);
+  gl_FragColor = vec4(sat(c) * a, a);
+}`;
+
+  SP.scene = function (sp, T, o = {}) {
+    const canvas = o.canvas || doc.createElement('canvas');
+    if (!o.canvas) { canvas.className = 'sp-canvas'; sp.el.prepend(canvas); }
+    let renderer;
+    try { renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: sp.rendering }); }
+    catch (e) { sp.fail('WebGL is not available'); return null; }
+    renderer.setPixelRatio(1); renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping;
+    const scene = new T.Scene();
+    const camera = new T.PerspectiveCamera(o.fov || 28, 1, 0.1, 200);
+    const S = { THREE: T, renderer, scene, camera, canvas, mode: o.camera || 'window', travel: o.travel || [0.9, 0.55], dolly: o.dolly != null ? o.dolly : 0.25,
+      frame: o.frame || [6, 3.6], centre: o.centre || [0, 0], post: Object.assign({}, o.post), dof: o.dof || null, shadows: [], add: (...m) => { scene.add(...m); return m[0]; } };
+    // The page colour as a scene colour: the linear value that comes out as exactly that hex after the
+    // tone map, so a filled background never shows a seam against the page around it.
+    const exact = (hex) => { const c = SP.exactLinear(hex, (S.post.exposure || sp.look.post.exposure || 1) / 0.6); return new T.Color().setRGB(c[0], c[1], c[2]); };
+    S.exact = exact;
+    const bgHex = () => (o.background === true ? sp.look.bg : o.background);
+    if (o.background) scene.background = exact(bgHex());
+
+    // ---------------------------------------------------------------- the light rig, from the look
+    // A studio in a box: a big key softbox, a rim strip, a fill and a floor bounce, prefiltered into
+    // an environment map. This one step is most of what makes glass and metal look real.
+    const key = new T.DirectionalLight(0xffffff, 1.6); key.position.set(-3.5, 5, 4); scene.add(key);
+    const follow = new T.PointLight(0xffffff, 0, 0, 1.6); scene.add(follow);                 // the highlight that moves as you move
+    let envRT = null;
+    function rig() {
+      const e = sp.look.env, env = new T.Scene(), col = (hex, k) => new T.Color(hex).multiplyScalar(k);
+      const box = (hex, k, w, h, x, y, z) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: col(hex, k), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+      env.add(new T.Mesh(new T.SphereGeometry(30, 32, 16), new T.MeshBasicMaterial({ color: col(e.sky, sp.look.dark ? 0.55 : 0.85), side: T.BackSide })));
+      const floor = new T.Mesh(new T.CircleGeometry(30, 32), new T.MeshBasicMaterial({ color: col(e.floor, 0.8) })); floor.rotation.x = -Math.PI / 2; floor.position.y = -6; env.add(floor);
+      const p = e.power || 1;
+      box(e.key, 14 * p, 9, 6, -7, 9, 7);          // key: big, high, front left
+      box(e.key, 5 * p, 14, 2.5, 0, 12, -2);        // top strip: a long clean reflection across the top of curved surfaces
+      box(e.rim, 11 * p, 2.2, 10, 9, 3, -7);        // rim: a tall strip behind and to the right, for the edge light
+      box(e.fill, 3.2 * p, 8, 8, 9, 1, 8);          // fill: soft, front right
+      box(e.rim, 5 * p, 3, 6, -10, 0, -5);          // kicker: back left
+      box('#000000', 1, 5, 9, -11, 1, 3);           // black cards, as in product photography: shiny things need something dark
+      box('#000000', 1, 16, 3, 0, -3, 10);          // to reflect or they read as flat white. These give chrome and glass their edges
+      box('#000000', 1, 4, 7, 6, 4, 11);
+      const pm = new T.PMREMGenerator(renderer); const rt = pm.fromScene(env, 0.03); pm.dispose();
+      env.traverse((m) => { if (m.geometry) { m.geometry.dispose(); m.material.dispose(); } });
+      if (envRT) envRT.dispose(); envRT = rt; scene.environment = rt.texture;
+      key.color.set(e.key); key.intensity = (sp.look.dark ? 1.1 : 1.5) * p; follow.color.set(e.key);
+      if (scene.fog) scene.fog.color.copy(exact(sp.look.bg));
+      if (o.background) scene.background = exact(bgHex());
+    }
+    rig(); sp.on('look', () => { rig(); for (const m of lookMats) tune(m); });
+    // haze(amount): air between you and far things. They fade toward the page colour with distance.
+    // The amount is measured at the glass, so a scene keeps the same haze when the eye stands further back (a phone held upright).
+    let hazeAmount = 0;
+    S.haze = (amount = sp.look.haze) => { hazeAmount = amount; scene.fog = amount > 0 ? new T.FogExp2(exact(sp.look.bg), amount * 0.09) : null; return S; };
+
+    // ---------------------------------------------------------------- materials that follow the look
+    // glass · metal · chrome · clay · matte · glow. Pass { color } to override the look's accent.
+    const lookMats = [];
+    function tune(m) {
+      const k = m.userData.sp, look = sp.look, c = new T.Color(k.color || (k.kind === 'chrome' ? '#ffffff' : look[k.slot || 'accent']));
+      if (m.isMeshPhysicalMaterial) Object.assign(m, { transmission: 0, transparent: false, opacity: 1, thickness: 0, dispersion: 0, metalness: 0, roughness: 0.5, clearcoat: 0, sheen: 0, envMapIntensity: 1 });   // a clean slate, so a material can change kind
+      if (k.kind === 'glass') { const lite = sp.tier <= 1; Object.assign(m, { transmission: lite ? 0 : 1, transparent: lite, opacity: lite ? 0.42 : 1, thickness: k.thickness || 0.9, ior: 1.45, roughness: k.roughness != null ? k.roughness : 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, attenuationDistance: k.clear != null ? k.clear : 7, envMapIntensity: 1.2, dispersion: sp.tier >= 3 ? 0.15 : 0 }); m.color.set('#ffffff'); m.attenuationColor.copy(c); }
+      else if (k.kind === 'metal') { Object.assign(m, { metalness: 1, roughness: k.roughness != null ? k.roughness : 0.24, envMapIntensity: 1.1 }); m.color.copy(c); }
+      else if (k.kind === 'chrome') { Object.assign(m, { metalness: 1, roughness: k.roughness != null ? k.roughness : 0.03, envMapIntensity: 1.3 }); m.color.copy(c); }
+      else if (k.kind === 'clay') { Object.assign(m, { metalness: 0, roughness: 0.82, sheen: 0.6, sheenRoughness: 0.5, envMapIntensity: 0.7 }); m.color.copy(c); m.sheenColor.set('#ffffff'); }
+      else if (k.kind === 'matte') { Object.assign(m, { metalness: 0, roughness: k.roughness != null ? k.roughness : 0.55, clearcoat: 0.25, clearcoatRoughness: 0.5, envMapIntensity: 0.85 }); m.color.copy(c); }
+      else if (k.kind === 'glow') { m.color.copy(c).multiplyScalar(k.power || 4); }
+      m.needsUpdate = true;
+      // glass draws everything behind it a second time: ask the stage for fewer pixels while any is in the scene
+      const glassy = sp.tier > 1 && lookMats.concat(m).some((x) => x.userData.sp.kind === 'glass'), scale = glassy ? (sp.tier >= 3 ? 0.46 : 0.6) : 0.75;   // glass: about 1.6 and 1.2 megapixels. Any other 3D scene: 2.6 and 1.5
+      if (sp.pixelScale !== scale) { sp.pixelScale = scale; if (sp.remeasure) sp.remeasure(); }
+    }
+    S.material = function (kind, opts = {}) {
+      kind = kind || sp.look.material || 'matte';
+      const m = kind === 'glow' ? new T.MeshBasicMaterial() : new T.MeshPhysicalMaterial();
+      m.userData.sp = Object.assign({ kind }, opts); tune(m); lookMats.push(m); return m;
+    };
+    sp.on('tier', () => { for (const m of lookMats) tune(m); });
+    // restyle(material, kind or options): change what a material is made of, live. restyle(m) with no kind follows the look.
+    S.restyle = function (m, kind) { const k = m.userData.sp; if (kind && typeof kind === 'object') Object.assign(k, kind); else k.kind = kind || sp.look.material || 'matte'; tune(m); sp.invalidate(); return m; };
+
+    // ---------------------------------------------------------------- shapes
+    // roundedBox: a box with every edge rounded. Sharp 90 degree edges catch no light and look fake.
+    S.roundedBox = function (w, h, d, r = 0.1, seg = 6) {
+      r = Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3);
+      const x = w / 2 - r, y = h / 2 - r, s = new T.Shape();
+      s.moveTo(-x, -y); s.lineTo(x, -y); s.lineTo(x, y); s.lineTo(-x, y); s.closePath();
+      const g = new T.ExtrudeGeometry(s, { depth: d - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: seg, curveSegments: seg });
+      g.center(); return g;
+    };
+    // tube(points, { radius, closed }): a round rope through a list of [x, y, z] points, with rounded ends.
+    // For anything bent out of one strand: a pretzel, a knot, a handle, a neon stroke, a paperclip.
+    S.tube = function (pts, e = {}) {
+      const r = e.radius || 0.12, closed = !!e.closed, sides = e.sides || 32;
+      const curve = new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(p[0], p[1], p[2] || 0)), closed, 'centripetal');
+      const len = curve.getLength(), n = e.segments || Math.max(48, Math.ceil((len / r) * 8)), g = new T.TubeGeometry(curve, n, r, sides, closed);
+      if (closed) return g;
+      // round each end off into half a ball: the last few rings are moved along the curve and shrunk, and their normals lean outward
+      const m = Math.max(2, Math.round((r / len) * n)), cap = (m / n) * len, pos = g.attributes.position, nor = g.attributes.normal;
+      const P = new T.Vector3(), Q = new T.Vector3(), tan = new T.Vector3(), v = new T.Vector3();
+      for (let end = 0; end < 2; end++) for (let k = 0; k < m; k++) {
+        const i = end ? n - k : k, th = (k / m) * Math.PI / 2, s = cap * (1 - Math.cos(th)) / len, u = end ? 1 - s : s;
+        curve.getPointAt(i / n, P); curve.getPointAt(u, Q); curve.getTangentAt(u, tan).multiplyScalar(end ? 1 : -1);
+        for (let j = 0; j <= sides; j++) {
+          const q = i * (sides + 1) + j;
+          v.fromBufferAttribute(pos, q).sub(P).multiplyScalar(Math.sin(th)).add(Q); pos.setXYZ(q, v.x, v.y, v.z);
+          v.fromBufferAttribute(nor, q).multiplyScalar(Math.sin(th)).addScaledVector(tan, Math.cos(th)).normalize(); nor.setXYZ(q, v.x, v.y, v.z);
+        }
+      }
+      pos.needsUpdate = nor.needsUpdate = true; g.computeBoundingSphere(); return g;
+    };
+    // extrudeSVG(d or whole <svg> text): a logo or icon as a solid with bevelled edges, `size` tall, centred.
+    S.extrudeSVG = function (svg, e = {}) {
+      const ds = /<\w/.test(svg) ? [...svg.matchAll(/\sd=["']([^"']+)["']/g)].map((m) => m[1]) : [svg];
+      const shapes = []; for (const d of ds) shapes.push(...pathToShapes(T, d));
+      if (!shapes.length) throw new Error('Sandpaper: no <path d="..."> found in that SVG. Convert shapes and text to paths first.');
+      const box = new T.Box2(); shapes.forEach((s) => s.getPoints(8).forEach((p) => box.expandByPoint(p)));
+      const k = (e.size || 2) / Math.max(1e-6, box.max.y - box.min.y), depth = (e.depth != null ? e.depth : 0.35) / k, bevel = (e.bevel != null ? e.bevel : 0.04) / k;
+      const g = new T.ExtrudeGeometry(shapes, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel * 0.9, bevelSegments: 4, curveSegments: e.curveSegments || 20 });
+      g.scale(k, k, k); g.center(); return g;
+    };
+
+    // text(str): type as a plane inside the scene, so glass can bend it and objects can pass in front of it.
+    // Keep a real heading in the DOM as well (visually hidden is fine) so the words stay readable to everyone.
+    S.text = function (str, e = {}) {
+      const c = doc.createElement('canvas'), g = c.getContext('2d'), px = e.px || (sp.tier >= 3 ? 880 : 420), h = e.height || 1;
+      const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      // Drawn with the solid objects, so glass in front of it refracts it. { backdrop: true } is for type that
+      // has only the background behind it: the plane is painted in the page colour and the letters blended on
+      // top, which gives perfectly smooth edges. Without it the edges are cut out (slightly rougher, but things
+      // can pass behind the words).
+      const solid = !!e.backdrop, back = { value: new T.Color() };
+      const material = new T.MeshBasicMaterial(solid ? { map: tex } : { map: tex, alphaTest: 0.5, alphaToCoverage: true });
+      if (solid) material.onBeforeCompile = (sh) => { sh.uniforms.uBack = back; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uBack;\nvoid main() {').replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor = vec4( mix( uBack, diffuse, diffuseColor.a ), 1.0 );'); };
+      const mesh = new T.Mesh(new T.PlaneGeometry(1, 1), material);
+      mesh.userData.shadow = false;
+      const draw = () => {
+        const font = `${e.weight || 700} ${e.stretch || ''} ${px}px ${e.font || sp.look.display}`, track = (e.tracking != null ? e.tracking : -0.04) * px;
+        g.font = font; if ('letterSpacing' in g) g.letterSpacing = track + 'px';
+        const w = Math.ceil(g.measureText(str).width + px * 0.2), H = Math.ceil(px * 1.3);
+        c.width = w; c.height = H; g.font = font; if ('letterSpacing' in g) g.letterSpacing = track + 'px';
+        g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(str, px * 0.1, H * 0.52);
+        mesh.material.color.copy(exact(e.color || sp.look[e.slot || 'fg']));     // lands on the exact hex after the tone map
+        back.value.copy(exact((typeof o.background === 'string' && o.background) || sp.look.bg));
+        mesh.scale.set((h * 1.3 * w) / H, h * 1.3, 1); tex.dispose(); tex.needsUpdate = true;
+      };
+      // canvas type does not trigger a web font to load, so ask for it, then draw again in the real face
+      const need = () => { const f = `${e.weight || 700} ${e.stretch || ''} 100px ${e.font || sp.look.display}`; return doc.fonts && doc.fonts.load ? doc.fonts.load(f, str).then(draw).then(() => sp.invalidate()).catch(() => {}) : Promise.resolve(); };
+      draw(); sp._wait(need()); sp.on('look', () => { draw(); need(); }); return mesh;
+    };
+
+    // ---------------------------------------------------------------- contact shadow
+    // The soft dark patch under an object that pins it to a surface. Without it, things float.
+    // Drawn by looking up at the scene from below the ground and blurring what blocks the view.
+    S.contactShadow = function (c = {}) {
+      const size = c.size || 6, far = c.height || 2.5, res = sp.tier >= 3 ? 512 : 256, y = c.y != null ? c.y : -1;
+      const cam = new T.OrthographicCamera(-size / 2, size / 2, size / 2, -size / 2, 0, far); cam.rotation.x = Math.PI / 2; cam.position.set(c.x || 0, y, c.z || 0);
+      const rtA = new T.WebGLRenderTarget(res, res), rtB = new T.WebGLRenderTarget(res, res); rtA.texture.generateMipmaps = rtB.texture.generateMipmaps = false;
+      const depth = new T.MeshDepthMaterial({ depthTest: false, depthWrite: false });
+      depth.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );', 'gl_FragColor = vec4( vec3( 0.0 ), ( 1.0 - fragCoordZ ) * 1.4 );'); };
+      const plane = new T.Mesh(new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: rtA.texture, transparent: true, opacity: c.opacity != null ? c.opacity : sp.look.dark ? 0.75 : 0.5, depthWrite: false, toneMapped: false, color: c.color || 0x000000 }));
+      plane.scale.z = -1; plane.position.copy(cam.position); plane.renderOrder = -1; plane.userData.shadow = false; scene.add(plane);
+      const blurMat = new T.ShaderMaterial({ uniforms: { tMap: { value: null }, uDir: { value: new T.Vector2() } }, vertexShader: QUAD_VS, fragmentShader: BLUR_FS, depthTest: false, depthWrite: false });
+      const sh = { plane, blur: c.blur != null ? c.blur : 2.4, live: c.live !== false, done: false,
+        update() {
+          if (sh.done && !sh.live) return;
+          const hidden = []; scene.traverse((m) => { if (m.visible && m.userData.shadow === false) { m.visible = false; hidden.push(m); } });
+          const bg = scene.background, fog = scene.fog; scene.background = null; scene.fog = null; scene.overrideMaterial = depth;
+          const clear = renderer.getClearAlpha(); renderer.setClearAlpha(0);
+          renderer.setRenderTarget(rtA); renderer.clear(); renderer.render(scene, cam);
+          scene.overrideMaterial = null; scene.background = bg; scene.fog = fog; hidden.forEach((m) => (m.visible = true));
+          for (let i = 0; i < 2; i++) {                                    // two rounds of blur: wide, then a tighter clean-up
+            const r = sh.blur * (i ? 0.45 : 1) / res * 2.2;
+            quad.material = blurMat; blurMat.uniforms.tMap.value = rtA.texture; blurMat.uniforms.uDir.value.set(r, 0); renderer.setRenderTarget(rtB); renderer.render(quad, quadCam);
+            blurMat.uniforms.tMap.value = rtB.texture; blurMat.uniforms.uDir.value.set(0, r); renderer.setRenderTarget(rtA); renderer.render(quad, quadCam);
+          }
+          renderer.setRenderTarget(null); renderer.setClearAlpha(clear); sh.done = true;
+        } };
+      S.shadows.push(sh); return sh;
+    };
+
+    // ---------------------------------------------------------------- finish pass
+    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), null), quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false;
+    const mat = (fs, uniforms, defines) => new T.ShaderMaterial({ uniforms, vertexShader: QUAD_VS, fragmentShader: fs, defines: defines || {}, depthTest: false, depthWrite: false, toneMapped: false });
+    const downMat = mat(DOWN_FS, { tMap: { value: null }, uTexel: { value: new T.Vector2() } });
+    const upMat = mat(UP_FS, { tMap: { value: null }, tAdd: { value: null }, uTexel: { value: new T.Vector2() } });
+    const streakMat = mat(STREAK_FS, { tMap: { value: null }, uTexel: { value: new T.Vector2() }, uHot: { value: 1.1 } });
+    const fu = {}; for (const n of ['tScene', 'tBloom', 'tNear', 'tStreak', 'tDepth', 'tBlurA', 'tBlurB']) fu[n] = { value: null };
+    for (const n of ['uTime', 'uBloom', 'uHalation', 'uStreak', 'uVignette', 'uGrain', 'uCA', 'uLeak', 'uExposure', 'uLevels', 'uFocus', 'uAperture', 'uNear', 'uFar', 'uOpaque', 'uHot']) fu[n] = { value: 0 };
+    fu.uRes = { value: new T.Vector2() }; fu.uLeakTint = { value: new T.Color() };
+    let finishMat = null, rtScene = null, down = [], up = [], rtStreak = null, builtKey = '';
+    const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(quad, quadCam); };
+    function buildTargets(w, h) {
+      const usePost = o.post !== false && sp.tier >= 2;
+      const keyNow = [w, h, sp.tier, usePost, !!S.dof].join();
+      if (keyNow === builtKey) return usePost; builtKey = keyNow;
+      [rtScene, rtStreak, ...down, ...up].forEach((r) => r && r.dispose()); down = []; up = []; rtScene = rtStreak = null;
+      renderer.setSize(w, h, false);
+      if (!usePost) return false;
+      const opt = { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false };
+      rtScene = new T.WebGLRenderTarget(w, h, Object.assign({}, opt, { depthBuffer: true, samples: sp.tier >= 3 ? 4 : 2 }));
+      if (S.dof) { rtScene.depthTexture = new T.DepthTexture(w, h); rtScene.depthTexture.type = T.UnsignedIntType; }
+      const levels = sp.tier >= 3 ? 6 : 4; let lw = w, lh = h;
+      for (let i = 0; i < levels; i++) { lw = Math.max(2, lw >> 1); lh = Math.max(2, lh >> 1); down.push(new T.WebGLRenderTarget(lw, lh, opt)); if (i < levels - 1) up.push(new T.WebGLRenderTarget(lw, lh, opt)); }
+      rtStreak = new T.WebGLRenderTarget(down[1].width, down[1].height, opt);
+      if (finishMat) finishMat.dispose();
+      const defs = {}; if (S.dof) defs.SP_DOF = 1; defs.SP_STREAK = 1;
+      finishMat = mat(FINISH_FS(), fu, defs);
+      return true;
+    }
+
+    // ---------------------------------------------------------------- camera
+    const cam = { hw: 1, hh: 1, dist: 1 };
+    function placeCamera() {
+      const aspect = sp.width / sp.height, v = sp.viewer, f = S.frame;
+      cam.hh = Math.max(f[1] / 2, f[0] / 2 / aspect); cam.hw = cam.hh * aspect; cam.dist = cam.hh / Math.tan((camera.fov * Math.PI) / 360);
+      if (S.mode === 'free') { camera.aspect = aspect; camera.updateProjectionMatrix(); return; }
+      const cx = S.centre[0], cy = S.centre[1], ez = cam.dist * (1 - v.z * S.dolly);
+      if (S.mode === 'orbit') {                                           // the eye swings round the subject: shows its sides
+        const az = v.x * (S.travel[0] * 0.35), el = v.y * (S.travel[1] * 0.35);
+        camera.position.set(cx + Math.sin(az) * Math.cos(el) * ez, cy + Math.sin(el) * ez, Math.cos(az) * Math.cos(el) * ez);
+        camera.aspect = aspect; camera.lookAt(cx, cy, 0); camera.updateProjectionMatrix(); return;
+      }
+      // window: the eye slides, the glass stays put. An asymmetric frustum through the screen rectangle.
+      const ex = v.x * S.travel[0], ey = v.y * S.travel[1], n = camera.near, s = n / ez;
+      camera.position.set(cx + ex, cy + ey, ez); camera.quaternion.identity(); camera.updateMatrixWorld();
+      camera.projectionMatrix.makePerspective((-cam.hw - ex) * s, (cam.hw - ex) * s, (cam.hh - ey) * s, (-cam.hh - ey) * s, n, camera.far);
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    }
+    const fogForView = () => { if (scene.fog) scene.fog.density = hazeAmount * 0.78 / cam.dist; };
+    S.view = cam;       // half width, half height and distance of the glass, for laying things out to the frame
+
+    // ---------------------------------------------------------------- draw
+    S.render = function (t) {
+      if (sp.tier === 0 || renderer.getContext().isContextLost()) return;
+      const [w, h] = sp.pixels();
+      const usePost = buildTargets(w, h);
+      placeCamera(); fogForView();
+      if (o.pointerLight !== false) { follow.intensity = sp.look.dark ? 9 : 5; follow.position.set(S.centre[0] + sp.viewer.x * cam.hw * 1.1, S.centre[1] + sp.viewer.y * cam.hh * 1.1 + cam.hh * 0.4, cam.dist * 0.45); }
+      for (const sh of S.shadows) sh.update();
+      if (!usePost) { renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = (S.post.exposure || sp.look.post.exposure || 1); renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+      const p = Object.assign({}, sp.look.post, S.post);
+      renderer.toneMapping = T.NoToneMapping;
+      renderer.setRenderTarget(rtScene); renderer.clear(); renderer.render(scene, camera);
+      let src = rtScene;                                                   // blur pyramid: halve down, then add back up
+      for (const d of down) { downMat.uniforms.tMap.value = src.texture; downMat.uniforms.uTexel.value.set(1 / src.width, 1 / src.height); pass(downMat, d); src = d; }
+      let acc = down[down.length - 1];
+      for (let i = up.length - 1; i >= 0; i--) { upMat.uniforms.tMap.value = acc.texture; upMat.uniforms.tAdd.value = down[i].texture; upMat.uniforms.uTexel.value.set(1 / acc.width, 1 / acc.height); pass(upMat, up[i]); acc = up[i]; }
+      const white = exact(sp.look.dark ? sp.look.fg : sp.look.bg), hot = Math.max(1.1, (0.2126 * white.r + 0.7152 * white.g + 0.0722 * white.b) * 1.18);   // just above page white
+      streakMat.uniforms.uHot.value = fu.uHot.value = hot;
+      if (p.streak > 0) { streakMat.uniforms.tMap.value = down[1].texture; streakMat.uniforms.uTexel.value.set(1 / down[1].width, 1 / down[1].height); pass(streakMat, rtStreak); }
+      fu.tScene.value = rtScene.texture; fu.tBloom.value = acc.texture; fu.tNear.value = down[1].texture; fu.tStreak.value = rtStreak.texture;
+      fu.tBlurA.value = down[0].texture; fu.tBlurB.value = down[2].texture; fu.tDepth.value = rtScene.depthTexture || null;
+      fu.uRes.value.set(w, h); fu.uTime.value = t; fu.uLevels.value = down.length;
+      fu.uBloom.value = p.bloom; fu.uHalation.value = p.halation; fu.uStreak.value = p.streak > 0 ? p.streak : 0; fu.uVignette.value = p.vignette; fu.uGrain.value = p.grain; fu.uCA.value = p.ca; fu.uLeak.value = p.leak; fu.uExposure.value = p.exposure;
+      fu.uLeakTint.value.set(sp.look.accent).lerp(new T.Color(1, 0.62, 0.28), 0.7);
+      fu.uOpaque.value = scene.background ? 1 : 0; fu.uNear.value = camera.near; fu.uFar.value = camera.far;
+      if (S.dof) { fu.uFocus.value = S.dof.focus != null ? S.dof.focus : cam.dist; fu.uAperture.value = S.dof.aperture != null ? S.dof.aperture : 1.2; }
+      renderer.setRenderTarget(null); renderer.clear(); pass(finishMat, null);
+    };
+    sp._draw((t) => S.render(t));
+    // compile every shader while the poster is still showing, so the first live frame does not hitch
+    (sp._prepare = sp._prepare || []).push(async () => { placeCamera(); try { await renderer.compileAsync(scene, camera); } catch (e) { /* older three: compile on first draw */ } });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }); canvas.addEventListener('webglcontextrestored', () => { builtKey = ''; rig(); sp.invalidate(); });
+    return S;
+  };
+
+  // ------------------------------------------------------------------ SVG path data to three.js shapes
+  // Handles M L H V C S Q T A Z in absolute and relative form. Arcs become short line segments.
+  function pathToShapes(T, d) {
+    const sp = new T.ShapePath(), tok = d.match(/[a-zA-Z]|-?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) || [];
+    let i = 0, cmd = '', x = 0, y = 0, sx = 0, sy = 0, px = 0, py = 0;           // current point, sub-path start, last control point
+    const num = () => parseFloat(tok[i++]), more = () => i < tok.length && !/[a-zA-Z]/.test(tok[i]);
+    const Y = (v) => -v;                                                          // SVG y runs down, the scene's runs up
+    while (i < tok.length) {
+      if (/[a-zA-Z]/.test(tok[i])) cmd = tok[i++];
+      const rel = cmd === cmd.toLowerCase(), c = cmd.toUpperCase(), ox = rel ? x : 0, oy = rel ? y : 0;
+      if (c === 'M') { x = ox + num(); y = oy + num(); sx = x; sy = y; sp.moveTo(x, Y(y)); cmd = rel ? 'l' : 'L'; px = x; py = y; }
+      else if (c === 'L') { x = ox + num(); y = oy + num(); sp.lineTo(x, Y(y)); px = x; py = y; }
+      else if (c === 'H') { x = ox + num(); sp.lineTo(x, Y(y)); px = x; py = y; }
+      else if (c === 'V') { y = oy + num(); sp.lineTo(x, Y(y)); px = x; py = y; }
+      else if (c === 'C') { const a = ox + num(), b = oy + num(), e = ox + num(), f = oy + num(); x = ox + num(); y = oy + num(); sp.bezierCurveTo(a, Y(b), e, Y(f), x, Y(y)); px = e; py = f; }
+      else if (c === 'S') { const a = 2 * x - px, b = 2 * y - py, e = ox + num(), f = oy + num(); x = ox + num(); y = oy + num(); sp.bezierCurveTo(a, Y(b), e, Y(f), x, Y(y)); px = e; py = f; }
+      else if (c === 'Q') { const a = ox + num(), b = oy + num(); x = ox + num(); y = oy + num(); sp.quadraticCurveTo(a, Y(b), x, Y(y)); px = a; py = b; }
+      else if (c === 'T') { const a = 2 * x - px, b = 2 * y - py; x = ox + num(); y = oy + num(); sp.quadraticCurveTo(a, Y(b), x, Y(y)); px = a; py = b; }
+      else if (c === 'A') {
+        let rx = Math.abs(num()), ry = Math.abs(num()); const phi = (num() * Math.PI) / 180, large = num(), sweep = num(), x1 = x, y1 = y; x = ox + num(); y = oy + num();
+        if (rx && ry) {                                                           // endpoint to centre form (SVG spec, appendix F.6)
+          const cp = Math.cos(phi), sn = Math.sin(phi), dx = (x1 - x) / 2, dy = (y1 - y) / 2, xp = cp * dx + sn * dy, yp = -sn * dx + cp * dy;
+          const lam = (xp * xp) / (rx * rx) + (yp * yp) / (ry * ry); if (lam > 1) { rx *= Math.sqrt(lam); ry *= Math.sqrt(lam); }
+          const q = Math.sqrt(Math.max(0, (rx * rx * ry * ry - rx * rx * yp * yp - ry * ry * xp * xp) / (rx * rx * yp * yp + ry * ry * xp * xp))) * (large === sweep ? -1 : 1);
+          const cxp = (q * rx * yp) / ry, cyp = (-q * ry * xp) / rx, cx = cp * cxp - sn * cyp + (x1 + x) / 2, cy = sn * cxp + cp * cyp + (y1 + y) / 2;
+          const ang = (ux, uy) => Math.atan2(uy, ux), a0 = ang((xp - cxp) / rx, (yp - cyp) / ry); let da = ang((-xp - cxp) / rx, (-yp - cyp) / ry) - a0;
+          if (sweep && da < 0) da += Math.PI * 2; if (!sweep && da > 0) da -= Math.PI * 2;
+          const n = Math.max(2, Math.ceil(Math.abs(da) / (Math.PI / 18)));
+          for (let k = 1; k <= n; k++) { const a = a0 + (da * k) / n, ex = rx * Math.cos(a), ey = ry * Math.sin(a); sp.lineTo(cp * ex - sn * ey + cx, Y(sn * ex + cp * ey + cy)); }
+        } else sp.lineTo(x, Y(y));
+        px = x; py = y;
+      }
+      else if (c === 'Z') { x = sx; y = sy; px = x; py = y; if (sp.currentPath) sp.currentPath.closePath(); if (!more()) cmd = ''; }
+      else i++;
+      if (c !== 'C' && c !== 'S' && c !== 'Q' && c !== 'T') { px = x; py = y; }
+    }
+    return sp.toShapes(true);
+  }
+  SP.pathToShapes = pathToShapes;
+})(typeof window !== 'undefined' ? window : globalThis);
