@@ -13,7 +13,7 @@ AI skills and agents to boost your productivity. Free to use, free to change.
 
 ## At a glance
 
-| **What it is** | Ten skills that each teach your AI to do one job well, like screening a resume, building a deck or cutting a video ad. |
+| **What it is** | Eleven skills that each teach your AI to do one job well, like screening a resume, building a deck or cutting a video ad. |
 |:---|:---|
 | **Works in** | Claude Code, Claude.ai, ChatGPT and Codex. Other agents can use them too. |
 | **Cost** | Free. MIT license, so you can change them and use them for paid work. |
@@ -44,6 +44,10 @@ Every picture is real work from a test run. Click a skill to see its page.
 <tr>
 <td align="center" width="50%"><a href="skills/chamberlain/README.md"><img src="examples/chamberlain/hero.png" width="400" alt="Chamberlain: a weekly brief across several projects"></a><br><b><a href="skills/chamberlain/README.md">Chamberlain - Chief of Staff</a></b><br>Tells you what matters today and your top three moves across all your projects.<br><a href="https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/chamberlain.zip">Download chamberlain.zip</a></td>
 <td align="center" width="50%"><a href="skills/herald/README.md"><img src="examples/herald/hero.png" width="400" alt="Herald: a small budget ad campaign plan"></a><br><b><a href="skills/herald/README.md">Herald - Ad Campaign Manager</a></b><br>Plans ad campaigns on a small budget, then tells you weekly what to keep, pause or change.<br><a href="https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/herald.zip">Download herald.zip</a></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="skills/sandpaper/README.md"><img src="examples/sandpaper/hero.png" width="400" alt="Sandpaper: a glass pretzel loop and a bike shop hero on a phone"></a><br><b><a href="skills/sandpaper/README.md">Sandpaper - Visuals That Feel 3D</a></b><br>Builds heroes, scroll stories, app screens and short videos in layers that move in real depth.<br><a href="https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/sandpaper.zip">Download sandpaper.zip</a></td>
+<td width="50%"></td>
 </tr>
 </table>
 
@@ -117,6 +121,7 @@ Before you install anything, each skill's page lists exactly what it reads, what
 | [Midas Touch - Daily Automator](skills/midas-touch/README.md) | Finds the routine work you keep doing by hand and ranks what your AI could take over, easy wins first, with the time each one saves. Asks before reading anything and sets nothing up without your yes. Comes with a Claude Code agent. | [midas-touch.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/midas-touch.zip) | [Sample list](examples/midas-touch/sample-suggestions.md) |
 | [Chamberlain - Chief of Staff](skills/chamberlain/README.md) | Keeps all your projects in view. Tells you what matters today and your top three moves, writes daily and weekly briefs, and preps and wraps up work sessions. Advises only. Comes with a Claude Code agent. | [chamberlain.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/chamberlain.zip) | [Monday brief](examples/chamberlain/monday-brief.md) |
 | [Herald - Ad Campaign Manager](skills/herald/README.md) | Plans ad campaigns on a small budget: audience, offer, channels, ad copy, budget split and tracking, then a weekly review of what to keep, pause or change. Never spends money or touches your ad accounts. Comes with a Claude Code agent. | [herald.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/herald.zip) | [Dog groomer campaign](examples/herald/README.md) |
+| [Sandpaper - Visuals That Feel 3D](skills/sandpaper/README.md) | Builds website heroes, scroll stories, app screens and 6 to 15 second videos in layers that move in real depth, finished in glass, and renders sharp 60 fps MP4s free on your own computer. | [sandpaper.zip](https://github.com/tylerseminetta/midas-toolkit/releases/latest/download/sandpaper.zip) | [Demos](examples/sandpaper/README.md) |
 
 ### Other agents
 
