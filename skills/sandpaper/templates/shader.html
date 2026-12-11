@@ -30,7 +30,7 @@
 <script src="../runtime/shader.js"></script>
 <script type="module">
 await Sandpaper.setFonts({ display: 'Sora', text: 'Sora' });     // the look's type, loaded before anything is drawn
-const sp = Sandpaper.create({ el: '#stage', look: 'aurora', duration: 12 });
+const sp = Sandpaper.create({ el: '#stage', look: 'aurora', duration: 12, viewer: { tiltAt: 'top' } });      // the iPhone "Tilt to explore" chip goes at the top, clear of the copy at the bottom
 
 Sandpaper.shader(sp, {
   tonemap: true,                       // image() returns linear light; the engine tone maps it

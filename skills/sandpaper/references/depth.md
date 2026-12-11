@@ -29,7 +29,7 @@ Treat the screen as a pane of glass with a world behind it, and sometimes a litt
 
 This is the most common pattern in the reference sites, and it costs almost nothing:
 
-1. **Back:** giant type, often 20 to 40% of the viewport height, in a colour close to the background.
+1. **Back:** giant type, a font size of 20 to 40% of the viewport height, in a quiet colour near the background that still reads at a glance (about 1.5:1 against it or more).
 2. **Middle:** the subject, a product cutout, a 3D object or a photo layer.
 3. **Front:** small UI such as a button, a caption, a price, or a second, smaller object.
 
@@ -42,7 +42,7 @@ Only the subject covers the type, and the word stays readable at every viewer po
 The eye position comes from one place, so the same scene works live and in a video:
 
 * **Live, desktop:** the pointer. Ease toward it so the motion feels heavy, not twitchy.
-* **Live, phone:** tilt (device orientation). iOS needs a tap to grant it, so show a small "Tilt to explore" chip. Touch drag is the fallback.
+* **Live, phone:** tilt (device orientation). iOS needs a tap to grant it, so show a small "Tilt to explore" chip. Touch drag is the fallback. The chip sits at the bottom centre; if a panel is docked there, move it with `viewer: { tiltAt: 'top' }` (or `top-left`, `top-right`, `bottom-left`, `bottom-right`).
 * **Scroll:** scroll progress can move the eye too, for example a slow dolly through a pinned section.
 * **Video:** a scripted camera path written into the timeline.
 * **No input yet:** drift slowly along the scripted path, so the page never looks dead.

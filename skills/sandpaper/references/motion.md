@@ -15,7 +15,7 @@ Read this when you write a timeline for a video or the entrance animations on a 
 | Exits (make them a bit faster than entrances) | ease in | `cubic-bezier(.7, 0, .84, 0)` |
 | Moving between two states | in-out | `cubic-bezier(.65, 0, .35, 1)` |
 | Overshoot (rarely) | back out | `cubic-bezier(.34, 1.56, .64, 1)` |
-| Spring (the default, for pages and video) | `ease.spring`, or `Sandpaper.cssSpring()` in CSS | a soft damped spring, bounce 0.1 to 0.2, one gentle overshoot, 700 to 1100 ms |
+| Spring (the default, for pages and video) | `ease.spring`, or `Sandpaper.cssSpring()` in CSS | a soft damped spring, bounce 0.1 to 0.2 (one gentle overshoot) for panels, cards and words; bounce 0 for logos, products and final titles; 700 to 1100 ms |
 
 Premium motion is restrained. The house default is liquid motion (see `references/glass.md`): a soft spring with one small overshoot, arrivals that overlap, and layers that follow each other with their own lag. Big overshoot and repeated bounce read as playful: use them for app UI and stickers, not for products or titles. With CSS, use `Sandpaper.cssSpring(bounce)`, which samples the same spring into a `linear()` easing, in CSS or a Web Animations call. Animate only `transform` and `opacity`.
 

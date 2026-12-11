@@ -64,11 +64,11 @@ Where the brief pins down a direction (even one of these), follow the brief exac
 Before writing code, write the plan in a few lines:
 
 ```
-Subject: a small sourdough bakery in Lisbon, for locals ordering ahead
-Palette: crust #6b3e26, flour #faf7f2, tile blue #1f4e9c, butter #f2c14e, ash #8a8580
-Type: Young Serif for display, Figtree for text; 5 sizes on a 1.333 scale
-Layout: the loaf cut in half fills the left; the order steps run down the right like a tile panel
-Unlike others: the azulejo tile blue and the cut-loaf cross-section carry it
+Subject: a small tea importer, for office managers ordering in bulk
+Palette: oolong #8a5a2b, paper #f4f0e6, ink #1d2a2f, jade #3e7d6a, ash #8a8580
+Type: Fraunces for display, Hanken Grotesk for text; 5 sizes on a 1.333 scale
+Layout: one tin turned side on fills the left; the order steps run down the right like a shipping label
+Unlike others: the jade and the stencilled label carry it
 ```
 
 Then ask: would a similar brief have landed in the same place? Rewrite any part that would, and say what you changed and why.

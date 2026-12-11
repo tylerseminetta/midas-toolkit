@@ -20,10 +20,11 @@
 //   node sandpaper.mjs preview page.html                   serve the page to open in a browser
 //
 // Shared flags: --size 1920x1080 (or 16:9, 9:16, 1:1, 4:5, 4k, phone)  --out path
-// stills: --at 0,1,2 | --count 6   --scale 2 (pixel density)   --reduced (as a reduced motion visitor sees it)
+// stills: --at 0,1,2 | --count 6   --scale 2 (pixel density)   --reduced (the one still frame a reduced motion visitor sees)
+//         written to .review/<page>-stills beside the page's folder, so review files never ship with the page; --out to choose
 // render: --fps 60  --duration 8  --from 0 --to 8  --format mp4|hevc|prores|webm-alpha|gif|png
 //         --supersample 2 (draw at 2x, scale down)  --motion-blur 8 (sub-frames)  --shutter 180
-//         --stage "#id" (stills: scroll this stage into view first)
+//         --stage "#id" (stills: scroll this stage into view first)   --scroll-to "footer" (stills: any part of the page, stage or not)
 //         --crf 16  --master (also write a ProRes 4444 master)  --lossless (PNG frames)  --fast (a quick draft)
 // scrub:  --frames 120  --width 1600  --image webp|avif|jpg  --quality 82
 
@@ -33,7 +34,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { makeFlow } from './flow.mjs';
+import { makeFlow, warnSmallText } from './flow.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILL = path.resolve(HERE, '..');
@@ -62,7 +63,19 @@ const SIZES = { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080],
 function parseSize(s, d) { if (!s) return d; if (SIZES[s]) return SIZES[s]; const m = /^(\d+)x(\d+)$/.exec(s); if (!m) die(`--size ${s} is not a size. Use 1920x1080 or one of: ${Object.keys(SIZES).join(', ')}`); return [Number(m[1]), Number(m[2])]; }
 
 // flow, concepts and lint live in flow.mjs; they get the browser and page helpers from here
-const FX = () => makeFlow({ openPage, peekSize, parseSize, pageArg, opt, num, has, log, rel, die, argv, ffmpegOk, SKILL });
+// Review files (stills, flow reports) are for looking at, not for shipping, so by default they go in a .review folder
+// beside the page's folder, never inside it: visuals/hero/index.html -> visuals/.review/hero-stills. If that would
+// land outside the working folder, they go in a .review folder inside the page's folder instead. --out overrides.
+// When a size is asked for, it goes in every default name (index-1080x1920.mp4, .review/hero-1080x1920-stills), so a
+// second shape of the same page never overwrites the first. With no --size, names stay plain.
+const sizeTag = () => (opt('--size', null) ? '-' + parseSize(opt('--size', null), [0, 0]).join('x') : '');
+function reviewDir(html, kind) {
+  const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+  const dir = path.dirname(path.resolve(html)), name = path.basename(html, path.extname(html)), up = path.dirname(dir), cwd = real(process.cwd());
+  const inside = real(up) === cwd || real(up).startsWith(cwd + path.sep);
+  return path.join(inside ? up : dir, '.review', (name === 'index' ? path.basename(dir) : path.basename(dir) + '-' + name) + sizeTag() + '-' + kind);
+}
+const FX = () => makeFlow({ openPage, peekSize, parseSize, pageArg, opt, num, has, log, rel, die, argv, ffmpegOk, SKILL, reviewDir });
 const COMMANDS = { doctor, new: newPage, stills, render, scrub, check, bundle, preview, flow: () => FX().flow(), concepts: () => FX().concepts() };
 if (!COMMANDS[cmd]) { log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n')); process.exit(cmd ? 1 : 0); }
 if (cmd !== 'doctor' && !nodeOk) die(`Node 22 or newer is needed (this is ${process.version}). Install: ${how('node')}`);
@@ -316,8 +329,8 @@ async function newPage() {
   const out = path.join(dir, 'index.html');
   if (fs.existsSync(out) && !has('--force')) die(`${rel(out)} already exists. Pass --force to replace it.`);
   let html = fs.readFileSync(src, 'utf8');
-  const used = [...html.matchAll(/(?:\.\.\/)+runtime\/([\w.-]+\.js)/g)].map((m) => m[1]);
-  for (const f of new Set(used)) fs.copyFileSync(path.join(SKILL, 'runtime', f), path.join(dir, 'sandpaper', f));
+  // every runtime kit comes along, not only the ones this page loads: adding the finish or type kit later is then one script tag
+  for (const f of fs.readdirSync(path.join(SKILL, 'runtime')).filter((f) => f.endsWith('.js'))) fs.copyFileSync(path.join(SKILL, 'runtime', f), path.join(dir, 'sandpaper', f));
   if (/(?:\.\.\/)+vendor\//.test(html)) { for (const f of fs.readdirSync(path.join(SKILL, 'vendor'))) fs.copyFileSync(path.join(SKILL, 'vendor', f), path.join(dir, 'sandpaper', f)); }
   html = html.replace(/(?:\.\.\/)+(?:runtime|vendor)\//g, './sandpaper/');
   // whatever else the page loads from beside itself (a recipe's own script, a template's demo frames) comes along
@@ -329,30 +342,63 @@ async function newPage() {
 }
 
 // ---------------------------------------------------------------- stills
+// Scroll any element to the top of the window before a still (as far as the page allows). Stops with a clear message if nothing matches.
+async function scrollToSel(b, sel) {
+  const ok = await b.evaluate(`(() => { let n = null; try { n = document.querySelector(${JSON.stringify(sel)}); } catch (e) {} if (!n) return false; n.scrollIntoView({ block: 'start', behavior: 'instant' }); return true; })()`);
+  if (!ok) { b.close(); die(`Nothing on the page matches ${sel}. Give a CSS selector, for example --scroll-to "footer" or --scroll-to "#pricing".`); }
+}
 async function stills() {
   const html = pageArg();
   const [W, H] = parseSize(opt('--size', null), peekSize(html) || [1440, 900]);
   const scale = num('--scale', 2);
-  const p = await openPage(html, W, H, scale, { reduced: has('--reduced'), mobile: W < 500 });
+  const name = path.basename(html, path.extname(html)), to = opt('--scroll-to', null);
+  const dir = path.resolve(opt('--out', reviewDir(html, 'stills')));
+  if (has('--reduced')) {
+    // What a visitor who asked for reduced motion sees: the page runs live (not stepped), with that setting on, and
+    // shows its one still frame. There is no timeline to step through, so --at and --count do not apply.
+    const p = await openPage(html, W, H, scale, { live: true, reduced: true, mobile: W < 500 });
+    await p.b.evaluate('window.__SANDPAPER_STILL__ = true');
+    if (opt('--eval', null)) await p.b.evaluate(opt('--eval', ''));
+    if (opt('--stage', null) || to) await scrollToSel(p.b, to || opt('--stage', ''));
+    await sleep(900);
+    fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+    const f = path.join(dir, 'reduced.png'); fs.writeFileSync(f, await p.b.shot('png'));
+    log('still: ' + rel(f));
+    log(`${W}x${H} at ${scale}x, as a reduced motion visitor sees it: one still frame${opt('--at', null) || opt('--count', null) ? ' (--at and --count are not used here)' : ''}`);
+    reportProblems(p.b);
+    p.done(); process.exit(0);
+  }
+  const p = await openPage(html, W, H, scale, { mobile: W < 500 });
   const dur = p.info.duration || 0;
+  if (opt('--size', null) && p.info.size) await warnSmallText(p, W, H, 0, dur, log);      // the video-size warning: only for a stage with a fixed size (a video or a social card), never a live web or app page
+  // A long page can hold several stages, and one run of stills looks at one of them: the scroll-driven stage if there
+  // is one, otherwise the top of the page. Say which, and how to see the rest, so no section goes unlooked at.
+  let skipped = '';
+  if (!opt('--stage', null) && !to) {
+    const st = await p.b.evaluate(`(window.Sandpaper && Sandpaper.instances || []).map((s) => { const e = s.el, r = e.getBoundingClientRect(); return { sel: e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.classList[0] ? '.' + e.classList[0] : ''), scroll: s.drive === 'scroll', top: r.top + scrollY, bottom: r.bottom + scrollY }; })`).catch(() => []);
+    if (st.length > 1) {
+      const lead = st.find((s) => s.scroll), shown = lead ? [lead] : st.filter((s) => s.top < H && s.bottom > 0), rest = st.filter((s) => !shown.includes(s));
+      if (rest.length) skipped = `note: this page has ${st.length} stages and these stills show only ${shown.map((s) => s.sel).join(', ') || 'the top of the page'}${lead ? ' (the scroll-driven one)' : ''}. Not shown: ${rest.map((s) => s.sel).join(', ')}. Take each of them too:  --stage "${rest[0].sel}"`;
+    }
+  }
   await p.b.evaluate('window.__SANDPAPER_STILL__ = true');     // a still is a frame at rest: layers sit on whole pixels, so type is crisp
   let times;
   if (opt('--at', null)) times = opt('--at').split(',').map(Number);
   else { const n = num('--count', dur ? 6 : 1); times = dur ? Array.from({ length: n }, (_, i) => +(dur * (i + 0.5) / n).toFixed(3)) : [0]; }
-  const name = path.basename(html, path.extname(html));
-  const dir = path.resolve(opt('--out', path.join(path.dirname(html), name + '-stills')));
   fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const files = [];
   for (const t of times) {
     if (opt('--eval', null)) await p.b.evaluate(opt('--eval', ''));          // --eval "setLook('noir')": run something in the page first
     if (opt('--stage', null)) await p.b.evaluate(`window.SANDPAPER.stage = ${JSON.stringify(opt('--stage', ''))}`);     // a scroll driven stage is scrolled to time t; any other is scrolled into view
     await p.seek(t);
+    if (to) await scrollToSel(p.b, to);                                    // --scroll-to ".footer": any part of the page, stage or not
     const f = path.join(dir, `t${t.toFixed(2).padStart(6, '0')}.png`);
     fs.writeFileSync(f, await p.b.shot('png')); files.push(f);
     log('still: ' + rel(f));
   }
   if (files.length > 1) { const s = path.join(dir, 'sheet.jpg'); sheet(files, s, W, H); log('sheet: ' + rel(s) + '  (left to right, top to bottom)'); }
-  log(`${W}x${H} at ${scale}x${dur ? `, timeline ${dur}s` : ''}${has('--reduced') ? ', reduced motion' : ''}`);
+  log(`${W}x${H} at ${scale}x${dur ? `, timeline ${dur}s` : ''}`);
+  if (skipped) log(skipped);
   reportProblems(p.b);
   p.done(); process.exit(0);
 }
@@ -361,7 +407,10 @@ async function stills() {
 function encoderArgs(format, W, H, fps, alpha) {
   const crf = opt('--crf', null);
   const bt709 = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
-  const scaleF = `scale=${W}:${H}:flags=lanczos+accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv`;
+  // The tags are set on the frames themselves: newer ffmpeg takes the colour description from the frames it is handed
+  // and ignores the output flags, which left primaries and transfer "unknown". The flags stay for older ffmpeg.
+  const tag709 = ',setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709';
+  const scaleF = `scale=${W}:${H}:flags=lanczos+accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv${tag709}:range=tv`;
   switch (format) {
     case 'mp4': {
       const enc = hasEnc('libx264') ? ['-c:v', 'libx264', '-preset', 'slow', '-crf', crf || '16', '-profile:v', 'high'] : hasEnc('h264_videotoolbox') ? ['-c:v', 'h264_videotoolbox', '-b:v', '16M'] : ['-c:v', 'mpeg4', '-q:v', '3'];
@@ -373,7 +422,7 @@ function encoderArgs(format, W, H, fps, alpha) {
     }
     case 'prores':
       if (!hasEnc('prores_ks')) die('This ffmpeg has no ProRes encoder. Use --format webm-alpha or png.');
-      return { ext: '.mov', vf: `scale=${W}:${H}:flags=lanczos+accurate_rnd+full_chroma_int:out_color_matrix=bt709`, args: ['-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', alpha ? 'yuva444p10le' : 'yuv444p10le', '-vendor', 'apl0', ...bt709] };
+      return { ext: '.mov', vf: `scale=${W}:${H}:flags=lanczos+accurate_rnd+full_chroma_int:out_color_matrix=bt709${tag709}`, args: ['-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', alpha ? 'yuva444p10le' : 'yuv444p10le', '-vendor', 'apl0', ...bt709] };
     case 'webm-alpha':
       if (!hasEnc('libvpx-vp9')) die('This ffmpeg has no VP9 encoder. Use --format prores or png.');
       return { ext: '.webm', vf: `scale=${W}:${H}:flags=lanczos`, args: ['-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '0', '-crf', crf || '24', '-row-mt', '1', '-auto-alt-ref', '0'] };
@@ -397,6 +446,7 @@ async function render() {
   if (!(to > from)) { p.done(); die('This page has no timeline length. Set duration in Sandpaper.create({ duration: 8 }) or pass --duration 8.'); }
   const mb = Math.max(1, Math.round(num('--motion-blur', 1))), shutter = num('--shutter', 180) / 360;
   const total = Math.round((to - from) * fps);
+  await warnSmallText(p, W, H, from, to, log);
   const name = path.basename(html, path.extname(html));
   // Frames travel from the browser as JPEG at quality 97 when the output is 4:2:0 video anyway: on film
   // grain Chrome writes a JPEG about four times faster than a PNG, and drawn at 2x the difference
@@ -405,7 +455,7 @@ async function render() {
   const start = Date.now(), spent = { draw: 0, capture: 0, encode: 0 };
 
   if (format === 'png') {
-    const dir = path.resolve(opt('--out', path.join(path.dirname(html), name + '-frames')));
+    const dir = path.resolve(opt('--out', path.join(path.dirname(html), name + sizeTag() + '-frames')));
     fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     log(`Rendering ${total} PNG frames at ${W * ss}x${H * ss}...`);
     for (let i = 0; i < total; i++) { await p.seek(from + i / fps); fs.writeFileSync(path.join(dir, `f_${String(i + 1).padStart(5, '0')}.png`), await p.b.shot('png')); progress(i, total, start); }
@@ -414,7 +464,7 @@ async function render() {
   }
 
   const enc = encoderArgs(format, W, H, fps, alpha);
-  const out = path.resolve(opt('--out', path.join(path.dirname(html), name + (enc.suffix || '') + enc.ext)));
+  const out = path.resolve(opt('--out', path.join(path.dirname(html), name + sizeTag() + (enc.suffix || '') + enc.ext)));
   // motion blur: draw N sub-frames across the open shutter and average each group into one frame
   const blur = mb > 1 ? `tmix=frames=${mb},select='eq(mod(n\\,${mb})\\,${mb - 1})',setpts=N/(${fps}*TB),` : '';
   const input = ['-f', 'image2pipe', '-framerate', String(fps * mb), '-c:v', jpeg ? 'mjpeg' : 'png', '-i', '-'];
@@ -452,7 +502,7 @@ async function render() {
     const tiles = Math.min(24, Math.max(4, Math.ceil((to - from) * 2))), cols = W >= H ? 4 : 8, rows = Math.ceil(tiles / cols);
     spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', out, '-vf', `fps=${(tiles / (to - from)).toFixed(4)},scale=${W >= H ? 480 : 240}:-2,tile=${cols}x${rows}:padding=4:color=0x808080`, '-frames:v', '1', '-update', '1', strip]);
   }
-  const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate,pix_fmt,nb_frames,codec_name:format=duration', '-of', 'default=nw=1', out]).stdout.toString().trim().split('\n').map((l) => l.split('=')[1]);
+  const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate,pix_fmt,nb_frames,codec_name,color_primaries,color_transfer,color_space:format=duration', '-of', 'default=nw=1', out]).stdout.toString().trim().split('\n').map((l) => l.split('=')[1]);
   log(`\nDone in ${((Date.now() - start) / 1000).toFixed(0)}s  (per frame: draw ${(spent.draw / total / mb).toFixed(0)} ms, capture ${(spent.capture / total / mb).toFixed(0)} ms, encode ${(spent.encode / total / mb).toFixed(0)} ms)`);
   for (const o of outs) log(`  video:   ${rel(o.file)}  (${(fs.statSync(o.file).size / 1e6).toFixed(1)} MB)`);
   log(`  checked: ${probe.join(' · ')}`);
@@ -523,6 +573,69 @@ async function scrub() {
 }
 
 // ---------------------------------------------------------------- check
+// How much of a stage's text a visitor can see right now. Text counts as part of the frame if its stage is on screen;
+// it counts as seen if it is on screen, not hidden, at least a third opaque, and not clipped away by a parent.
+const REDUCED_WORDS = `(async () => {
+  const vw = innerWidth, vh = innerHeight, out = [], y0 = scrollY;
+  const quiet = (el, stage) => { for (let e = el; e && e !== stage.parentElement; e = e.parentElement) { if (e.dataset && e.dataset.optional != null) return true; const cs = getComputedStyle(e); if (/inset\\(\\s*50%/.test(cs.clipPath) || /rect\\(0(px)?[ ,]+0(px)?[ ,]+0(px)?[ ,]+0(px)?\\)/.test(cs.clip) || (cs.position === 'absolute' && e.offsetWidth <= 1 && e.offsetHeight <= 1)) return true; } return false; };
+  for (const sp of (window.Sandpaper && Sandpaper.instances || []).slice(0, 16)) {
+    const stage = sp.el; let seen = 0, all = 0;
+    stage.scrollIntoView({ block: 'start', behavior: 'instant' });            // each stage is judged where a visitor would look at it
+    await new Promise((r) => setTimeout(r, 120));
+    const w = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) {
+      const s = n.textContent.trim(), el = n.parentElement; if (!s || !el || el.closest('script,style,noscript,template,.sp-chip,.sp-ui')) continue;
+      if ([...Sandpaper.instances].some((o) => o !== sp && stage.contains(o.el) && o.el.contains(el))) continue;      // a stage inside this one answers for its own words
+      const range = document.createRange(); range.selectNodeContents(n); const r = range.getBoundingClientRect();
+      if (!r.width || !r.height || quiet(el, stage)) continue;               // not laid out at all, for screen readers only, or marked data-optional
+      all += s.length;
+      let x0 = Math.max(0, r.left), y0 = Math.max(0, r.top), x1 = Math.min(vw, r.right), y1 = Math.min(vh, r.bottom), a = 1;
+      if (getComputedStyle(el).visibility !== 'visible') continue;
+      for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+        const cs = getComputedStyle(e); a *= parseFloat(cs.opacity);
+        if (e !== el && /hidden|clip|scroll|auto/.test(cs.overflowX + cs.overflowY)) { const c = e.getBoundingClientRect(); x0 = Math.max(x0, c.left); y0 = Math.max(y0, c.top); x1 = Math.min(x1, c.right); y1 = Math.min(y1, c.bottom); }
+      }
+      if (a >= 0.33 && x1 - x0 > 1 && y1 - y0 > 1) seen += s.length;
+    }
+    out.push({ sel: stage.id ? '#' + stage.id : stage.tagName.toLowerCase() + (stage.classList[0] ? '.' + stage.classList[0] : ''), seen, all });
+  }
+  scrollTo({ top: y0, behavior: 'instant' });
+  return out;
+})()`;
+// Every piece of text in one stage, and whether a visitor can see it at this moment. Text is grouped into blocks (a
+// headline, a paragraph, a button, a card line). Seen means: laid out, not hidden, at least a third opaque, inside the
+// page's width and the stage's height, and not clipped away by a parent. Left out by rule: text for screen readers only
+// (a 1 px box, clip or clip-path), and anything marked data-optional (text that shows on hover or in another state).
+const STAGE_WORDS = (i) => `(() => {
+  const sp = Sandpaper.instances[${i}], stage = sp.el, vw = innerWidth, vh = innerHeight, sr = stage.getBoundingClientRect();
+  const top = Math.min(0, sr.top), bottom = Math.max(vh, sr.bottom);
+  const ids = (window.__spWordIds = window.__spWordIds || new Map()), id = (k) => { if (!ids.has(k)) ids.set(k, ids.size); return ids.get(k); };
+  const quiet = (el) => { for (let e = el; e && e !== stage.parentElement; e = e.parentElement) { if (e.dataset && e.dataset.optional != null) return true; const cs = getComputedStyle(e); if (/inset\\(\\s*50%/.test(cs.clipPath) || /rect\\(0(px)?[ ,]+0(px)?[ ,]+0(px)?[ ,]+0(px)?\\)/.test(cs.clip) || (cs.position === 'absolute' && e.offsetWidth <= 1 && e.offsetHeight <= 1)) return true; } return false; };
+  const out = [], w = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) {
+    const s = n.textContent.trim(), el = n.parentElement; if (!s || !el || el.closest('script,style,noscript,template,.sp-chip,.sp-ui,.sp-soft')) continue;      // .sp-soft is the type kit's blurred double of each letter
+    if (Sandpaper.instances.some((o) => o !== sp && stage.contains(o.el) && o.el.contains(el))) continue;      // a stage inside this one answers for its own words
+    const range = document.createRange(); range.selectNodeContents(n); const r = range.getBoundingClientRect();
+    if (!r.width || !r.height || quiet(el)) continue;
+    let block = el.closest('h1,h2,h3,h4,h5,h6,p,li,a,button,figcaption,blockquote,label,dt,dd,td,th,summary,[data-block]'); if (!block || !stage.contains(block) || block === stage) block = el;
+    let x0 = Math.max(0, r.left), y0 = Math.max(top, r.top), x1 = Math.min(vw, r.right), y1 = Math.min(bottom, r.bottom), a = 1, seen = getComputedStyle(el).visibility === 'visible';
+    for (let e = el; seen && e && e !== document.documentElement; e = e.parentElement) {
+      const cs = getComputedStyle(e); a *= parseFloat(cs.opacity);
+      if (e !== el && /hidden|clip|scroll|auto/.test(cs.overflowX + cs.overflowY)) { const c = e.getBoundingClientRect(); x0 = Math.max(x0, c.left); y0 = Math.max(y0, c.top); x1 = Math.min(x1, c.right); y1 = Math.min(y1, c.bottom); }
+    }
+    seen = seen && a >= 0.33 && x1 - x0 > 1 && y1 - y0 > 1;
+    out.push([id(block), s.replace(/\\s+/g, ''), seen ? 1 : 0, block.tagName.toLowerCase(), (block.id ? '#' + block.id : block.classList[0] ? '.' + block.classList[0] : '') + ' "' + (block.getAttribute('aria-label') || block.textContent).replace(/\\s+/g, ' ').trim().slice(0, 32) + '"']);
+  }
+  return out;
+})()`;
+// The share of a screenshot taken up by its single most common colour (the page decodes the picture itself)
+const ONE_COLOUR = (b64) => `(async () => {
+  const img = await createImageBitmap(await (await fetch('data:image/png;base64,${b64}')).blob(), { resizeWidth: 240, resizeHeight: 150 });
+  const g = new OffscreenCanvas(240, 150).getContext('2d'); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, 240, 150).data, m = new Map();
+  for (let i = 0; i < d.length; i += 4) { const k = ((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3); m.set(k, (m.get(k) || 0) + 1); }
+  return Math.max(...m.values()) / (d.length / 4);
+})()`;
 // The quality bar, measured: console, weight, frame times at phone and desktop size, reduced motion,
 // and whether the same time always draws the same frame.
 async function check() {
@@ -545,7 +658,7 @@ async function check() {
       rec(bytes < 2.5e6 ? true : null, `first load ${(bytes / 1e6).toFixed(2)} MB over ${reqs.length} requests`, bytes < 2.5e6 ? '' : 'over the 2.5 MB phone budget: ' + big.join(', '));
     }
     for (const s of st) {
-      rec(s.tier === 0 || s.ms < 20 ? true : null, `${label}: ${s.ms} ms a frame, tier ${s.tier}, ${s.size[0]}x${s.size[1]} canvas at dpr ${s.dpr}`, s.ms >= 20 ? 'headless timing can be slower than a real screen; look at it on the device' : '');
+      rec(s.tier === 0 || s.ms < 20 ? true : null, `${label}: ${s.ms} ms a frame, tier ${s.tier}, ${s.size[0]}x${s.size[1]} ${s.canvas === false ? 'stage (no canvas)' : 'canvas'} at dpr ${s.dpr}`, s.ms >= 20 ? 'headless timing can be slower than a real screen; look at it on the device' : '');
       rec(s.dpr <= 2.001, `${label}: pixel ratio capped (${s.dpr})`, '');
     }
     const hijack = await p.b.evaluate(`(() => { const s = getComputedStyle(document.documentElement), b = getComputedStyle(document.body); return (s.overflow === 'hidden' || b.overflow === 'hidden') && document.documentElement.scrollHeight > innerHeight * 1.5; })()`);
@@ -561,6 +674,17 @@ async function check() {
     const p = await openPage(html, 1440, 900, 1, { live: true, reduced: true });
     await sleep(600); const a = md5(await p.b.shot('png')); await sleep(900); const b2 = md5(await p.b.shot('png'));
     rec(a === b2, 'reduced motion: holds a still frame', a === b2 ? '' : 'the page keeps moving when the visitor asked for reduced motion');
+    // ...and that frame must show something. A page whose entrance never plays for this visitor holds perfectly still
+    // and is blank. Two tests: the stage's words must be visible, and the picture must not be one flat colour.
+    const flat = await p.b.evaluate(ONE_COLOUR((await p.b.shot('png')).toString('base64'))).catch(() => null);
+    const words = ((await p.b.evaluate(REDUCED_WORDS).catch(() => null)) || []).filter((s) => s.all > 0);
+    if (words.length) {
+      const none = words.filter((s) => s.seen === 0), few = words.filter((s) => s.seen > 0 && s.seen < s.all * 0.25), sum = (k) => words.reduce((n, s) => n + s[k], 0);
+      rec(none.length ? false : few.length ? null : true, `reduced motion: ${words.length > 1 ? `each of the ${words.length} stages shows` : 'the still frame shows'} its words (${sum('seen')} of ${sum('all')} characters visible)`,
+        none.length ? `${none.map((s) => `${s.sel} shows none of its ${s.all} characters`).join('; ')}. Set \`still\` in Sandpaper.create to a time when the piece has landed and its words are on screen, and draw entrances from the timeline (t), not from a clock that reduced motion never starts`
+          : few.length ? `${few.map((s) => `${s.sel} shows ${s.seen} of ${s.all}`).join('; ')}: most of the text is hidden in this frame. Look at it: node sandpaper.mjs stills page.html --reduced` : '');
+    }
+    if (flat != null) rec(flat < 0.995, 'reduced motion: the still frame is not blank', flat < 0.995 ? '' : `${(flat * 100).toFixed(1)}% of the frame is one flat colour. Look at it: node sandpaper.mjs stills page.html --reduced`);
     p.done();
   }
   // 3. determinism: the same time must draw the same pixels, whatever was drawn before it
@@ -583,6 +707,41 @@ async function check() {
     }
     rec(same, 'deterministic: seek(t) draws the same frame every time', same === true ? '' : note || 'something reads the clock or Math.random(): use t and sp.rand(seed)');
     if (p.info.duration) rec(a !== b2 ? true : null, 'the timeline moves', a !== b2 ? '' : 'two different times drew the same frame');
+    // 3b. every block of text must show at some point. Each stage is brought into view and stepped through 13 moments
+    // of its own timeline; a headline, caption or card whose words are never visible at any of them is a fault that
+    // a single still can miss (an entrance that never finishes, an opacity left at 0, text parked off screen).
+    {
+      const stages = await p.b.evaluate(`Sandpaper.instances.slice(0, 16).map((s, i) => { s.el.setAttribute('data-sp-check', i); return { sel: s.el.id ? '#' + s.el.id : s.el.tagName.toLowerCase() + (s.el.classList[0] ? '.' + s.el.classList[0] : ''), duration: s.duration || 0 }; })`).catch(() => []);
+      const never = []; let blocks = 0, withWords = 0; const N = 12;
+      for (let i = 0; i < stages.length; i++) {
+        // The same words can be on the page more than once: a wipe that cuts a scene into strips, each a copy showing
+        // its own slice, or one title in four styles with one shown at a time. So text is judged by what it says:
+        // every block with the same tag and the same words is one group, and each letter counts once it has shown
+        // in any of them.
+        const dur = stages[i].duration || 6, times = [...Array.from({ length: N }, (_, k) => (dur * (k + 0.5)) / N), dur], groups = new Map();
+        await p.b.evaluate(`window.SANDPAPER.stage = '[data-sp-check="${i}"]'`);
+        for (const t of times) {
+          await p.seek(t);
+          const byBlock = new Map();
+          for (const [b, text, on, tag, label] of await p.b.evaluate(STAGE_WORDS(i)).catch(() => [])) { if (!byBlock.has(b)) byBlock.set(b, { tag, label, nodes: [] }); byBlock.get(b).nodes.push([text, on]); }
+          for (const b of byBlock.values()) {
+            const words = b.nodes.map((n) => n[0]).join(''), key = b.tag + '|' + words;
+            if (!groups.has(key)) groups.set(key, { label: b.tag + b.label, marks: new Uint8Array(words.length) });
+            const g = groups.get(key); let off = 0;
+            for (const [text, on] of b.nodes) { if (on) g.marks.fill(1, off, off + text.length); off += text.length; }
+          }
+        }
+        if (groups.size) withWords++;
+        for (const g of groups.values()) {
+          blocks++;
+          const on = g.marks.reduce((x, v) => x + v, 0);
+          if (on < g.marks.length * 0.5) never.push(`${stages[i].sel}: ${g.label} (${on} of ${g.marks.length} characters ever visible)`);
+        }
+      }
+      await p.b.evaluate('window.SANDPAPER.stage = null');
+      if (blocks) rec(never.length === 0, `timeline: every block of text shows at some point (${blocks} block${blocks > 1 ? 's' : ''} in ${withWords} stage${withWords > 1 ? 's' : ''}, ${N + 1} moments each)`,
+        never.length ? `never visible on the timeline: ${never.slice(0, 6).join('; ')}${never.length > 6 ? `; and ${never.length - 6} more` : ''}. Look for an entrance that never finishes, an opacity left at 0, or text parked off screen or clipped. Text meant to show only on hover or in another state: mark it data-optional` : '');
+    }
     p.done();
   }
   // 4. lint (scripts/flow.mjs): clocks, random, timers, transitions, fonts that did not load

@@ -74,7 +74,9 @@ Details and the brand file format are in `references/looks.md`.
 Work out, asking only what you can't infer:
 * **Where it goes:** website section, full page, app screen, video, deck.
 * **Shape:** for video, which sizes (16:9, 9:16, 1:1, 4:5), length and fps. For web, desktop and phone both, always.
-* **Assets:** none (procedural), the user's files, or prompts for an image model (see `references/assets.md`).
+* **Assets:** none (procedural), the user's files, or prompts for an image model (see `references/assets.md`). When the user has no photos of a real product, build it procedurally and also hand over a short prompt pack, with the page's hex colours and the file names the page expects, so photoreal pictures can drop in later.
+* **Don't draw food in code,** or anything else sold on its texture: bread, a dish, skin care, fabric. Shapes and gradients can't make it look edible, and a croissant drawn in CSS reads as a moon. Ask for a photo first (one phone shot on a plain background is enough; the renderer can cut it out). With none, build the piece around the process, the material or the type (layers, folds, steam, a giant word), give the prompt pack, and tell the user where in the page each photo goes when it comes.
+* **Any other product drawn in code** must read as that product at a glance. Draw its real silhouette as an SVG path and look at it small. If it could pass for something else, treat it like food.
 * **The one moment:** what should someone feel or remember? Every good piece has one signature moment.
 
 ### 2. Plan the depth stack and the engine, then show the plan
@@ -82,9 +84,9 @@ Work out, asking only what you can't infer:
 Write a short plan and show it to the user before you build anything bigger than one section:
 
 ```
-Piece: Maison Crumb, how a croissant is made: website scroll story in 4 steps
-Look: built from the bakery's own colours; Young Serif and Figtree
-Moment: the croissant's layers separate in depth as you scroll
+Piece: a pottery studio, how a mug is thrown: website scroll story in 4 steps
+Look: built from the studio's own glazes; a display face and a text face chosen for it
+Moment: the clay rises off the wheel in depth as you scroll
 Depth stack: object sandwich, layer parallax, soft layered shadows, blur on far layers, grain
 Engine: Layers (2.5D), with SVG and cutout layers
 Delivery: one page, about 1.2 MB first load
@@ -100,7 +102,7 @@ Use at least four depth cues (`references/depth.md`).
 
 How to build each, with the CSS, the budgets and the Safari limits, is in `references/glass.md`.
 
-**A thing made of a material is the exception.** When the subject is an object named with what it's made of ("a glass pretzel", "a chrome logo", "a crystal heart", "a knot of liquid metal"), the user wants that material: thick glass that bends what's behind it, like a lens. Flat strokes with gradients and a sheen don't read as glass, however many layers they sit on. Build it on the Scene engine with `S.material('glass')`, starting from `recipes/glass-object/`, even if the user never says "3D". The glass finish above is for flat layers and panels. A glass object is a Scene.
+**A thing made of a material is the exception.** When the subject is an object named with what it's made of ("a glass pretzel", "a chrome logo", "a crystal heart", "a knot of liquid metal"), the user wants that material: thick glass that bends what's behind it, like a lens. Flat strokes with gradients and a sheen don't read as glass, however many layers they sit on. Build it on the Scene engine with `S.material('glass')`, starting from `recipes/glass-object/`, even if the user never says "3D". The glass finish above is for flat layers and panels. A glass object is a Scene. Cards, panels, buttons and other UI that should feel like glass are not objects, even when the user says "real glass": they get the glass finish on layers (`references/glass.md`).
 
 Otherwise, use the other engines only for what layers can't do, or when the user asks:
 
@@ -148,7 +150,8 @@ Engines layer: a Frames stage with DOM headlines and a grain overlay uses three.
 Start from the template or recipe. At level 1, `node <skill>/scripts/sandpaper.mjs new <engine> visuals/<name>` starts from a template, and `new --recipe <name> visuals/<name>` starts from a recipe's finished page, with its runtime, three.js and its own script copied beside it. Otherwise copy the file. Then write the scene: see **The runtime** below. Keep these in mind as you go:
 
 * Time comes from `t` (seconds), never the clock, so the page renders to video exactly.
-* All readable text is DOM or SVG, not pixels in a canvas. Mark it `data-sharp` so depth blur never touches it.
+* Every block of text must show at some point in its stage's timeline, or `check` fails it. Mark text that shows only on hover or in another state `data-optional`.
+* All readable text is DOM or SVG, not pixels in a canvas. Mark it `data-sharp`: depth blur never touches it, and on a `data-depth` plane it follows the pointer or tilt but not the idle drift, so it comes to rest on whole pixels. A headline moved by hand follows `sp.steady` instead of `sp.viewer` for the same reason.
 * Take colours, fonts and finish from the look. Don't hand-tune thirty values.
 
 ### 4. Look at it
@@ -159,6 +162,10 @@ At level 1, render stills at key moments and look at the contact sheet before an
 node <skill>/scripts/sandpaper.mjs stills visuals/hero/index.html --count 6
 node <skill>/scripts/sandpaper.mjs check visuals/hero/index.html
 ```
+
+Always take stills at a laptop size and at a phone size (`--size 390x844`). On a page with several sections, take them of every section (`--stage "#hero"`, `--stage "#finale"`): without `--stage`, stills follow the page's scroll-driven stage and never show the others. `--scroll-to "footer"` shows anything else (an ending, a footer). A section nobody looked at is where the faults hide.
+
+Stills and flow reports go in a `.review` folder beside the page's folder (`visuals/.review/hero-stills`), so they never ship with the page. `stills --reduced` saves the one frame a visitor with reduced motion sees, and `check` fails that frame if it's blank or hides the words.
 
 `check` covers:
 * console errors and page weight
@@ -205,6 +212,10 @@ Hold every piece to these. They come from where this genre usually fails:
 * **iOS limits:** never decode more than about 20 large images at once; keep 3D CSS layers to a handful per section; tilt only behind a "Tilt to explore" tap.
 * **Assets live with the page,** never hot-linked from someone else's server.
 * **Glass within budget:** at most three glass panels in view, blur from 12 to 24 px, a solid fill on low tiers and for reduced transparency. Check the frame time in Safari.
+* **Readable on a phone:** in video, no text smaller than 2.5% of the frame's short side (27 px at 1080p, the same on 9:16). Give every text element an explicit size; a line that can't be that big gets cut.
+* **Every light has a source.** A glow, orb or halo sits on the thing that gives off the light (the logo, the spark, the start of the beam) and moves with it. A glow floating on its own reads as a mistake.
+* **No straight edges on glows.** A mask, clip-path or overflow clips a glow or shadow at the element's box and leaves a hard line. Put the glow on its own layer without the mask, or pad the masked element by the glow's size.
+* **Touch targets at least 44 px tall** on phones: buttons, cards, chips and links.
 * **Restraint:** if the first thing a viewer notices is the grain, the glow, the gloss or the bounce, turn it down.
 
 ## Type and taste
@@ -275,7 +286,7 @@ On the stage:
 
 **Kits:**
 * `sp.layers({ strength, focus, aperture, haze })`: every `data-depth` element becomes a plane (0 is the screen, negative is behind). At rest, planes sit on whole pixels.
-* `sp.tilt(card, { max })`: a tilt card whose children carry `data-z`, with a `.sp-glare` child that tracks the light.
+* `sp.tilt(cards, { max: 9, lift: 12, ambient: 0.5 })`: tilt cards whose children carry `data-z`, with a `.sp-glare` child that tracks the light. A card leans toward the pointer or finger on it, the others follow the visitor at half strength, and all rest at `transform: none`. `lift` raises the active card with a deeper shadow (a card with `overflow: hidden` clips that shadow; pass `shadow: false` to style your own from `--sp-lift`). Style `.sp-pressed` for the pressed state.
 * `Sandpaper.type.reveal(sp, 'h1', { kind: 'keynote' | 'rise' | 'mask' | 'fade', at, each })`: title entrances as a function of time, so they scrub and render exactly. They move only transform and opacity.
 * `Sandpaper.finish(sp, { grain, vignette, leak })`: grain and lens finish over DOM, from the look.
 
@@ -292,7 +303,7 @@ On the stage:
 |---|---|---|
 | `doctor` | Checks Node, ffmpeg and a browser | |
 | `new <layers\|shader\|scene\|frames> <folder>` | Starts a piece from a template | `--recipe <name>` starts from a recipe instead, `--force` |
-| `stills <page>` | Captures stills and a contact sheet | `--at 0,2.5,5` `--count` `--size 9:16` `--scale 2` `--reduced` |
+| `stills <page>` | Captures stills and a contact sheet, in `.review/` beside the page's folder | `--at 0,2.5,5` `--count` `--size 9:16` `--scale 2` `--reduced` (the reduced motion frame) `--stage` `--scroll-to` `--out` |
 | `check <page>` | Checks errors, weight, frame time, determinism and the lint | |
 | `flow <page>` | Checks motion frame by frame | `--loop` |
 | `concepts a b c` | Shows concepts side by side | |

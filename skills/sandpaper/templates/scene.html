@@ -19,7 +19,7 @@
   .bar span:last-child { color: var(--sp-muted); font-weight: 500; }
   .foot { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
   .foot p { margin: 0; max-width: 30ch; font: 400 clamp(15px, 1.35vw, 19px)/1.45 var(--sp-text); color: var(--sp-muted); }
-  .foot a { font: 600 15px/1 var(--sp-text); color: var(--sp-bg); background: var(--sp-fg); padding: 14px 20px; border-radius: 999px; text-decoration: none; white-space: nowrap; }
+  .foot a { font: 600 15px/1 var(--sp-text); color: var(--sp-bg); background: var(--sp-fg); padding: 15px 20px; border-radius: 999px; text-decoration: none; white-space: nowrap; }      /* 45 px tall: a full touch target */
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
 </head>
@@ -40,7 +40,7 @@
 <script src="../runtime/scene.js"></script>
 <script type="module">
 await Sandpaper.setFonts({ display: 'Archivo', text: 'Archivo' });     // the look's type, loaded before anything is drawn
-const sp = Sandpaper.create({ el: '#stage', look: 'studio', duration: 10 });
+const sp = Sandpaper.create({ el: '#stage', look: 'studio', duration: 10, viewer: { tiltAt: 'top' } });      // the iPhone "Tilt to explore" chip goes at the top, clear of the copy at the bottom
 
 sp.scene(async (sp) => {
   const THREE = await Sandpaper.three('../vendor/three.module.min.js');   // local copy first, CDN if it is missing

@@ -37,7 +37,7 @@ Sandpaper.type.reveal(sp, 'h1', { kind: 'mask', at: 0.1 });      // after inSent
 - **Call `inSentence` before `type.reveal`.** It puts the hidden word into the gap first. The type kit then reads the whole sentence, "Bring your bike in Monday", for screen readers.
 - **The object joins the headline's own stacking**: behind the letters by default, or in front with `layer: 'front'`. The headline gets `isolation: isolate`, so "behind" never drops under the page background.
 - **Positions come from layout, not from the screen.** Reveals and parallax on the headline don't throw the landing off. It measures again on resize. Call `measure()` if you change the layout yourself.
-- **At rest it sits on whole pixels.** The demo turns off the viewer's idle drift (`viewer: { drift: 0 }`) so the headline stays sharp once it lands.
+- **At rest it sits on whole pixels.** The demo turns off the viewer's idle drift (`viewer: { drift: 0 }`) because its headline is moved by hand. A `data-sharp` plane on `data-depth` ignores the drift on its own; a headline moved by hand can follow `sp.steady` instead.
 - **Between plays it holds still.** It plays once on the `elapsed` clock even when the stage loops. To make it a loop instead, use `clock: 't'` and give the loop a way back to the start, or it will cut.
 
 ## Web or video

@@ -219,7 +219,9 @@
 .sp-poster{position:absolute;inset:0;background:center/cover no-repeat;z-index:var(--sp-canvas-z,1);pointer-events:none;transition:opacity .6s ease}
 .sp-live>.sp-poster{opacity:0}.sp-static>.sp-poster{opacity:1}
 .sp-back{position:absolute;inset:0;z-index:0}.sp-front{position:absolute;inset:0;z-index:2}
-.sp-chip{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;font:600 13px/1 var(--sp-text);letter-spacing:.01em;padding:10px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--sp-fg) 18%,transparent);background:color-mix(in srgb,var(--sp-bg) 70%,transparent);color:var(--sp-fg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);cursor:pointer}
+.sp-chip{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;box-sizing:border-box;min-height:44px;min-width:44px;font:600 13px/1 var(--sp-text);letter-spacing:.01em;padding:10px 16px;border-radius:999px;border:1px solid color-mix(in srgb,var(--sp-fg) 18%,transparent);background:color-mix(in srgb,var(--sp-bg) 70%,transparent);color:var(--sp-fg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);cursor:pointer}
+.sp-chip.sp-at-top{bottom:auto;top:max(18px,env(safe-area-inset-top))}.sp-chip.sp-at-left{left:max(18px,env(safe-area-inset-left));transform:none}.sp-chip.sp-at-right{left:auto;right:max(18px,env(safe-area-inset-right));transform:none}
+.sp-tilt-shadow::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;box-shadow:0 26px 48px -14px rgba(0,0,0,.42);opacity:var(--sp-lift,0)}
 .sp-glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--sp-gx,50%) var(--sp-gy,30%),rgba(255,255,255,.55),rgba(255,255,255,0) 55%);mix-blend-mode:soft-light;opacity:var(--sp-glare,.9)}
 .sp-fit{position:absolute!important;left:50%;top:50%;transform-origin:center}
 .sp-render .sp-canvas,.sp-render .sp-poster{transition:none}.sp-render .sp-canvas{opacity:1}.sp-render .sp-poster,.sp-render .sp-chip,.sp-render .sp-ui{display:none!important}
@@ -255,7 +257,7 @@
       el, opts: o, t: 0, elapsed: 0, dt: 0, frame: 0,
       duration: o.duration || 0, fps: o.fps || 60, loop: o.loop !== false, drive: o.drive || 'time', speed: 1, playing: true,
       width: 1, height: 1, dpr: 1, tier: 3, scroll: 0, visible: true, ready: false, live: false, settled: true,
-      rendering: !!RENDER, viewer: { x: 0, y: 0, z: 0 }, pointer: { x: 0, y: 0, down: false, inside: false },
+      rendering: !!RENDER, viewer: { x: 0, y: 0, z: 0 }, steady: { x: 0, y: 0 }, pointer: { x: 0, y: 0, down: false, inside: false },
       on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); return sp; },
       emit(ev, a) { (listeners[ev] || []).forEach((f) => f(a, sp)); },
       rand, noise, ease, span: SP.span, key: SP.key, camera: SP.camera, clamp, lerp, remap, smoothstep, damp, color,
@@ -365,7 +367,8 @@
       const DOE = root.DeviceOrientationEvent;
       if (vo.tilt && DOE && root.matchMedia('(pointer:coarse)').matches) {
         if (typeof DOE.requestPermission === 'function') {          // iOS: must be asked from a tap
-          const chip = doc.createElement('button'); chip.className = 'sp-chip'; chip.type = 'button'; chip.textContent = vo.tiltLabel || 'Tilt to explore';
+          const chip = doc.createElement('button'); chip.className = 'sp-chip' + String(vo.tiltAt || '').split(/[\s-]+/).filter((w) => /^(top|left|right)$/.test(w)).map((w) => ' sp-at-' + w).join(''); chip.type = 'button';      // viewer: { tiltAt: 'top' | 'top-right' | 'bottom-left' ... } moves it clear of a docked panel
+           chip.textContent = vo.tiltLabel || 'Tilt to explore';
           chip.addEventListener('click', () => { DOE.requestPermission().then((s) => { if (s === 'granted') listenTilt(); }).catch(() => {}).finally(() => chip.remove()); });
           el.appendChild(chip); sp.tiltChip = chip;
         } else listenTilt();
@@ -373,14 +376,20 @@
     }
     function stepViewer(dt) {
       const v = sp.viewer;
-      if (RENDER || vo.live === false) { const p = vo.path ? vo.path(sp.t, sp) : drift(sp.t); v.x = p.x || 0; v.y = p.y || 0; v.z = p.z || 0; return; }
-      if (sp.reduced) { v.x = v.y = v.z = 0; return; }
+      // sp.steady is the eye without the idle drift: where the visitor put it, and nothing else. Text that is meant
+      // to be read follows this one, so it answers the pointer but comes to a full stop on whole pixels when left alone.
+      // An authored camera path is a deliberate move, so steady follows it too.
+      const st = sp.steady;
+      if (RENDER || vo.live === false) { const p = vo.path ? vo.path(sp.t, sp) : drift(sp.t); v.x = p.x || 0; v.y = p.y || 0; v.z = p.z || 0; st.x = vo.path ? v.x : 0; st.y = vo.path ? v.y : 0; return; }
+      if (sp.reduced) { v.x = v.y = v.z = st.x = st.y = 0; return; }
       const idle = now() - lastInput;
       inputW = damp(inputW, idle < 2.5 ? 1 : 0, idle < 2.5 ? 0.15 : 1.2, dt);
       if (!sp.pointer.down && !tiltV.on) { drag.x = damp(drag.x, 0, 1.5, dt); drag.y = damp(drag.y, 0, 1.5, dt); }
       const d = vo.path ? vo.path(sp.t, sp) : drift(now());          // never dead: with no input the eye drifts a little
       const gx = lerp(d.x || 0, target.x, inputW), gy = lerp(d.y || 0, target.y, inputW);
       v.x = damp(v.x, gx, vo.smooth, dt); v.y = damp(v.y, gy, vo.smooth, dt); v.z = d.z || 0;
+      if (vo.path) { st.x = v.x; st.y = v.y; }
+      else { st.x = damp(st.x, target.x * inputW, vo.smooth, dt); st.y = damp(st.y, target.y * inputW, vo.smooth, dt); if (inputW < 0.5 && Math.abs(st.x) + Math.abs(st.y) < 2e-3) st.x = st.y = 0; }      // close enough to rest (well under a tenth of a pixel): stop, so the text is redrawn sharp
     }
     sp.viewerOptions = vo;
 
@@ -406,19 +415,20 @@
       else if (gov.ema < gov.refresh * 1.12) { gov.slow = 0; if (++gov.fast > 300 && gov.ups < 2 && now() - gov.lastDown > 6) { gov.fast = 0; if (governorScale < 0.99) { governorScale = Math.min(1, governorScale / 0.85); gov.ups++; measure(); } else if (sp.tier < maxTier) { gov.ups++; sp.setTier(sp.tier + 1); } } }
       else { gov.slow = Math.max(0, gov.slow - 1); gov.fast = 0; }
     }
-    sp.stats = () => ({ tier: sp.tier, dpr: +sp.dpr.toFixed(2), ms: gov.warm >= 30 ? +(gov.ema * 1000).toFixed(1) : 0, refresh: Math.round(1 / gov.refresh), size: sp.pixels() });
+    sp.stats = () => ({ tier: sp.tier, dpr: +sp.dpr.toFixed(2), ms: gov.warm >= 30 ? +(gov.ema * 1000).toFixed(1) : 0, refresh: Math.round(1 / gov.refresh), size: sp.pixels(), canvas: !!el.querySelector('canvas') });
 
     // ---- one frame
-    let lastT = -1, lastVX = 9, lastVY = 9, lastScroll = -1;
+    let lastT = -1, lastVX = 9, lastVY = 9, lastSX = 9, lastSY = 9, lastScroll = -1;
     function frame(dt, force) {
       stepViewer(dt);
       if ((o.scroll || sp.drive === 'scroll' || pin) && !RENDER && !sp.reduced) { readScroll(); sp.scroll = o.scrollSmooth === 0 ? scrollRaw : damp(sp.scroll, scrollRaw, o.scrollSmooth || 0.09, dt); if (Math.abs(sp.scroll - scrollRaw) < 1e-4) sp.scroll = scrollRaw; }
       if (sp.drive === 'scroll' && !RENDER && !sp.reduced) sp.t = sp.elapsed = sp.scroll * (sp.duration || 1);
-      const v = sp.viewer, moved = Math.abs(v.x - lastVX) + Math.abs(v.y - lastVY) > 2e-4;
-      sp.settled = RENDER ? !!root.__SANDPAPER_STILL__ : !moved;      // in a render, frame t must not depend on the frame drawn before it
+      const v = sp.viewer, movedS = Math.abs(sp.steady.x - lastSX) + Math.abs(sp.steady.y - lastSY) > 2e-4, moved = movedS || Math.abs(v.x - lastVX) + Math.abs(v.y - lastVY) > 2e-4;
+      sp.settled = RENDER ? !!root.__SANDPAPER_STILL__ : !moved;
+      sp.steadySettled = RENDER ? !!root.__SANDPAPER_STILL__ || !vo.path : !movedS;      // with no camera path a steady plane does not move in a render at all      // in a render, frame t must not depend on the frame drawn before it
       // draw only when something changed: a still scene at rest costs nothing
       if (!force && !dirty && !moved && sp.t === lastT && sp.scroll === lastScroll) return false;
-      dirty = false; lastT = sp.t; lastVX = v.x; lastVY = v.y; lastScroll = sp.scroll; sp.dt = dt;
+      dirty = false; lastT = sp.t; lastVX = v.x; lastVY = v.y; lastSX = sp.steady.x; lastSY = sp.steady.y; lastScroll = sp.scroll; sp.dt = dt;
       const st = el.style; st.setProperty('--sp-vx', v.x.toFixed(4)); st.setProperty('--sp-vy', v.y.toFixed(4)); st.setProperty('--sp-p', sp.progress.toFixed(4)); st.setProperty('--sp-scroll', sp.scroll.toFixed(4));
       for (const u of updaters) u(sp.t, dt, sp);
       for (const d of draws) d(sp.t, dt, sp);
@@ -499,45 +509,77 @@
         if (s !== it.f) { it.f = s; it.n.style.filter = s.trim() || ''; }
       }
     }
-    const collect = () => { items = [...rootEl.querySelectorAll('[data-depth]')].map((n) => ({ n, d: parseFloat(n.dataset.depth) || 0, hot: false, f: '' })); focus(o.focus || 0, o.aperture || 0, o.haze || 0); };
+    // A plane holding text that is meant to be read (data-sharp with words in it, or data-steady on anything) is steady:
+    // it follows the visitor's pointer or tilt but not the idle drift, so it rests on whole pixels when left alone.
+    const collect = () => { items = [...rootEl.querySelectorAll('[data-depth]')].map((n) => ({ n, d: parseFloat(n.dataset.depth) || 0, hot: false, f: '', steady: n.dataset.steady != null || (n.dataset.sharp != null && n.textContent.trim() !== '') })); focus(o.focus || 0, o.aperture || 0, o.haze || 0); };
     collect();
     sp.update(() => {
-      const v = sp.viewer, snap = sp.settled || root.__SANDPAPER_STILL__ ? sp.dpr * (sp.fit || 1) : 0;   // whole device pixels at rest (and in every still), sub-pixel while moving
+      const v = sp.viewer, snapAll = sp.settled || root.__SANDPAPER_STILL__ ? sp.dpr * (sp.fit || 1) : 0;   // whole device pixels at rest (and in every still), sub-pixel while moving
       const strength = typeof strengthOpt === 'function' ? strengthOpt(sp) : strengthOpt;   // px of travel per unit of depth
+      const st = sp.steady, snapS = sp.steadySettled || root.__SANDPAPER_STILL__ ? sp.dpr * (sp.fit || 1) : 0;
       for (const it of items) {
-        let x = -v.x * it.d * strength, y = v.y * it.d * strength * vertical;
+        const e = it.steady ? st : v, snap = it.steady ? snapS : snapAll;
+        let x = -e.x * it.d * strength, y = e.y * it.d * strength * vertical;
         if (snap) { x = Math.round(x * snap) / snap; y = Math.round(y * snap) / snap; }
         it.n.style.translate = `${x.toFixed(3)}px ${y.toFixed(3)}px`;
         if (zoom) it.n.style.scale = (1 + v.z * it.d * zoom).toFixed(5);
         // promote to its own layer only while moving, so text is re-rasterised crisp at rest
-        const hot = !sp.settled && !sp.rendering; if (hot !== it.hot) { it.hot = hot; it.n.style.willChange = hot ? 'translate' : ''; }
+        const hot = !(it.steady ? sp.steadySettled : sp.settled) && !sp.rendering; if (hot !== it.hot) { it.hot = hot; it.n.style.willChange = hot ? 'translate' : ''; }
       }
     });
     return { refresh: collect, focus, get items() { return items; } };
   }
 
-  // Tilt: a card that turns in real perspective with the viewer, with a glare that tracks it.
+  // Tilt: a card that turns in real perspective, with a glare that tracks it (a .sp-glare child).
+  //   sp.tilt(cards, { max: 9, lift: 12, ambient: 0.5, perspective: 900, source: 'viewer', shadow: false })
+  // A pointer or finger on a card leans it toward that point and, with lift, raises it that many px with a deeper
+  // shadow. With nothing on it, it follows the visitor's tilt or pointer (never the idle drift) at `ambient` strength
+  // and comes to rest with no transform, so its text is sharp. While pressed, by pointer or keyboard, the card has
+  // the class sp-pressed. --sp-lift (0 to 1), --sp-rx and --sp-ry are set on the card for your own styles.
+  // source: 'viewer' makes every card follow the eye at full strength instead.
   // Children with data-z sit at that many px. Keep text at 0 and push backing layers negative,
   // so type is never magnified (magnified text goes soft).
   function tilt(sp, target, o = {}) {
     const els = typeof target === 'string' ? [...sp.el.querySelectorAll(target)] : target.length != null ? [...target] : [target];
-    const max = o.max != null ? o.max : 9, persp = o.perspective || 900, hover = o.source === 'hover';
-    const st = els.map((n) => { n.style.transformStyle = 'preserve-3d'; n.querySelectorAll('[data-z]').forEach((c) => { c.style.transform = `translateZ(${parseFloat(c.dataset.z) || 0}px)`; }); return { n, x: 0, y: 0, tx: 0, ty: 0 }; });
-    if (hover && !sp.rendering) for (const s of st) {
-      s.n.addEventListener('pointermove', (e) => { const r = s.n.getBoundingClientRect(); s.tx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); s.ty = clamp(-(((e.clientY - r.top) / r.height) * 2 - 1), -1, 1); sp.invalidate(); }, { passive: true });
-      s.n.addEventListener('pointerleave', () => { s.tx = s.ty = 0; sp.invalidate(); }, { passive: true });
-    }
-    const coarseMq = root.matchMedia ? root.matchMedia('(pointer:coarse)') : { matches: false };
+    const max = o.max != null ? o.max : 9, persp = o.perspective || 900, lift = o.lift || 0, ambient = o.ambient != null ? o.ambient : 0.5, eye = o.source === 'viewer';
+    const passive = { passive: true };
+    const st = els.map((n) => {
+      n.classList.add('sp-tilt');
+      if (lift && o.shadow !== false) { n.classList.add('sp-tilt-shadow'); if (root.getComputedStyle(n).position === 'static') n.style.position = 'relative'; }
+      const s = { n, x: 0, y: 0, l: 0, tx: 0, ty: 0, over: false, down: false, flat: null, kids: [...n.querySelectorAll('[data-z]')] };
+      // Where the pointer is on the card, and the pressed state. The pressed state is a class (sp-pressed) set by the
+      // pointer or the keyboard, so it is there for every visitor, including one who asked for reduced motion.
+      const at = (e) => { const r = n.getBoundingClientRect(); s.tx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); s.ty = clamp(-(((e.clientY - r.top) / r.height) * 2 - 1), -1, 1); sp.invalidate(); };
+      const press = (on) => { if (s.down !== on) { s.down = on; n.classList.toggle('sp-pressed', on); sp.invalidate(); } };
+      n.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { s.over = true; at(e); } }, passive);
+      n.addEventListener('pointermove', (e) => { if (s.over) at(e); }, passive);
+      n.addEventListener('pointerdown', (e) => { press(true); s.over = true; at(e); }, passive);
+      n.addEventListener('pointerup', (e) => { press(false); if (e.pointerType === 'touch') s.over = false; }, passive);
+      n.addEventListener('pointercancel', () => { press(false); s.over = false; }, passive);
+      n.addEventListener('pointerleave', () => { press(false); s.over = false; }, passive);
+      n.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') press(true); });
+      n.addEventListener('keyup', () => press(false)); n.addEventListener('blur', () => press(false));
+      return s;
+    });
     sp.update((t, dt) => {
       for (const s of st) {
-        const follow = !hover || sp.rendering || coarseMq.matches;          // phones have no hover: follow the viewer (tilt) instead
-        const gx = follow ? sp.viewer.x : s.tx, gy = follow ? sp.viewer.y : s.ty;
-        s.x = follow ? gx : damp(s.x, gx, 0.1, dt); s.y = follow ? gy : damp(s.y, gy, 0.1, dt);
-        if (!follow && Math.abs(s.x - gx) + Math.abs(s.y - gy) > 1e-3) sp.invalidate();
-        const rest = Math.abs(s.x) + Math.abs(s.y) < 1e-3;
-        s.n.style.transform = rest ? `perspective(${persp}px)` : `perspective(${persp}px) rotateX(${(s.y * max).toFixed(3)}deg) rotateY(${(s.x * max).toFixed(3)}deg)`;
+        // What the card leans toward. A pointer or finger on the card: that point, and the card lifts. Nothing on it:
+        // the visitor's tilt or pointer elsewhere on the stage (sp.steady, so never the idle drift) at half strength,
+        // which lets every card come to a full rest. A render follows the camera. Reduced motion: no lean at all.
+        let gx = 0, gy = 0, gl = 0, ease = !sp.rendering && !sp.reduced;
+        if (sp.reduced) { /* the resting state */ }
+        else if (sp.rendering) { gx = sp.viewer.x; gy = sp.viewer.y; }
+        else if (eye) { gx = sp.steady.x; gy = sp.steady.y; }
+        else if (s.over) { gx = s.tx; gy = s.ty; gl = 1; }
+        else { gx = sp.steady.x * ambient; gy = sp.steady.y * ambient; gl = s.down ? 1 : 0; }
+        if (ease && Math.abs(s.x - gx) + Math.abs(s.y - gy) + Math.abs(s.l - gl) > 2e-3) { s.x = damp(s.x, gx, 0.1, dt); s.y = damp(s.y, gy, 0.1, dt); s.l = damp(s.l, gl, 0.12, dt); sp.invalidate(); }
+        else { s.x = gx; s.y = gy; s.l = gl; }
+        // At rest the card has no transform at all (and neither do its raised children), so its text is drawn sharp
+        const flat = Math.abs(s.x) + Math.abs(s.y) < 1e-3 && s.l < 1e-3;
+        if (flat !== s.flat) { s.flat = flat; s.n.style.transformStyle = flat ? '' : 'preserve-3d'; for (const c of s.kids) c.style.transform = flat ? '' : `translateZ(${parseFloat(c.dataset.z) || 0}px)`; if (flat) s.n.style.transform = ''; }
+        if (!flat) s.n.style.transform = `perspective(${persp}px)${s.l > 1e-3 && lift ? ` translateZ(${(s.l * lift).toFixed(2)}px)` : ''} rotateX(${(s.y * max).toFixed(3)}deg) rotateY(${(s.x * max).toFixed(3)}deg)`;
         s.n.style.setProperty('--sp-gx', (50 + s.x * 45).toFixed(1) + '%'); s.n.style.setProperty('--sp-gy', (50 - s.y * 45).toFixed(1) + '%');
-        s.n.style.setProperty('--sp-rx', s.x.toFixed(4)); s.n.style.setProperty('--sp-ry', s.y.toFixed(4));
+        s.n.style.setProperty('--sp-rx', s.x.toFixed(4)); s.n.style.setProperty('--sp-ry', s.y.toFixed(4)); s.n.style.setProperty('--sp-lift', s.l.toFixed(3));
       }
     });
     return st;

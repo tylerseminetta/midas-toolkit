@@ -18,7 +18,7 @@ Objects should feel like they move through space while staying flat graphics. Th
 
 **The shape of the piece:**
 * **6 to 15 seconds,** with a slow camera move through the layers: a push-in of 3 to 8%, or a slow drift sideways.
-* **First 2 seconds:** the most striking image or line, already moving, to stop the scroll.
+* **First 2 seconds:** the most striking image or line, already moving, to stop the scroll. A reveal starts from nothing or from light, never from a dark or dim copy of the words: a grey ghost of the logo before it lights up reads as a broken first second.
 * **Middle:** one idea per scene, with items arriving one after another.
 * **Last 2 to 3 seconds:** the logo or call to action, held still long enough to read. Only micro-motion.
 * **Sound off:** it must make sense with no audio, so the words that matter are on screen, large.
@@ -29,7 +29,7 @@ Objects should feel like they move through space while staying flat graphics. Th
 
 **Motion that feels buttery:**
 * Animate only `transform` and `opacity`, so the graphics card does the work. Never animate width, height, top, left, margins, `filter` on large layers, or shadows frame by frame.
-* Use spring easing: `Sandpaper.ease.spring` on the timeline, or `Sandpaper.cssSpring()` for a CSS `linear()` spring in CSS or a Web Animations call. Keep the bounce small (one gentle overshoot of a few percent) unless the brand is playful.
+* Use spring easing: `Sandpaper.ease.spring` on the timeline, or `Sandpaper.cssSpring()` for a CSS `linear()` spring in CSS or a Web Animations call. Panels, cards and words arriving get a bounce of 0.1 to 0.2 (one small overshoot). Logos, products and the final title land with bounce 0, so they never wobble; more only if the brand is playful.
 * Stagger elements so they arrive one after another, overlapping: start each when the one before is about half done (80 to 140 ms apart for 900 ms moves).
 * Keep scenes short: 1.5 to 3 s each, and 6 to 15 s for most whole pieces.
 
@@ -61,15 +61,17 @@ Nothing gets installed from npm. It needs Node 22+, ffmpeg and a Chrome-style br
 
 | Use | Size | fps |
 |---|---|---|
-| YouTube, decks, websites | 1920×1080 (16:9), or 3840×2160 for 4K | 30 or 60 |
-| Reels, TikTok, Shorts, Stories | 1080×1920 (9:16) | 30 |
-| Feed posts | 1080×1080 (1:1) or 1080×1350 (4:5) | 30 |
-| Cinematic | any of the above | 24 |
-| Scroll-film source | 1920×1080 or the stage's aspect | 30 |
+| YouTube, decks, websites | 1920×1080 (16:9), or 3840×2160 for 4K | 60 |
+| Reels, TikTok, Shorts, Stories | 1080×1920 (9:16) | 60 (the app may show it at 30) |
+| Feed posts | 1080×1080 (1:1) or 1080×1350 (4:5) | 60 |
+| Cinematic, when asked | any of the above | 24 |
+| Scroll-film source | 1920×1080 or the stage's aspect | 30 (it's scrubbed, not played) |
 
-The house style renders at 60 fps. Use 24 or 30 only when the user asks, or when the platform needs it. A deck clip should loop cleanly: the last frame should match the first.
+The house style renders at 60 fps everywhere. Use 24 or 30 only when the user asks, or for a scroll-film source. A deck clip should loop cleanly: the last frame should match the first.
 
 ## Making one piece for several shapes
+
+Build one page with a fluid stage (no `size` in `Sandpaper.create`) and render each shape from it with `--size 16:9` and `--size 9:16`. A fixed `size: [1920, 1080]` stage keeps its own shape and comes out letterboxed in 9:16. With `--size`, every default name carries the size (`index-1920x1080.mp4`, `index-1080x1920.mp4`, and the same for stills and flow), so the two shapes never replace each other. `--out` names a file yourself.
 
 Compose on a safe area, then let the scene reframe:
 * Keep the subject and the title inside the centre square. It works in 16:9, 9:16 and 1:1.
@@ -98,12 +100,13 @@ Compose on a safe area, then let the scene reframe:
 ## Look before you render
 
 1. Render **stills** at a few key times first (the open, the hit, the hold) and look at the contact sheet. Stills take seconds; a full render takes minutes.
-2. Fix what looks cheap (see finish.md and depth.md).
+2. Fix what looks cheap (see finish.md and depth.md). Look at every still at phone size for what `check` and `flow` can't see: text too small to read, a glow cut off in a straight line, a light with no source, and a dim or empty first second.
 3. Render the video, then check it with `ffprobe` (size, fps, length, pixel format), and look at a frame from the middle.
 
 ## Text in video
 
 DOM text is captured too, because the renderer screenshots the whole page. Still:
+* Nothing smaller than 2.5% of the frame's short side: 27 px in a 1920x1080 or a 1080x1920 frame. Set every size in `vmin` or in px of the stage size, never by inheritance. A tagline that can't be that large is cut, not shrunk.
 * Render at 2x if titles are small.
 * Coloured text on a dark background smears in 4:2:0. Make it larger or bolder, or deliver the master.
 * Keep titles inside the safe area and on screen long enough to read (see motion.md).

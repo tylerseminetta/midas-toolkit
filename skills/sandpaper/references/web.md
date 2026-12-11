@@ -21,6 +21,7 @@ Read this when the output is a website section, a landing page or a Claude.ai pa
 ## Before you call it done
 
 - [ ] No console errors, on desktop and at a phone size (390×844)
+- [ ] Every button, card, chip and link is at least 44 px tall on a phone
 - [ ] The poster shows at once and swaps out only after the first real frame
 - [ ] Reduced motion shows one still and no parallax (test with the browser's reduced-motion emulation)
 - [ ] Native scroll; pinned sections are at most about 4 screens of scroll
@@ -30,6 +31,7 @@ Read this when the output is a website section, a landing page or a Claude.ai pa
 - [ ] Text is DOM, sharp, and readable at 200% zoom
 - [ ] The background matches the page exactly, with no visible box
 - [ ] On iOS, tilt is behind a "Tilt to explore" chip, with touch drag as the fallback
+- [ ] On a phone, nothing overlaps at the bottom of the screen: the tilt chip sits at the bottom centre, so move it (`viewer: { tiltAt: 'top' }`) or drop the scroll cue when a button or panel sits there
 - [ ] Every asset is hosted with the page, not hot-linked from someone else's server
 
 ## The default: a live layered 2.5D page

@@ -10,6 +10,8 @@ Read this when text, edges or gradients look soft, or before a final render.
 
 **Rest on whole pixels.** While moving, transforms can be fractional. When motion stops, snap to whole-pixel translates or `transform: none`, and drop `will-change`. Otherwise text can rest half a pixel off and look soft.
 
+**Thin lines on a tilted plane break into dashes.** A floor, grid or set of lanes drawn as a repeating gradient or 1 px borders on a CSS plane turned in 3D aliases as it recedes: the far lines go dotted, and they crawl when the plane moves with the viewer. Draw each line as its own element (a strip a few pixels tall), make far lines thicker rather than thinner so they stay at least about 1.5 screen pixels, and fade them into haze before they get that thin. Look at stills at both viewer extremes, where it shows first. In WebGL, use a texture with mipmaps and anisotropic filtering instead.
+
 **Canvases match the screen.** Size the drawing buffer to the CSS size × pixel ratio (capped at 2). A canvas left at CSS size looks blurry on every phone.
 
 **Anti-aliasing.** WebGL scenes use MSAA on the render target (4 samples on tier 2 and up). Thin lines and small text in WebGL also benefit from a high pixel ratio more than from any filter.

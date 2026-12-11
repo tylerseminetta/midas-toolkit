@@ -50,7 +50,11 @@ flowchart LR
 
 ## See it in action
 
-<!-- EVAL RUNS GO HERE -->
+**Four test requests, run for real.** A fresh AI with the skill got each request word for word, with nobody to answer its questions. More pictures and the exact words are on the [examples page](../../examples/sandpaper/README.md).
+
+| "Make a 6 second logo reveal for my design studio, Northlight. Dark and cinematic." | "I want the cards to feel like real glass objects that tilt when you move the phone or hover with the mouse." |
+|---|---|
+| ![The Northlight logo reveal, end frame](../../examples/sandpaper/gallery/test-logo-wide.jpg) | ![Glass habit cards on a phone](../../examples/sandpaper/gallery/test-habit-phone.jpg) |
 
 **Three demos that ship inside the skill.** Each is a finished piece your AI can start from instead of a blank page. The businesses in them are made up.
 

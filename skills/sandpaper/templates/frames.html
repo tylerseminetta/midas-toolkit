@@ -58,7 +58,7 @@
 <script type="module">
 await Sandpaper.setFonts({ display: 'Archivo', text: 'Archivo' });
 // drive: 'scroll' makes t follow the scroll position: t = progress × duration
-const sp = Sandpaper.create({ el: '#stage', look: 'studio', drive: 'scroll', duration: 10, still: 3.2 });
+const sp = Sandpaper.create({ el: '#stage', look: 'studio', drive: 'scroll', duration: 10, still: 2 });      // still: the frame a reduced-motion visitor gets, chosen where a caption is fully on screen
 
 // Frames load coarse to fine (every 16th first), phones get the small set, and only frames near the playhead stay decoded
 // The demo set is kept small on purpose (36 frames, 960 px wide) so the template is light to carry. Make your own at full size:

@@ -8,8 +8,10 @@
  *                                        a leftover blur or a scale that never lands on resting text, a loop that jumps at its seam
  *                                  look: moves that stop dead, separate things starting on the same frame, titles that never
  *                                        settle, hard pops, a still opening frame, fades that stop short of full
- *                                  Writes <page>-flow/flow.json, and a sheet of the frames around each pixel finding.
+ *                                  Writes flow.json and a sheet of the frames around each pixel finding to a .review
+ *                                  folder beside the page's folder (visuals/.review/hero-flow), so they never ship. --out to change.
  *   concepts a.html b.html c.html  the same moments of 2 to 6 concept pages, one row per concept, in one sheet
+ *                                  (visuals/hero/concept-a/index.html and so on give visuals/.review/hero-concepts.jpg)
  *   lint (run inside check)        clocks, unseeded random, timers, CSS transitions, fonts that did not load, faux bold
  */
 import { spawn, spawnSync } from 'node:child_process';
@@ -23,15 +25,209 @@ const FADE_PX = 40;         // a full fade counts like a 40 px move
 const BLUR_PX = 4;          // 1 px of blur counts like a 4 px move
 const AI_FONTS = ['inter', 'space grotesk', 'instrument serif', 'geist', 'geist sans', 'jetbrains mono', 'dm sans', 'manrope', 'poppins', 'bricolage grotesque'];
 
+// Rendered text sizes. In a stage with a fixed size (.sp-fit), in that stage's pixels against its short side (the
+// lint). With page = true, every visible text on the page in viewport pixels against the window's short side: what a
+// render at that size draws, for responsive pages rendered as video. Returns [label, px, short side] for each text.
+const SIZES = (page) => `(() => {
+  const out = [], fits = ${page ? '[]' : "[...document.querySelectorAll('.sp-stage.sp-fit')]"}, W = innerWidth, H = innerHeight;
+  for (const e of document.querySelectorAll('body *')) {
+    if (out.length > 300) break;
+    if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const stage = ${page ? 'null' : 'fits.find((st) => st.contains(e))'}; if (!${page} && !stage) continue;
+    const r = e.getBoundingClientRect(); if (r.width < 3 || r.height < 3 || r.right < 0 || r.bottom < 0 || r.left > W || r.top > H) continue;
+    const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    let sc = 1, op = 1;
+    for (let a = e; a && a.nodeType === 1 && a !== stage; a = a.parentElement) {
+      const s = getComputedStyle(a); op *= +s.opacity;
+      if (s.transform !== 'none') { const m = new DOMMatrixReadOnly(s.transform); if (m.is2D) sc *= Math.hypot(m.a, m.b); }
+      if (s.scale && s.scale !== 'none') sc *= parseFloat(s.scale) || 1;
+      if (+s.zoom) sc *= +s.zoom;
+    }
+    if (op <= 0.3) continue;
+    const side = stage ? Math.min(stage.offsetWidth, stage.offsetHeight) : Math.min(W, H);
+    const L = e.closest(':not(.sp-char):not(.sp-word):not(.sp-win)') || e;      // split text is named by its whole line, not letter by letter
+    out.push([L.tagName.toLowerCase() + (L.id ? '#' + L.id : L.classList[0] ? '.' + L.classList[0] : '') + ' "' + L.textContent.replace(/\\s+/g, ' ').trim().slice(0, 24) + '"', parseFloat(cs.fontSize) * sc, side]);
+  }
+  return out;
+})()`;
+// keep each text's largest size, so an entrance that scales up is judged landed
+const keepLargest = (into, rows) => { for (const [k, px, side] of rows) { const o = into.get(k); if (!o || px > o[0]) into.set(k, [px, side]); } };
+const smallOf = (sizes) => [...sizes].filter(([, [px, side]]) => px < Math.ceil(0.025 * side) - 0.5).sort((a, b) => a[1][0] - b[1][0]);
+const nameSmall = (small) => small.slice(0, 5).map(([k, [px]]) => `${k} at ${Math.round(px)} px`).join(', ') + (small.length > 5 ? ` and ${small.length - 5} more` : '');
+
+// SP109 at render time, for a page with no fixed stage: render and stills call this on the open page before they start.
+// It samples the timeline, measures every visible text at the render size, prints a warning and never blocks.
+export async function warnSmallText(p, W, H, from, to, log) {
+  try {
+    const sizes = new Map(), d = Math.max(0, to - from);
+    for (const f of d ? [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1] : [0]) { await p.seek(from + d * f); keepLargest(sizes, await p.b.evaluate(SIZES(true))); }
+    const small = smallOf(sizes), min = Math.ceil(0.025 * Math.min(W, H));
+    if (small.length) log(`  look  SP109 small text at ${W}x${H}: ${nameSmall(small)}. Under ${min} px (2.5% of the short side) blurs away in a compressed video and on a phone. Carrying on; this never blocks.`);
+    return small.length;
+  } catch { return 0; }      // a warning only: it never stops a render
+}
+
+// The label a finding names an element by. Split text (.sp-char, .sp-word) is named by its whole line.
+const LABEL = `const label = (e) => { const L = e.closest(':not(.sp-char):not(.sp-word):not(.sp-win)') || e, txt = (L.getAttribute('aria-label') || L.textContent || '').replace(/\\s+/g, ' ').trim(); return L.tagName.toLowerCase() + (L.id ? '#' + L.id : L.classList[0] ? '.' + L.classList[0] : '') + (txt ? ' "' + txt.slice(0, 24) + '"' : ''); };`;
+
+// SP111: text too faint to see. Contrast of the text colour against what is under the middle of its words: the nearest
+// solid background below it, with any see-through backgrounds in between laid over it. Where the ground is a canvas,
+// image, video, svg or gradient, the real ground is unknown and the text is left alone; so is outlined, gradient-filled,
+// shadowed or blended text. Returns [label, contrast] for each text under 1.5:1.
+const FAINT = `(() => {
+  ${LABEL}
+  const st = document.createElement('style'); st.textContent = '*{pointer-events:auto!important}'; document.head.appendChild(st);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
+  const rgba = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const over = (top, a, bot) => top.map((v, k) => v * a + bot[k] * (1 - a));
+  const opac = (e) => { let o = 1; for (let a = e; a && a.nodeType === 1; a = a.parentElement) o *= +getComputedStyle(a).opacity; return o; };
+  const out = [], seen = new Set(), W = innerWidth, H = innerHeight;
+  try {
+    for (const e of document.querySelectorAll('body *')) {
+      if (out.length > 40) break;
+      if (e instanceof SVGElement) continue;
+      const own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()); if (!own.length) continue;
+      const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+      const rg = document.createRange(); rg.selectNodeContents(own[0]); const b = rg.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue;
+      const x = b.left + b.width / 2, y = b.top + b.height / 2; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      const op = opac(e); if (op < 0.1) continue;
+      if (parseFloat(cs.webkitTextStrokeWidth) > 0 || cs.textShadow !== 'none') continue;
+      let blend = false; for (let a = e; a && a.nodeType === 1; a = a.parentElement) if (getComputedStyle(a).mixBlendMode !== 'normal') { blend = true; break; }
+      if (blend) continue;
+      const fill = rgba(cs.webkitTextFillColor || cs.color); if (fill[3] === 0) continue;
+      const stack = document.elementsFromPoint(x, y), at = stack.indexOf(e); if (at < 0) continue;
+      const layers = []; let ground = null, unknown = false;
+      for (const s of stack.slice(at)) {
+        if (s instanceof SVGElement || /^(CANVAS|IMG|VIDEO|IFRAME|PICTURE|OBJECT|EMBED)$/.test(s.tagName)) { if (opac(s) > 0.05) { unknown = true; break; } continue; }
+        const ss = getComputedStyle(s); if (ss.backgroundImage !== 'none') { unknown = true; break; }
+        const c = rgba(ss.backgroundColor); if (c[3] === 0) continue;
+        const a = c[3] * opac(s); if (a >= 0.99) { ground = c.slice(0, 3); break; }
+        layers.push([c.slice(0, 3), a]);
+      }
+      if (unknown) continue;
+      ground = ground || [255, 255, 255];
+      for (let k = layers.length - 1; k >= 0; k--) ground = over(layers[k][0], layers[k][1], ground);
+      const ink = over(fill.slice(0, 3), fill[3] * op, ground), l1 = lum(ink), l2 = lum(ground), cr = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      const k = label(e); if (cr < 1.5 && !seen.has(k)) { seen.add(k); out.push([k, +cr.toFixed(2)]); }
+    }
+  } finally { st.remove(); }
+  return out;
+})()`;
+
+// The "Tilt to explore" chip the runtime shows on an iPhone when a stage has tilt on (the default). check never runs on
+// an iPhone, so the chip is placed unseen with the runtime's own classes and label, where its CSS puts it. Returns
+// [name, box, element]; the caller removes the element.
+const CHIPS = `const chips = () => {
+    const out = [];
+    for (const s of (window.Sandpaper && Sandpaper.instances) || []) {
+      const vo = s.viewerOptions || {}; if (!vo.tilt || !s.el || !s.el.isConnected) continue;
+      const c = document.createElement('button'); c.type = 'button';
+      c.className = 'sp-chip' + String(vo.tiltAt || '').split(/[\\s-]+/).filter((w) => /^(top|left|right)$/.test(w)).map((w) => ' sp-at-' + w).join('');
+      c.textContent = vo.tiltLabel || 'Tilt to explore'; c.style.setProperty('display', 'inline-block', 'important'); c.style.setProperty('visibility', 'hidden', 'important');
+      s.el.appendChild(c); out.push(['the "' + c.textContent + '" chip an iPhone shows (viewer.tilt)', c.getBoundingClientRect(), c]);
+    }
+    return out;
+  };`;
+
+// SP113: touch targets under 44 px tall at phone size. Every visible button, link, input, select, [role=button] or
+// [role=link], and every label that belongs to an input. Skipped: a link inside running text (its parent has words of
+// its own), an input whose label is tall enough, anything a stage with a fixed size holds (a video frame is not
+// tapped), and anything hidden or clipped away. Returns [label, height]; the caller keeps each one's largest.
+const TARGETS = `(() => {
+  ${LABEL}
+  ${CHIPS}
+  const CTL = 'a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=link],label';
+  const opac = (e) => { let o = 1; for (let a = e; a && a.nodeType === 1; a = a.parentElement) { const s = getComputedStyle(a); if (s.visibility === 'hidden' || s.display === 'none' || (s.clip && s.clip !== 'auto')) return 0; o *= +s.opacity; } return o; };
+  const words = (n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim());
+  const labelOf = (e) => e.closest('label') || (e.id && document.querySelector('label[for="' + CSS.escape(e.id) + '"]'));
+  const out = [];
+  for (const e of document.querySelectorAll(CTL)) {
+    if (out.length > 200) break;
+    if (e.closest('.sp-fit')) continue;
+    if (e.parentElement && e.parentElement.closest(CTL)) continue;                                   // a control inside a control
+    if (e.tagName === 'LABEL' && !(e.htmlFor || e.querySelector('input,select,textarea'))) continue;  // a label for nothing
+    if (e.tagName === 'A' && e.parentElement && words(e.parentElement)) continue;                    // a link in running text
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)) { const l = labelOf(e); if (l && l.getBoundingClientRect().height >= 44) continue; }
+    if (opac(e) < 0.5) continue;
+    const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+    out.push([label(e), r.height]);
+  }
+  for (const [name, r, c] of chips()) { c.remove(); if (r.height >= 2) out.push([name, r.height]); }
+  return out;
+})()`;
+
+// SP112: text and controls crowding each other. Every visible text (its words' own box, not its block) and every control
+// (its box), clipped by any ancestor that hides overflow. Pairs whose boxes overlap by a quarter of the smaller one,
+// where neither holds the other, are returned with both boxes. Where a stage has tilt on, the "Tilt to explore" chip an
+// iPhone shows is placed unseen, measured where the runtime's own CSS puts it, and counted as taken.
+const CROWD = `(() => {
+  ${LABEL}
+  ${CHIPS}
+  const CTL = 'a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=link]';
+  const opac = (e) => { let o = 1; for (let a = e; a && a.nodeType === 1; a = a.parentElement) { const s = getComputedStyle(a); if (s.visibility === 'hidden' || s.display === 'none' || (s.clip && s.clip !== 'auto')) return 0; o *= +s.opacity; } return o; };
+  const clip = (e, r) => { let [x0, y0, x1, y1] = [r.left, r.top, r.right, r.bottom]; for (let a = e; a && a !== document.body; a = a.parentElement) { const s = getComputedStyle(a); if (s.overflowX !== 'visible' || s.overflowY !== 'visible' || s.clipPath !== 'none') { const q = a.getBoundingClientRect(); x0 = Math.max(x0, q.left); y0 = Math.max(y0, q.top); x1 = Math.min(x1, q.right); y1 = Math.min(y1, q.bottom); } } return x1 - x0 > 2 && y1 - y0 > 2 ? [x0, y0, x1 - x0, y1 - y0] : null; };
+  const words = (L) => { const own = [...L.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()); const rg = document.createRange(); let u = null;
+    for (const n of own.length ? own : [L]) { rg.selectNodeContents(n); const b = rg.getBoundingClientRect(); if (b.width < 1 || b.height < 1) continue; u = u ? { left: Math.min(u.left, b.left), top: Math.min(u.top, b.top), right: Math.max(u.right, b.right), bottom: Math.max(u.bottom, b.bottom) } : { left: b.left, top: b.top, right: b.right, bottom: b.bottom }; }
+    return u; };
+  const items = [], seen = new Set();
+  for (const e of document.querySelectorAll('body *')) {
+    if (items.length > 300) break;
+    const ctl = e.matches(CTL);
+    if (ctl ? e.parentElement && e.parentElement.closest(CTL) : (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || e.closest(CTL))) continue;
+    const L = ctl ? e : e.closest(':not(.sp-char):not(.sp-word):not(.sp-win)') || e; if (seen.has(L)) continue; seen.add(L);
+    if (opac(L) < 0.5) continue;
+    const r = ctl ? L.getBoundingClientRect() : words(L); if (!r) continue;
+    const b = clip(L, r); if (b) items.push({ el: L, name: label(L), b });
+  }
+  for (const [name, r, c] of chips()) { const b = clip(c, r); c.remove(); if (b) items.push({ el: null, name, b }); }
+  // Two items crowd only where both can be hit at the overlap: if either is missing there, it is clipped or hidden (as
+  // inside a wipe's strips), and if a solid layer (a background or gradient at least 90% opaque, an image, canvas or
+  // video) lies between them, the lower one is covered. Hit-testing needs every element to take part.
+  const st = document.createElement('style'); st.textContent = '*{pointer-events:auto!important}'; document.head.appendChild(st);
+  const alpha = (c) => { const m = /rgba?\\(([^)]+)\\)/.exec(c); return m ? +(m[1].split(/[ ,\\/]+/).filter(Boolean)[3] ?? 1) : 0; };
+  // an opaque background colour, or a gradient whose every stop is opaque (a scene's sky), covers what is below it
+  const solid = (s) => { if (/^(IMG|CANVAS|VIDEO|PICTURE)$/.test(s.tagName)) return opac(s) > 0.9; if (opac(s) <= 0.9) return false; const cs = getComputedStyle(s);
+    if (alpha(cs.backgroundColor) >= 0.9) return true;
+    const g = cs.backgroundImage; if (!/gradient\\(/.test(g) || /url\\(|transparent/.test(g)) return false;
+    const stops = g.match(/rgba?\\([^)]+\\)/g) || []; return stops.length > 0 && stops.every((c) => alpha(c) >= 0.9); };
+  const covered = (A, B, x, y) => {
+    if (!A.el || !B.el) return false;
+    const stack = document.elementsFromPoint(x, y), ia = stack.findIndex((s) => A.el.contains(s)), ib = stack.findIndex((s) => B.el.contains(s));
+    if (ia < 0 || ib < 0) return true;        // not both there to be hit at that spot: one is clipped or hidden (inside a wipe's strips)
+    const lower = ia > ib ? A.el : B.el;      // the upper text's own panel or section counts: it is painted over the lower one
+    return stack.slice(Math.min(ia, ib) + 1, Math.max(ia, ib)).some((s) => !s.contains(lower) && solid(s));
+  };
+  const out = [];
+  try {
+  for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+    const A = items[i], B = items[j];
+    if (A.el && B.el && (A.el.contains(B.el) || B.el.contains(A.el))) continue;
+    const w = Math.min(A.b[0] + A.b[2], B.b[0] + B.b[2]) - Math.max(A.b[0], B.b[0]), h = Math.min(A.b[1] + A.b[3], B.b[1] + B.b[3]) - Math.max(A.b[1], B.b[1]);
+    if (w < 3 || h < 3 || w * h < 0.25 * Math.min(A.b[2] * A.b[3], B.b[2] * B.b[3])) continue;
+    if (covered(A, B, Math.max(A.b[0], B.b[0]) + w / 2, Math.max(A.b[1], B.b[1]) + h / 2)) continue;
+    out.push([A.name, B.name, A.b.map(Math.round), B.b.map(Math.round)]);
+    if (out.length > 40) return out;
+  }
+  } finally { st.remove(); }
+  return out;
+})()`;
+
+// Page.captureScreenshot takes its clip in page coordinates, not the window's. A scroll-driven page has scrolled by the
+// time it is drawn, so clip at the current scroll to capture what is on screen.
+const onScreen = async (p, W, H, scale) => { const [x, y] = await p.b.evaluate('[scrollX, scrollY]'); return { x, y, width: W, height: H, scale }; };
+
 export function makeFlow(ctx) {
-  const { openPage, peekSize, parseSize, pageArg, opt, num, has, log, rel, die, argv, ffmpegOk, SKILL } = ctx;
+  const { openPage, peekSize, parseSize, pageArg, opt, num, has, log, rel, die, argv, ffmpegOk, SKILL, reviewDir } = ctx;
   const fmtT = (i, fps, from = 0) => (from + i / fps).toFixed(2) + 's';
 
   // ------------------------------------------------------------------ the in-page probe
   // Elements that carry their own text, plus images and svgs. Ids live in a WeakMap, so the page is not changed.
   const PROBE = `(() => {
     const S = window.__spf || (window.__spf = { ids: new WeakMap(), n: 0 });
-    const W = innerWidth, H = innerHeight, rows = [], labels = {};
+    // on a scroll-driven page flow measures the stage in its own frame (window.__spfStage), not the page scrolling by
+    const ST = window.__spfStage, O = ST ? ST.getBoundingClientRect() : { left: 0, top: 0 };
+    const W = ST ? O.width : innerWidth, H = ST ? O.height : innerHeight, rows = [], labels = {};
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
     let count = 0;
     for (let e = walk.currentNode; e && count < 500; e = walk.nextNode()) {
@@ -40,12 +236,14 @@ export function makeFlow(ctx) {
       if (e.ownerSVGElement) continue;
       const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
       if (!own && tag !== 'IMG' && tag !== 'SVG' && tag !== 'VIDEO') continue;
+      if (ST && !ST.contains(e)) continue;
       count++;
-      const r = e.getBoundingClientRect();
+      const r0 = e.getBoundingClientRect(), r = { x: r0.x - O.left, y: r0.y - O.top, left: r0.left - O.left, top: r0.top - O.top, right: r0.right - O.left, bottom: r0.bottom - O.top, width: r0.width, height: r0.height };
       if (r.width < 3 || r.height < 3 || r.right < 0 || r.bottom < 0 || r.left > W || r.top > H) continue;
-      let op = 1, blur = 0, tf = 0, depth = 0, sc = 1, tx = 0, ty = 0;
+      let op = 1, blur = 0, tf = 0, depth = 0, sc = 1, tx = 0, ty = 0, cx0 = r0.left, cy0 = r0.top, cx1 = r0.right, cy1 = r0.bottom;
       for (let a = e; a && a.nodeType === 1; a = a.parentElement) {
         const cs = getComputedStyle(a);
+        if (a !== e && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || cs.clipPath !== 'none')) { const q = a.getBoundingClientRect(); cx0 = Math.max(cx0, q.left); cy0 = Math.max(cy0, q.top); cx1 = Math.min(cx1, q.right); cy1 = Math.min(cy1, q.bottom); }
         if (cs.display === 'none' || cs.visibility === 'hidden') { op = 0; break; }
         op *= +cs.opacity;
         if (cs.filter && cs.filter !== 'none') { const m = /blur\\(([\\d.]+)px\\)/.exec(cs.filter); if (m) blur = Math.max(blur, +m[1]); }
@@ -66,7 +264,8 @@ export function makeFlow(ctx) {
         labels[id] = tag.toLowerCase() + (e.id ? '#' + e.id : e.classList[0] ? '.' + e.classList[0] : '') + (txt ? ' "' + txt.slice(0, 28) + '"' : '');
       }
       const fs = own ? parseFloat(getComputedStyle(e).fontSize) : 0;
-      rows.push([id, +r.x.toFixed(3), +r.y.toFixed(3), +r.width.toFixed(3), +r.height.toFixed(3), +op.toFixed(4), blur, tf, depth, +sc.toFixed(4), fs, +tx.toFixed(3), +ty.toFixed(3)]);
+      const seen = Math.max(0, cx1 - cx0) * Math.max(0, cy1 - cy0) / Math.max(1, r0.width * r0.height);       // the part not clipped away
+      rows.push([id, +r.x.toFixed(3), +r.y.toFixed(3), +r.width.toFixed(3), +r.height.toFixed(3), +op.toFixed(4), blur, tf, depth, +sc.toFixed(4), fs, +tx.toFixed(3), +ty.toFixed(3), +seen.toFixed(3)]);
     }
     return { dpr: devicePixelRatio, rows, labels };
   })()`;
@@ -139,6 +338,33 @@ export function makeFlow(ctx) {
     return out;
   })()`;
 
+  // A glow or shadow on an element that masks or clips itself. mask-image and clip-path cut everything the element
+  // paints: its text-shadow, box-shadow and drop-shadow(). overflow cuts only its content, so its text-shadow; the
+  // element's own box-shadow and filter are drawn outside its overflow clip. Inset box shadows are inside anyway.
+  const GLOW = `(() => {
+    const out = [], stage = document.querySelector('.sp-stage');
+    for (const e of document.querySelectorAll('body *')) {
+      if (e === stage) continue;
+      const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+      const mask = [cs.maskImage, cs.webkitMaskImage].some((v) => v && v !== 'none'), clip = cs.clipPath && cs.clipPath !== 'none';
+      const over = cs.overflowX !== 'visible' || cs.overflowY !== 'visible';
+      if (!mask && !clip && !over) continue;
+      const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+      const by = mask ? 'mask-image' : clip ? 'clip-path' : 'overflow ' + (cs.overflowX !== 'visible' ? cs.overflowX : cs.overflowY);
+      const glow = [];
+      if (cs.textShadow !== 'none' && e.textContent.trim()) glow.push('text-shadow');
+      if (mask || clip) {
+        if (cs.boxShadow !== 'none' && cs.boxShadow.replace(/\\([^)]*\\)/g, '').split(',').some((x) => !x.includes('inset'))) glow.push('box-shadow');
+        if (cs.filter.includes('drop-shadow')) glow.push('drop-shadow');
+      }
+      if (!glow.length) continue;
+      const txt = (e.getAttribute('aria-label') || e.textContent || '').replace(/\\s+/g, ' ').trim();
+      out.push([e.tagName.toLowerCase() + (e.id ? '#' + e.id : e.classList[0] ? '.' + e.classList[0] : '') + (txt ? ' "' + txt.slice(0, 24) + '"' : ''), glow.join(' and '), by]);
+      if (out.length > 40) break;
+    }
+    return out;
+  })()`;
+
   // ------------------------------------------------------------------ flow
   async function flow() {
     if (!ffmpegOk) die('ffmpeg is needed for flow. Run doctor to see how to install it.');
@@ -149,12 +375,22 @@ export function makeFlow(ctx) {
     const from = num('--from', 0), to = num('--to', from + num('--duration', (p.info.duration || 0) - from));
     if (!(to > from)) { p.done(); die('This page has no timeline length. Set duration in Sandpaper.create({ duration: 8 }) or pass --duration 8.'); }
     const n = Math.round((to - from) * fps) + 1;           // every frame, plus the frame at the end (the loop's next frame 0)
-    const SW = 320, scale = SW / W;
+    // What is measured. A time-driven page: the window. A scroll-driven page: the stage, clipped at its box on every
+    // frame. A render seek scrolls the window in whole pixels but sets t exactly, so page content outside the stage
+    // creeps by in pixel steps that a visitor's own scroll would not show; the timeline's motion is the stage's.
+    await p.seek(from);
+    const stageBox = await p.b.evaluate(`(() => { const s = ((window.Sandpaper && Sandpaper.instances) || []).find((i) => i.drive === 'scroll'); if (!s) return null;
+      window.__spfStage = s.el; const r = s.el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()`);
+    const [CW, CH] = stageBox ? [Math.max(16, Math.min(W, stageBox[0])), Math.max(16, Math.min(H, stageBox[1]))] : [W, H];
+    const area = stageBox
+      ? async (sc) => { const [x, y] = await p.b.evaluate('(() => { const r = window.__spfStage.getBoundingClientRect(); return [r.left + scrollX, r.top + scrollY]; })()'); return { x, y, width: CW, height: CH, scale: sc }; }
+      : (sc) => onScreen(p, W, H, sc);
+    const SW = 320, scale = SW / CW;
     const name = path.basename(html, path.extname(html));
-    const out = path.resolve(opt('--out', path.join(path.dirname(html), name + '-flow')));
+    const out = path.resolve(opt('--out', reviewDir ? reviewDir(html, 'flow') : path.join(path.dirname(html), name + '-flow')));
     fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 
-    log(`Reading ${n} frames of ${rel(html)} at ${fps} fps (${W}x${H})...`);
+    log(`Reading ${n} frames of ${rel(html)} at ${fps} fps (${W}x${H})${stageBox ? `. It is scroll-driven, so the stage is measured in its own frame (${CW}x${CH})` : ''}...`);
     const frames = [], shots = [], labels = {}, changed = [], cover = []; let dpr = 1, last = Date.now();
     for (let i = 0; i < n; i++) {
       await p.seek(from + i / fps);
@@ -163,7 +399,7 @@ export function makeFlow(ctx) {
       if (i % Math.max(1, Math.round(fps / 4)) === 0) cover.push([i, await p.b.evaluate(COVER)]);
       dpr = pr.dpr; Object.assign(labels, pr.labels);
       frames.push(new Map(pr.rows.map((r) => [r[0], r])));
-      const shot = await p.b.page('Page.captureScreenshot', { format: 'jpeg', quality: 92, optimizeForSpeed: true, clip: { x: 0, y: 0, width: W, height: H, scale } });
+      const shot = await p.b.page('Page.captureScreenshot', { format: 'jpeg', quality: 92, optimizeForSpeed: true, clip: await area(scale) });
       shots.push(Buffer.from(shot.data, 'base64'));
       if (Date.now() - last > 4000) { last = Date.now(); log(`  frame ${i + 1}/${n}`); }
     }
@@ -173,9 +409,9 @@ export function makeFlow(ctx) {
     const ss = W * H <= 2304000 ? 2 : 1;
     const confirm = async (idxs) => {
       const want = [...new Set(idxs)].filter((k) => k >= 0 && k < n).sort((a, b) => a - b), pngs = [];
-      for (const k of want) { await p.seek(from + k / fps); const s = await p.b.page('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: W, height: H, scale: ss } }); pngs.push(Buffer.from(s.data, 'base64')); }
-      const raw = await grey(pngs, 'png', `scale=${W}:${H}:flags=area,format=gray`);
-      return new Map(want.map((k, j) => [k, raw.subarray(j * W * H, (j + 1) * W * H)]));
+      for (const k of want) { await p.seek(from + k / fps); const s = await p.b.page('Page.captureScreenshot', { format: 'png', clip: await area(ss) }); pngs.push(Buffer.from(s.data, 'base64')); }
+      const raw = await grey(pngs, 'png', `scale=${CW}:${CH}:flags=area,format=gray`);
+      return new Map(want.map((k, j) => [k, raw.subarray(j * CW * CH, (j + 1) * CW * CH)]));
     };
 
     const fail = [], look = [];
@@ -197,7 +433,9 @@ export function makeFlow(ctx) {
       if (prop === 'stroke-dashoffset') { add(look, 'animates stroke-dashoffset: a line draw-on', i, `${L} ${a === 'animation' ? 'in a ' + ({ CSSAnimation: 'CSS animation', CSSTransition: 'CSS transition' }[b] || 'Web Animations call') : a + ' → ' + b}. The one paint animation with no transform equivalent; keep the stroke thin and short`); continue; }
       add(fail, layout ? `animates ${prop}: a layout property` : `animates ${prop}: a paint property`, i, `${L} ${a === 'animation' ? 'in a ' + ({ CSSAnimation: 'CSS animation', CSSTransition: 'CSS transition' }[b] || 'Web Animations call') : a + ' → ' + b}. ${layout ? 'Layout re-flows every frame and snaps text to whole pixels, so slow moves step and letters shimmer.' : 'It repaints every frame and is not what the house style animates.'} Animate transform and opacity only (video.md)${prop === 'letter-spacing' ? '; for tracking, move each letter with translateX' : prop === 'filter' ? '; for a blur-in, cross-fade a pre-blurred copy with opacity, or drop the blur' : ''}`);
     }
-    const px = await analysePixels(shots, fps, from, n, out, add, fail, look, html, confirm);
+    // text or images the DOM says are visible in the window, frame by frame (rows: id, x, y, w, h, opacity, ...)
+    const shown = frames.map((m) => { let c = 0; for (const r of m.values()) if (r[5] > 0.5 && (r[13] ?? 1) > 0.5 && r[3] > 4 && r[4] > 4 && r[1] + r[3] > 0 && r[2] + r[4] > 0 && r[1] < CW && r[2] < CH) c++; return c; });
+    const px = await analysePixels(shots, fps, from, n, out, add, fail, look, html, confirm, shown);
     p.done();
 
     // ---- report
@@ -319,7 +557,7 @@ export function makeFlow(ctx) {
   const vis = (full, a, b) => { const x = full.get(a), y = full.get(b); if (!x || !y) return 0; let c = 0; for (let k = 0; k < x.length; k++) if (Math.abs(x[k] - y[k]) > 3) c++; return c; };
 
   // ------------------------------------------------------------------ the pixels: smoothness of the whole picture
-  async function analysePixels(shots, fps, from, n, out, add, fail, look, html, confirm) {
+  async function analysePixels(shots, fps, from, n, out, add, fail, look, html, confirm, shown = []) {
     const AW = 128;
     const meta = await grey(shots, 'jpeg', `scale=${AW}:-2:flags=area,format=gray`);
     const size = Math.floor(meta.length / n), F = (i) => meta.subarray(i * size, (i + 1) * size);
@@ -329,11 +567,25 @@ export function makeFlow(ctx) {
     // Same time, same pixels: a page that is not changing differs by 0, so stutters and flashes use fixed thresholds.
     // floor (the quietest tenth) only sizes the looser checks; in a piece that moves throughout it is ordinary motion.
     const floor = q(0.1), med = q(0.5), M = 0.12, M2 = 0.8;
+    // A capture that is one flat colour while the DOM has text or images in view is a broken measurement, not a quiet
+    // frame: the motion graph would read zero and pass. That must never pass silently.
+    const flat = (i) => { const x = F(i); let lo = 255, hi = 0; for (let k = 0; k < size; k++) { if (x[k] < lo) lo = x[k]; if (x[k] > hi) hi = x[k]; } return hi - lo <= 3; };
+    const runs = (idx) => { const out = []; for (const i of idx) { const r = out[out.length - 1]; if (r && i === r[1] + 1) r[1] = i; else out.push([i, i]); } return out; };
+    const sec = (i) => (from + i / fps).toFixed(2) + 's';
+    // a lasting run (half a second or more): a single flat frame is a flash, which has its own finding
+    const blank = runs([...Array(n).keys()].filter((i) => (shown[i] || 0) > 0 && flat(i))).filter(([a, b]) => b - a + 1 >= Math.max(3, Math.round(0.5 * fps)));
+    if (blank.length) { const nb = blank.reduce((t, [a, b]) => t + b - a + 1, 0); add(fail, 'blank capture: the picture is empty while the page shows something', blank[0][0], `${nb} frames (${blank.slice(0, 3).map(([a, b]) => sec(a) + ' to ' + sec(b)).join(', ')}) capture one flat colour while ${shown[blank[0][0]]} text or image elements are in view. flow cannot measure them, so this is not a pass. If the page scrolls or moves its stage, report it`); }
+    // A long stretch with no change at all. Fine for a hold; on a page that should be moving it means nothing is measured.
+    { const still = []; for (let i = 1; i < n; i++) if (E[i] < 0.01) still.push(i);
+      const long = runs(still).filter(([a, b]) => b - a + 1 > 0.25 * (n - 1));
+      for (const [a, b] of long) add(look, 'no motion for a long stretch', a, `the picture does not change at all from ${sec(a - 1)} to ${sec(b)} (${((b - a + 1) / (n - 1) * 100).toFixed(0)}% of the timeline). Fine for a hold or an end card; if things should move there, they are not reaching the screen`); }
     const marks = [], reps = [];
     for (let i = 2; i < n - 1; i++) {
       const nb = Math.min(E[i - 1], E[i + 1]);
       // the picture must carry on, not come back: at a turn-around the frame before and the frame after match
-      if (nb > M && E[i] < 0.2 * nb && D(i - 2, i + 1) > 0.5 * (E[i - 1] + E[i + 1])) reps.push(i);
+      // mid-motion: the picture is still moving two or three frames before and after too (a 2-frame cadence counts).
+      // A one-frame jump (an image sequence stepping) next to held frames is not a stutter.
+      if (nb > M && E[i] < 0.2 * nb && i >= 4 && i + 3 < n && Math.max(E[i - 2], E[i - 3]) > M && Math.max(E[i + 2], E[i + 3]) > M && D(i - 2, i + 1) > 0.5 * (E[i - 1] + E[i + 1])) reps.push(i);
     }
     // Many repeats on a steady cadence mean one layer runs at a lower rate (24 fps grain on a 60 fps timeline repeats
     // on a 2-3 cadence). That is one finding, not hundreds. A few scattered repeats are real stutters.
@@ -362,10 +614,18 @@ export function makeFlow(ctx) {
     if (hard.length) {
       // confirm at full scale too: the jump must stand out against the frames around it in what the video shows
       const cand = hard.slice(0, 30), full = await confirm(cand.flatMap((i) => [i - 3, i - 2, i - 1, i, i + 1, i + 2]));
+      const jumps = [];
       for (const i of cand) {
         const c = vis(full, i - 1, i), around = [vis(full, i - 3, i - 2), vis(full, i - 2, i - 1), vis(full, i, i + 1), vis(full, i + 1, i + 2)].sort((a, b) => a - b), m = (around[1] + around[2]) / 2;
-        if (c >= 200 && c > 5 * m) { add(look, 'hard change: the picture jumps in one frame', i, `a cut, or something popping in without an entrance (${c} pixels change, against about ${Math.round(m)} on the frames around it). Fine if it is a cut`); marks.push(i); }
+        if (c >= 200 && c > 5 * m) jumps.push([i, c, m]);
       }
+      // Jumps on a steady beat are one thing, a picture that steps (an image sequence with few frames for its length),
+      // not a run of separate cuts.
+      const jg = jumps.slice(1).map(([i], k) => i - jumps[k][0]), jm = [...jg].sort((a, b) => a - b)[Math.floor(jg.length / 2)] || 0;
+      if (jumps.length >= 6 && jm > 1 && jg.filter((g) => Math.abs(g - jm) <= Math.max(1, 0.25 * jm)).length >= 0.8 * jg.length) {
+        add(look, 'steps: the picture jumps on a steady beat', jumps[0][0], `${jumps.length} single-frame jumps about every ${jm} frames: something changes in steps at about ${(fps / jm).toFixed(1)} per second, such as an image sequence with too few frames for its length. Fine for a stepped look; for smooth motion give it a frame for every frame of the timeline (about ${n - 1} here)`);
+        marks.push(jumps[0][0]);
+      } else for (const [i, c, m] of jumps) { add(look, 'hard change: the picture jumps in one frame', i, `a cut, or something popping in without an entrance (${c} pixels change, against about ${Math.round(m)} on the frames around it). Fine if it is a cut`); marks.push(i); }
     }
     const openN = Math.min(n - 1, Math.round(0.5 * fps));
     if (from === 0 && openN > 2 && Math.max(...E.slice(1, openN + 1)) < Math.max(0.03, 0.2 * med)) add(look, 'opens still: nothing moves in the first half second', 0, 'start on something already moving, never a still frame (motion.md, rhythm of a short video)');
@@ -404,7 +664,10 @@ export function makeFlow(ctx) {
     const at = opt('--at', null);
     const fracs = at ? null : (opt('--fractions', '0.15,0.4,0.65,0.92')).split(',').map(Number);
     const cols = at ? at.split(',').length : fracs.length;
-    const out = path.resolve(opt('--out', path.join(path.dirname(path.dirname(pages[0])), 'concepts.jpg')));
+    // the sheet belongs to the piece the concepts are for (visuals/hero), so it goes in the review folder beside that one
+    const piece = path.join(path.dirname(path.dirname(path.resolve(pages[0]))), 'index.html');
+    const out = path.resolve(opt('--out', reviewDir ? reviewDir(piece, 'concepts') + '.jpg' : path.join(path.dirname(piece), 'concepts.jpg')));
+    fs.mkdirSync(path.dirname(out), { recursive: true });
     const tmp = fs.mkdtempSync(path.join(path.dirname(out), '.concepts-'));
     const TW = W >= H ? 480 : 270; let k = 0;
     for (const pg of pages) {
@@ -413,7 +676,7 @@ export function makeFlow(ctx) {
       const times = at ? at.split(',').map(Number) : fracs.map((f) => (dur ? +(f * dur).toFixed(3) : 0));
       for (const t of times) {
         await p.seek(t);
-        const s = await p.b.page('Page.captureScreenshot', { format: 'jpeg', quality: 92, clip: { x: 0, y: 0, width: W, height: H, scale: TW / W } });
+        const s = await p.b.page('Page.captureScreenshot', { format: 'jpeg', quality: 92, clip: await onScreen(p, W, H, TW / W) });
         fs.writeFileSync(path.join(tmp, String(k++).padStart(3, '0') + '.jpg'), Buffer.from(s.data, 'base64'));
       }
       log(`row ${pages.indexOf(pg) + 1}: ${rel(pg)}  at ${times.map((t) => t + 's').join(', ')}`);
@@ -472,9 +735,16 @@ export function makeFlow(ctx) {
     // fonts, measured in the page: did each named family load, and is bold real bold
     const [W, H] = peekSize(html) || [1440, 900];
     const p = await openPage(html, W, H, 1);
-    const d = p.info.duration || 0, seen = new Map(); let lookFonts = '';
-    for (const t of d ? [d * 0.5, d * 0.95] : [0]) {
-      await p.seek(t);
+    const d = p.info.duration || 0, seen = new Map(), sizes = new Map(), glows = new Map(); let lookFonts = '';
+    const faint = new Map();
+    for (const f of d ? [0, 0.15, 0.3, 0.5, 0.95] : [0]) {
+      await p.seek(d * f);
+      for (const g of await p.b.evaluate(GLOW)) if (!glows.has(g[0])) glows.set(g[0], g);
+      // faint text only counts at rest: faint now, and still faint a third of a second later
+      const f1 = await p.b.evaluate(FAINT);
+      if (f1.length && d) { await p.seek(Math.min(d, d * f + 1 / 3)); const f2 = new Map(await p.b.evaluate(FAINT)); for (const [k, cr] of f1) if (f2.has(k) && !faint.has(k)) faint.set(k, Math.max(cr, f2.get(k))); await p.seek(d * f); }
+      else for (const [k, cr] of f1) if (!faint.has(k)) faint.set(k, cr);
+      if (f < 0.5) continue;
       const r = await p.b.evaluate(`(async () => {
         await document.fonts.ready;
         const GEN = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-serif|ui-sans-serif|ui-monospace|ui-rounded|math|emoji|fangsong|-apple-system|blinkmacsystemfont)$/i;
@@ -500,9 +770,26 @@ export function makeFlow(ctx) {
         return { out, look: look.toLowerCase() };
       })()`);
       lookFonts += r.look;
+      keepLargest(sizes, await p.b.evaluate(SIZES(false)));
       for (const x of r.out) { const k = x.first + '|' + x.used + '|' + x.faux; if (!seen.has(k)) seen.set(k, x); }
     }
     p.done();
+    // SP112 at phone size: two probes a third of a second apart, and a pair counts only if it overlaps in both with
+    // neither box moving, so an exit crossing an entrance never counts
+    const crowd = new Map(), targets = new Map();
+    {
+      const q = await openPage(html, 390, 844, 1, { mobile: true }), qd = q.info.duration || 0;
+      const same = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 2);
+      for (const f of qd ? [0, 0.15, 0.3, 0.5, 0.75, 0.95] : [0]) {
+        await q.seek(qd * f);
+        for (const [k, h] of await q.b.evaluate(TARGETS)) targets.set(k, Math.max(targets.get(k) || 0, h));   // its largest: an entrance mid-scale is not small
+        const c1 = await q.b.evaluate(CROWD); if (!c1.length) continue;
+        if (qd) await q.seek(Math.min(qd, qd * f + 1 / 3));
+        const c2 = qd ? await q.b.evaluate(CROWD) : c1;
+        for (const a of c1) { const k = a[0] + ' and ' + a[1]; if (!crowd.has(k) && c2.some((b) => b[0] === a[0] && b[1] === a[1] && same(a[2], b[2]) && same(a[3], b[3]))) crowd.set(k, a); }
+      }
+      q.done();
+    }
     const list = [...seen.values()];
     const missing = [...new Set(list.filter((x) => x.missing.length && x.missing[0] === x.first).map((x) => `"${x.first}" (falls back to ${x.used || 'the browser default'})`))];
     rec(missing.length ? false : true, `lint SP106: ${missing.length ? 'fonts that did not load: ' + missing.join(', ') : 'every named font loaded'}`, missing.length ? 'a fallback font is the fastest way to look generic. Load the font (a local woff2 or Google Fonts link) and check a still' : '');
@@ -515,6 +802,25 @@ export function makeFlow(ctx) {
     const sys = [...new Set(list.map((x) => (x.used || '').toLowerCase()).filter((f) => SYSTEM.includes(f) && !brandFont.includes(f)))];
     const flagged = ai.concat(sys);
     rec(flagged.length ? null : true, `lint SP108: ${flagged.length ? 'default fonts with no brand file asking for them: ' + flagged.join(', ') : 'no default fonts'}`, flagged.length ? (sys.length ? 'the system stack (' + sys.join(', ') + ') is the browser default, not a choice. ' : '') + (ai.length ? ai.join(', ') + ' are where generated design lands by default. ' : '') + 'Choose a face for this brief (taste.md), load it, and name it in brand.json' : '');
+    // SP109: text too small to read in a video. Only text inside a stage with a fixed size (Sandpaper.create size),
+    // measured in that stage's pixels against 2.5% of its short side (27 px at 1920 x 1080 or 1080 x 1920)
+    if (sizes.size) {
+      const small = smallOf(sizes);
+      const side = [...sizes.values()][0][1], min = Math.ceil(0.025 * side);
+      rec(small.length ? null : true, `lint SP109: ${small.length ? 'small text in a video: ' + nameSmall(small) : 'no text under ' + min + ' px'}`, small.length ? `under 2.5% of the stage's short side (${min} px on ${side}) blurs away in a compressed video and on a phone. Give it at least that size, or cut it` : '');
+    }
+    // SP110: a glow or shadow on an element that also masks or clips itself, so the glow ends in a hard edge
+    const cut = [...glows.values()];
+    rec(cut.length ? null : true, `lint SP110: ${cut.length ? 'glow cut by a mask: ' + cut.slice(0, 4).map((g) => `${g[0]} (${g[1]} under ${g[2]})`).join(', ') + (cut.length > 4 ? ` and ${cut.length - 4} more` : '') : 'no glow cut by a mask'}`, cut.length ? 'the mask or clip cuts the glow off at the element\'s box, leaving a hard-edged rectangle. Put the glow on a wrapper outside the mask, or on a separate layer' : '');
+    // SP111: faint text, under 1.5:1 against its ground
+    const fa = [...faint].sort((a, b) => a[1] - b[1]);
+    rec(fa.length ? null : true, `lint SP111: ${fa.length ? 'faint text: ' + fa.slice(0, 4).map(([k, cr]) => `${k} at ${cr.toFixed(2)}:1`).join(', ') + (fa.length > 4 ? ` and ${fa.length - 4} more` : '') : 'no text under 1.5:1 against its ground'}`, fa.length ? 'it can hardly be seen against what is behind it. Even giant type set back behind a subject needs about 1.5:1; reading text needs far more' : '');
+    // SP112: text or controls on top of each other at phone size (390 x 844)
+    const cr = [...crowd.values()];
+    rec(cr.length ? null : true, `lint SP112: ${cr.length ? 'crowded at phone size: ' + cr.slice(0, 3).map((a) => `${a[0]} on ${a[1]}`).join('; ') + (cr.length > 3 ? ` and ${cr.length - 3} more` : '') : 'nothing crowded at phone size'}`, cr.length ? 'at 390 x 844 these sit on top of each other. Move one, or give the phone layout its own place for it' : '');
+    // SP113: touch targets under 44 px tall at phone size
+    const tg = [...targets].filter(([, h]) => h < 43.5).sort((a, b) => a[1] - b[1]);
+    rec(tg.length ? null : true, `lint SP113: ${tg.length ? 'small touch targets: ' + tg.slice(0, 4).map(([k, h]) => `${k} at ${Math.round(h)} px tall`).join(', ') + (tg.length > 4 ? ` and ${tg.length - 4} more` : '') : 'every touch target is at least 44 px tall'}`, tg.length ? 'at 390 x 844, under 44 px is hard to hit with a thumb. Make the box at least 44 px tall (padding, or a min-height), even when the text stays small' : '');
   }
 
   return { flow, concepts, lint };

@@ -29,12 +29,13 @@ A glass panel is a translucent plane in front of real content. It blurs and brig
 [data-tier="0"] .glass, [data-tier="1"] .glass { background: var(--sp-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }   /* the stage carries its tier */
 ```
 
-* **Glass needs something behind it.** Over a flat ground it's just a grey box. Put colour, shapes or the subject behind every panel.
+* **Glass needs something behind it.** Over a flat ground it's just a grey box. Put colour, shapes or the subject behind every panel, bright and saturated enough that the frost shows at rest, not only when a hover lights it. If a panel reads as a dark box with an outline in the stills, the backdrop is too dim.
 * **Few panels.** At most three in view at once, and none larger than about 40% of the screen. Backdrop blur is the most expensive thing on a 2.5D page, and Safari feels it first.
 * **Blur from 12 to 24 px,** and never animate the blur amount. Move the panel or the things behind it, with transform only.
 * **Text on glass** sits in the panel's own content, which stays sharp. Raise the tint until body text clears 4.5:1 against the busiest part of the backdrop (55 to 75% fill), and use the look's ink colour.
 * **3D note:** an element with `backdrop-filter` is drawn flat. Give the panel its own `translateZ`, but don't expect its children to sit at different depths.
 * **Low tiers** (`sp.tier` 1 or less, shown on the stage as `data-tier`) and reduced transparency get the solid fill. The governor can lower the tier while the page runs, and the CSS follows it.
+* **Don't fade glass in.** While a panel's opacity (or any ancestor's) is under 1, Chrome draws what's behind it sharp, then snaps to frosted when the fade ends. Bring glass in with a move or a scale at full opacity, or fade in what's behind it instead.
 * **Live pages only.** Backdrop blur never goes in a rendered video. In video, glass is a tinted pane with the bright top edge, the rim and a pre-made highlight slid by transform.
 * **Fixed glass crosses every section.** A top bar or dock with backdrop blur sits over light and dark sections alike, and its text has to read over both. Check it over the darkest section, and switch its ink with the section or raise the tint.
 
@@ -54,7 +55,7 @@ Gloss should read as light on a surface, not as plastic. If every shape shines, 
 
 Liquid motion means velocity never jumps. Things accelerate, glide and settle, and the layers of the stack move like one body of water rather than a rigid board.
 
-* **Soft springs.** Use `Sandpaper.ease.spring` (or `Sandpaper.cssSpring()` in CSS) with a bounce from 0.1 to 0.2, so there's one small overshoot. Entrances take 700 to 1100 ms: longer than UI, because the settle is the liquid part.
+* **Soft springs.** Use `Sandpaper.ease.spring` (or `Sandpaper.cssSpring()` in CSS) with a bounce from 0.1 to 0.2, so there's one small overshoot (bounce 0 for a logo or a product, which land without a wobble). Entrances take 700 to 1100 ms: longer than UI, because the settle is the liquid part.
 * **Overlap.** Start each item when the one before it is 40 to 60% done (a stagger from 80 to 140 ms for 900 ms moves). Nothing waits for the previous thing to stop.
 * **Follow-through.** Layers follow the pointer, scroll or camera with their own lag: near layers quickly (a time constant of about 0.12 s), far ones slowly (about 0.3 s). On a live page, use `Sandpaper.damp` in `sp.update`. In a video, delay each layer's move by 30 to 50 ms per step of depth, so it stays exact.
 * **Squash on landing.** A shape that arrives can land with a slight squash (scaleX 1.03, scaleY 0.97) that relaxes over about 300 ms. Keep it subtle; it should read as weight, not a bounce.

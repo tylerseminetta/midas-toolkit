@@ -2,7 +2,41 @@
 
 Real output of [Sandpaper](../../skills/sandpaper/README.md). The businesses in them are made up. The videos here are shrunk to 1280x720 to keep the repo light; Sandpaper renders them at 1920x1080 and 60 fps.
 
-<!-- EVAL RUNS GO HERE -->
+## Four test requests
+
+Each picture below is a real run: a fresh AI with the skill installed, given the request word for word, with nobody to answer its questions. The bakery and habit app requests were run a second time after their first runs showed faults the skill's own checks had missed. Those checks and the skill were fixed, and these are the second runs.
+
+**A logo reveal in two shapes.** "Make a 6 second logo reveal for my design studio, Northlight. Dark and cinematic. I need it as a horizontal 16:9 video for YouTube and a vertical 9:16 one for Reels. MP4s please."
+
+It built the N from three shafts of north light falling into a dark room, then rendered both MP4s at 60 fps, exactly 6 seconds each, with the logo held still for the last 2.5 seconds.
+
+| The opening (1 s) | The end, 16:9 | The end, 9:16 |
+|---|---|---|
+| ![Shafts of light falling](gallery/test-logo-open.jpg) | ![The Northlight logo, wide](gallery/test-logo-wide.jpg) | ![The Northlight logo, tall](gallery/test-logo-tall.jpg) |
+
+**A sneaker launch hero from a cutout.** "Here's a cutout of our new running shoe, the Volt Runner (transparent PNG). Build the hero section for the launch page: the shoe should float in front of giant type, like those premium sneaker drops. It should react to the mouse on desktop and to tilting the phone on mobile."
+
+It used the supplied picture as it was, with the name behind the shoe, a soft shadow under it and a glass panel in front. Each layer moves by its own amount with the mouse or the phone.
+
+| Laptop | Phone |
+|---|---|
+| ![The sneaker hero on a laptop](gallery/test-sneaker-laptop.jpg) | ![The sneaker hero on a phone](gallery/test-sneaker-phone.jpg) |
+
+**A bakery scroll story with no photos.** "I run a small bakery called Maison Crumb. I want a one page scroll story for our website about how we make our croissants, in four steps, that feels 3D and premium like those fancy AI motion sites. It has to work well on phones. I don't have any photos yet."
+
+It didn't try to draw a croissant. The story is the dough itself: a block, then butter sealed in, then nine sheets fanning apart as you scroll, then browning. It also wrote the prompts for four photos, with the page's colours and a slot waiting for each one.
+
+| Laptop, step 3 | Phone, step 3 |
+|---|---|
+| ![The layers step on a laptop](gallery/test-bakery-laptop.jpg) | ![The layers step on a phone](gallery/test-bakery-phone.jpg) |
+
+**Glass cards for a habit app.** "I'm building a habit tracker web app called Ember. Design the first onboarding screen: three cards for the three habits people can pick from (sleep, move, read), and I want the cards to feel like real glass objects that tilt when you move the phone or hover with the mouse. Mobile first."
+
+Each habit's symbol stands just behind its card, sharp where it sticks out and frosted where the glass covers it. The cards tilt up to 10 degrees with the mouse or the phone and settle flat when nothing moves.
+
+| Phone | Laptop |
+|---|---|
+| ![The glass habit cards on a phone](gallery/test-habit-phone.jpg) | ![The glass habit cards on a laptop](gallery/test-habit-laptop.jpg) |
 
 ## The three demos that ship in the skill
 
@@ -25,4 +59,4 @@ Each one is a finished piece in the skill's `recipes/` folder, so your AI can st
 ## For the skill page
 
 * `hero.html` and `hero.png`: the picture at the top of the skill page, made from a frame of the glass pretzel at a squarer size (`gallery/hero-wide.jpg`) and the bike shop hero on a phone.
-* `gallery/`: stills from the demos, each linked to its video on the skill page.
+* `gallery/`: stills from the demos and the test runs.

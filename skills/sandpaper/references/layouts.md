@@ -6,13 +6,13 @@ Read this when you plan a website section, a landing page or the composition of 
 
 Giant type behind the subject, the subject in the middle, small UI in front. See depth.md. Use it for heroes and product reveals.
 
-* Type: 20 to 40% of the viewport height, one or two words, close to the background colour (low contrast). It can sit partly off screen.
+* Type: a font size of 20 to 40% of the viewport height, one or two words, quieter than the ink but plainly readable on its own: at least about 1.5:1 against the ground, because the subject covers part of it. It can sit partly off screen. To fit a word to a width, measure it at a large size (100 px) and scale, never at 1 px: element widths are whole pixels, so a 1 px measurement is off by up to half.
 * Subject: centred or a third in, overlapping the type.
 * Front: a button, a price, a caption, or a second small object breaking the frame.
 
 ## Scroll film (pinned stage with chapters)
 
-The "croissant story" pattern. A tall section (300 to 400vh) holds a sticky full-screen stage, and scroll drives the story while the copy changes. By default the stage is layered 2.5D: its layers move apart, turn a few degrees and rearrange for each step. Scrub a frame sequence only for one moment that needs realistic materials or a turning product.
+A tall section (300 to 400vh) holds a sticky full-screen stage, and scroll drives the story while the copy changes. By default the stage is layered 2.5D: its layers move apart, turn a few degrees and rearrange for each step. Scrub a frame sequence only for one moment that needs realistic materials or a turning product.
 
 * **Copy waits for the layers.** While the stage rearranges between chapters, the moving layers must not pass over readable copy. Bring the next chapter's copy in only once the layers have cleared its side, or keep the copy on a pane in front of them.
 * **Chapters:** 3 to 5. Number them (01, 02...) only when the story is a real sequence, like steps in making something. Each has a short imperative headline ("Fold the butter."), one or two lines of copy, and its own range of scroll.

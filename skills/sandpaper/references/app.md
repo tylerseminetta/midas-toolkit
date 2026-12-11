@@ -23,6 +23,7 @@ Apps are used every day, so the depth must be quiet. A landing page can show off
 * With no pointer over a card, follow the phone's tilt at half strength, so the whole screen feels alive.
 * Rest at `transform: none` so text is sharp when nothing moves.
 * Keep a pressed state that doesn't depend on tilt, for accessibility.
+* `sp.tilt(cards, { max: 9, lift: 12, ambient: 0.5 })` does all of this: style `.sp-pressed`, and use `--sp-gx`, `--sp-gy` for the glare.
 
 ## Shader backgrounds
 
