@@ -4,9 +4,9 @@ Read this when the output is a video: a logo reveal, a product turntable, a soci
 
 ## The house style for video
 
-This is the default for every product, brand, logo and personal animation video. Use something else only when the user asks for it: three.js, a shader, lifelike 3D, or footage.
+This is the default for every product, brand, logo and personal animation video. Use something else only when the user asks for it (a shader, lifelike 3D, or footage), or when the subject is a thing with no photo of it: an object, a creature, a cell. That subject is real glass in 3D space on the Scene engine (SKILL.md, "What the subject is decides how it's built"); the timing and pacing rules here still apply.
 
-**The look: modern 2.5D, not lifelike.** Flat, sharp vector shapes (SVG and CSS) sit on layers in real CSS 3D space. Depth comes from the space, not from 3D models:
+**The look for type, logos and diagrams: modern 2.5D, not lifelike.** Flat, sharp vector shapes (SVG and CSS) sit on layers in real CSS 3D space. Depth comes from the space, not from 3D models:
 * `perspective` on the stage, with each layer at its own `translateZ`
 * gentle rotations: a few degrees, never a spin
 * soft layered shadows: two or three stacked shadows, not one hard one

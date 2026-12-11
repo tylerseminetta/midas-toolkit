@@ -2,9 +2,17 @@
 
 Real output of [Sandpaper](../../skills/sandpaper/README.md). The businesses in them are made up. The videos here are shrunk to 1280x720 to keep the repo light; Sandpaper renders them at 1920x1080 and 60 fps.
 
-## Four test requests
+## Five test requests
 
-Each picture below is a real run: a fresh AI with the skill installed, given the request word for word, with nobody to answer its questions. The bakery and habit app requests were run a second time after their first runs showed faults the skill's own checks had missed. Those checks and the skill were fixed, and these are the second runs.
+Each picture below is a real run: a fresh AI with the skill installed, given the request word for word, with nobody to answer its questions. The bakery, habit app and neuron requests were run a second time after their first runs showed faults. The skill and its checks were fixed, and these are the second runs.
+
+**Neurons firing, as glass in space.** "Make me an short looped animation of neurons firing in a brain for a neurology website"
+
+The first run drew a flat outline of a brain with glowing lines. The skill now builds any subject that is a thing as real glass in 3D space, and the second run made glass nerve cells: one sharp near the lens, others soft behind it, light gathering inside each cell and running down its fibre to the next. On an upright phone it stands the chain on end. It's a seamless 12 second loop.
+
+| Laptop | Phone |
+|---|---|
+| ![Glass nerve cells firing in dark space](gallery/test-neurons-laptop.jpg) | ![The same cells standing upright on a phone](gallery/test-neurons-phone.jpg) |
 
 **A logo reveal in two shapes.** "Make a 6 second logo reveal for my design studio, Northlight. Dark and cinematic. I need it as a horizontal 16:9 video for YouTube and a vertical 9:16 one for Reels. MP4s please."
 
@@ -38,9 +46,14 @@ Each habit's symbol stands just behind its card, sharp where it sticks out and f
 |---|---|
 | ![The glass habit cards on a phone](gallery/test-habit-phone.jpg) | ![The glass habit cards on a laptop](gallery/test-habit-laptop.jpg) |
 
-## The three demos that ship in the skill
+## The four demos that ship in the skill
 
 Each one is a finished piece in the skill's `recipes/` folder, so your AI can start from it instead of a blank page.
+
+**Glass nerve cells.** A 12 second loop with no words: glass nerve cells firing in dark space, seen through one lens. Light gathers in the near cell until it flares, then runs down its fibre to the next cell. Far cells and specks of light open into soft discs. On an upright screen the chain stands on end, and phones get a lighter version of the same lens blur.
+
+* `glass-neurons.mp4`: the loop.
+* `gallery/glass-neurons.jpg` and `gallery/glass-neurons-phone.jpg`: one frame, wide and on a phone.
 
 **A glass pretzel.** A 12 second loop with no words, where the last frame meets the first. The pretzel is real glass in three.js, bending a dark bar and a mustard disc behind it. It leans in a slow circle so it never turns edge on.
 

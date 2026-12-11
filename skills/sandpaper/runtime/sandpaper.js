@@ -311,7 +311,9 @@
     sp.remeasure = () => measure();
 
     // ---- tier
-    sp.tier = RENDER ? 3 : o.tier != null ? o.tier : guessTier(); el.dataset.tier = sp.tier;      // [data-tier="0"], [data-tier="1"]: CSS can drop costly finishes such as backdrop blur
+    // A tier can be forced, to look at the picture a phone (2) or a slow machine (1) gets: the renderer's --tier flag, or ?sp-tier=2 on the page's address by hand.
+    const askedTier = RENDER && RENDER.tier != null ? RENDER.tier : root.__SANDPAPER_TIER__ != null ? root.__SANDPAPER_TIER__ : (/[?&]sp-tier=([0-3])\b/.exec(root.location.search) || [])[1];
+    sp.tier = askedTier != null ? clamp(Math.round(+askedTier), 0, 3) : RENDER ? 3 : o.tier != null ? o.tier : guessTier(); el.dataset.tier = sp.tier;      // [data-tier="0"], [data-tier="1"]: CSS can drop costly finishes such as backdrop blur
     const maxTier = sp.tier;
     sp.setTier = function (n) { n = clamp(Math.round(n), 0, 3); if (n === sp.tier) return; sp.tier = n; el.dataset.tier = n; governorScale = SAFARI ? 0.78 : 1; measure(); sp.emit('tier', n); sp.invalidate(); };
     // pick({ 3: high, 2: mid, 1: low }): a value by tier, falling back to the next lower one given

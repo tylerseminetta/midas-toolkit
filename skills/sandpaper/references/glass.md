@@ -1,8 +1,8 @@
 # Glass, gloss and liquid motion: the house finish
 
-Read this for any default (2.5D) piece, live or video. Sandpaper's default is layered 2.5D with chosen fonts, finished in glass and gloss and moved with fluid, liquid motion. Two rules never bend: text stays sharp, and only `transform` and `opacity` are animated.
+Read this for any layered (2.5D) piece, live or video: interfaces, type and diagrams. They're built with chosen fonts, finished in glass and gloss and moved with fluid, liquid motion. Two rules never bend: text stays sharp, and only `transform` and `opacity` are animated.
 
-**This file is about the glass finish on flat layers, not about glass objects.** If the subject itself is made of glass ("a glass pretzel", "a glass logo", "a crystal ball"), don't draw it with strokes, gradients and a sheen: it comes out as a neon outline. Use the Scene engine's real glass, which bends what's behind it, and start from `recipes/glass-object/`.
+**This file is about the glass finish on flat layers, not about glass objects.** If the subject itself is made of glass ("a glass pretzel", "a glass logo", "a crystal ball"), don't draw it with strokes, gradients and a sheen: it comes out as a neon outline. Use the Scene engine's real glass, which bends what's behind it. Any subject that is a thing gets this, glass or not in the brief: start from `recipes/glass-in-space/` for anything grown or organic and `recipes/glass-object/` for one made object. Their READMEs carry what makes Scene glass read: a room brighter than the dark for it to reflect, thickness to match the part's real size, solid bright light inside, and no glass seen through other glass.
 
 ## Glass panels
 

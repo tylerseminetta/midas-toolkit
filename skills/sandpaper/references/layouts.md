@@ -12,7 +12,7 @@ Giant type behind the subject, the subject in the middle, small UI in front. See
 
 ## Scroll film (pinned stage with chapters)
 
-A tall section (300 to 400vh) holds a sticky full-screen stage, and scroll drives the story while the copy changes. By default the stage is layered 2.5D: its layers move apart, turn a few degrees and rearrange for each step. Scrub a frame sequence only for one moment that needs realistic materials or a turning product.
+A tall section (300 to 400vh) holds a sticky full-screen stage, and scroll drives the story while the copy changes. Unless its subject is a thing in glass (a Scene), the stage is layered 2.5D: its layers move apart, turn a few degrees and rearrange for each step. Scrub a frame sequence only for one moment that needs realistic materials or a turning product.
 
 * **Copy waits for the layers.** While the stage rearranges between chapters, the moving layers must not pass over readable copy. Bring the next chapter's copy in only once the layers have cleared its side, or keep the copy on a pane in front of them.
 * **Chapters:** 3 to 5. Number them (01, 02...) only when the story is a real sequence, like steps in making something. Each has a short imperative headline ("Fold the butter."), one or two lines of copy, and its own range of scroll.

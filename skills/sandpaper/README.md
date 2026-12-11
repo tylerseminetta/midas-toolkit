@@ -50,13 +50,17 @@ flowchart LR
 
 ## See it in action
 
-**Four test requests, run for real.** A fresh AI with the skill got each request word for word, with nobody to answer its questions. More pictures and the exact words are on the [examples page](../../examples/sandpaper/README.md).
+**Five test requests, run for real.** A fresh AI with the skill got each request word for word, with nobody to answer its questions. More pictures and the exact words are on the [examples page](../../examples/sandpaper/README.md).
 
-| "Make a 6 second logo reveal for my design studio, Northlight. Dark and cinematic." | "I want the cards to feel like real glass objects that tilt when you move the phone or hover with the mouse." |
-|---|---|
-| ![The Northlight logo reveal, end frame](../../examples/sandpaper/gallery/test-logo-wide.jpg) | ![Glass habit cards on a phone](../../examples/sandpaper/gallery/test-habit-phone.jpg) |
+| "Make me an short looped animation of neurons firing in a brain for a neurology website" | "Make a 6 second logo reveal for my design studio, Northlight. Dark and cinematic." | "I want the cards to feel like real glass objects that tilt when you move the phone or hover with the mouse." |
+|---|---|---|
+| ![Glass nerve cells firing in dark space](../../examples/sandpaper/gallery/test-neurons-laptop.jpg) | ![The Northlight logo reveal, end frame](../../examples/sandpaper/gallery/test-logo-wide.jpg) | ![Glass habit cards on a phone](../../examples/sandpaper/gallery/test-habit-phone.jpg) |
 
-**Three demos that ship inside the skill.** Each is a finished piece your AI can start from instead of a blank page. The businesses in them are made up.
+**Four demos that ship inside the skill.** Each is a finished piece your AI can start from instead of a blank page. The businesses in them are made up.
+
+| Glass nerve cells firing, as a seamless loop | The same loop on a phone |
+|:---:|:---:|
+| <a href="../../examples/sandpaper/glass-neurons.mp4"><img src="../../examples/sandpaper/gallery/glass-neurons.jpg" width="560" alt="Nerve cells made of clear glass in dark space, the near one sharp with warm light inside it, others soft behind it among soft discs of light"></a> | <img src="../../examples/sandpaper/gallery/glass-neurons-phone.jpg" width="160" alt="The same glass nerve cells standing upright on a phone screen"> |
 
 | A glass pretzel, as a seamless loop | A bike shop hero on a phone |
 |:---:|:---:|
@@ -71,8 +75,8 @@ Click a picture to watch the video. Everything, with what went in: [Sandpaper ex
 ## Options
 
 * **Six looks,** or your brand: `studio` (a clean product shot), `noir` (night and rim light), `aurora` (colored light and glow), `clay` (soft and matte), `chrome` (hard reflections) and `editorial` (warm paper, big serif, cutouts).
-* **Four engines.** Layers is the default: flat shapes in real 3D space. Ask for real 3D and it uses three.js. It can also make shader backgrounds, and scroll films made of frames rendered ahead of time.
-* **Glass objects.** Ask for a thing made of glass, chrome or crystal, like "a glass pretzel", and you get real glass that bends what's behind it.
+* **Four engines.** A subject that is a thing (an object, a creature, a cell) is real glass in three.js, in real 3D space with a lens. Type, interfaces and diagrams are flat layers in real 3D space. It can also make shader backgrounds, and scroll films made of frames rendered ahead of time.
+* **Glass in space.** Ask for a thing, like "neurons firing" or "a glass pretzel", and you get it in real glass that bends what's behind it, in 3D space seen through a lens. Give it a photo and it uses your photo instead.
 * **Recipes:** a change of scene in turning slats or rising bars, a small object that rolls into a gap in a headline, and a glass object. Ask for one by name or describe it.
 * **Video sizes:** 16:9, 9:16, 1:1 and 4:5, at 30 or 60 fps. MP4, GIF or PNG frames, with sharper edges or motion blur if you ask.
 * **Concepts first.** For an open brief like "make it look amazing", it builds two or three short concepts side by side and lets you pick.

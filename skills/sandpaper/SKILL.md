@@ -1,6 +1,6 @@
 ---
 name: sandpaper
-description: Makes visuals that feel 3D and immersive on a flat laptop or phone screen, for websites, app screens, videos and slide-deck clips. By default it builds layered 2.5D work: sharp flat shapes and cutouts on layers in real CSS 3D space, finished in glass and gloss, with fluid, liquid motion. On websites they respond to scroll and the pointer, as heroes and scroll stories. For video it makes 6 to 15 second motion graphics like logo reveals and product animations. When asked, it also builds three.js scenes, shader backgrounds, extruded 3D logos, tilt cards and scroll-scrubbed frame films. It renders sharp 60 fps MP4s and stills with free tools. Use it whenever someone wants something to look 3D, glassy, immersive, premium, cinematic or "like an Apple page", or asks for a hero section, landing page animation, scroll animation, parallax, a three.js scene, a 3D product shot, a logo reveal, motion graphics, tilt or glass effects, an animated app screen, or a clip for a deck, even if they never say "3D".
+description: Makes visuals that feel 3D and immersive on a flat laptop or phone screen, for websites, app screens, videos and slide-deck clips. A subject that is a thing (an object, a creature, a cell) it builds as real glass in real 3D space; interfaces, type and diagrams as sharp glassy layers in CSS 3D space, with liquid motion. On websites they respond to scroll and the pointer, as heroes and scroll stories. For video it makes 6 to 15 second motion graphics like logo reveals and product animations. It also builds shader backgrounds, extruded 3D logos, tilt cards and scroll-scrubbed frame films. It renders sharp 60 fps MP4s and stills with free tools. Use it whenever someone wants something to look 3D, glassy, immersive, premium, cinematic or "like an Apple page", or asks for a hero section, landing page animation, scroll animation, parallax, a three.js scene, a 3D product shot, a logo reveal, motion graphics, tilt or glass effects, an animated app screen, or a clip for a deck, even if they never say "3D".
 ---
 
 # Sandpaper
@@ -9,9 +9,9 @@ Sandpaper makes a flat screen feel like a window into a real space. It gives you
 
 What the user gets, depending on the job:
 
-* **A website section or page:** by default, a live layered 2.5D animation in the page itself, not a video file. It responds to scroll or the pointer, with one memorable moment and everything around it calm. It has a poster and a reduced-motion still.
+* **A website section or page:** a live animation in the page itself, not a video file: its subject in glass in 3D space if it has one, its type and interface on layers. It responds to scroll or the pointer, with one memorable moment and everything around it calm. It has a poster and a reduced-motion still.
 * **An app screen:** tilt cards, a floating device, a shader background, as plain HTML or a React component.
-* **A video:** by default, a 6 to 15 second 2.5D motion graphic: flat vector layers moving through real CSS 3D space with a slow camera move. It's rendered frame by frame at 60 fps to MP4 (plus a master if wanted) in 16:9, 9:16, 1:1 or 4:5, with no dropped frames.
+* **A video:** a 6 to 15 second motion graphic with a slow camera move: its subject in glass in 3D space, or flat vector layers in CSS 3D space for type, logos and diagrams. It's rendered frame by frame at 60 fps to MP4 (plus a master if wanted) in 16:9, 9:16, 1:1 or 4:5, with no dropped frames.
 * **A scroll film (sparingly):** frames rendered offline and scrubbed live, only where realistic materials or a turning product need it.
 * **Deck material:** a short looping clip and a 2x still.
 
@@ -94,7 +94,19 @@ Delivery: one page, about 1.2 MB first load
 
 Use at least four depth cues (`references/depth.md`).
 
-**The default is layered 2.5D, for websites and video, finished in glass and gloss and moved with liquid motion.** Use the Layers engine: flat, sharp SVG and CSS shapes (and photo cutouts) on layers in real CSS 3D space. Depth comes from perspective, translateZ, gentle rotations, soft layered shadows and slight blur on far layers.
+**What the subject is decides how it's built.**
+
+**A thing is real glass in real 3D space.** When the piece has a subject that is a thing (an object, a creature, a cell, a plant, a molecule, a network of anything) and the user hasn't given a photo of it, build it on the Scene engine as glass in space, even if the user never says "3D" or "glass". Flat shapes with gradients, glows and parallax come out as a diagram, however many layers they sit on. What makes it real:
+* **Things at several depths:** one sharp near the lens and off centre, one or two behind it, a few far off, and one close to the lens, half out of frame.
+* **One lens:** depth of field keeps the near one sharp, and far points of light open into soft discs.
+* **Light inside the glass:** solid bright shapes that the glass bends and breaks up.
+* **An eye that travels:** a slow orbit or lean, never a locked camera.
+* **Upright screens:** keep the cast in one group and turn it a quarter turn when the stage is taller than wide, so it fills a phone.
+* **Look at the phone's picture, not only its layout.** Phones draw a cheaper tier: take `stills --size phone --tier 2` as well as the laptop stills.
+
+Start from `recipes/glass-in-space/` for anything grown or organic, and from `recipes/glass-object/` for one made object ("a glass pretzel", "a chrome logo"; swap the material for metal or chrome). Food and products sold on their look still want a photo (see Assets), and a photo or cutout the user gives is used as it is, never redrawn.
+
+**Interfaces, type and diagrams are layered 2.5D,** finished in glass and gloss and moved with liquid motion. Use the Layers engine: flat, sharp SVG and CSS shapes (and photo cutouts) on layers in real CSS 3D space. Depth comes from perspective, translateZ, gentle rotations, soft layered shadows and slight blur on far layers.
 * **Glass:** a few translucent panels in front of real content, with a backdrop blur, a lit top edge and a highlight that follows the viewer.
 * **Gloss:** shapes get a face gradient, a specular highlight, a light rim and one sheen sweep on the subject.
 * **Liquid motion:** soft springs, overlapping arrivals, layers that follow each other with their own lag, and a slow drift. Velocity never jumps.
@@ -102,14 +114,12 @@ Use at least four depth cues (`references/depth.md`).
 
 How to build each, with the CSS, the budgets and the Safari limits, is in `references/glass.md`.
 
-**A thing made of a material is the exception.** When the subject is an object named with what it's made of ("a glass pretzel", "a chrome logo", "a crystal heart", "a knot of liquid metal"), the user wants that material: thick glass that bends what's behind it, like a lens. Flat strokes with gradients and a sheen don't read as glass, however many layers they sit on. Build it on the Scene engine with `S.material('glass')`, starting from `recipes/glass-object/`, even if the user never says "3D". The glass finish above is for flat layers and panels. A glass object is a Scene. Cards, panels, buttons and other UI that should feel like glass are not objects, even when the user says "real glass": they get the glass finish on layers (`references/glass.md`).
-
-Otherwise, use the other engines only for what layers can't do, or when the user asks:
+A page or video can hold both: the subject in glass in a Scene behind, its headline and interface on layers in front. Cards, panels, buttons and other UI that should feel like glass are interface, even when the user says "real glass": they get the glass finish on layers.
 
 | The piece needs | Engine | Template |
 |---|---|---|
-| **Default:** heroes, scroll stories, cards, UI, text, cutouts, motion graphics | **Layers** (2.5D, CSS 3D) | `templates/layers.html` |
-| The subject is an object made of glass, metal, chrome, crystal or liquid, or the user asks for 3D: real geometry, extruded logos, a lifelike product | **Scene** (three.js) | `templates/scene.html`, `recipes/glass-object/` |
+| **A thing with no photo of it:** an object, a creature, a cell, a plant, a molecule, a network. Or the user asks for real 3D models or an extruded logo ("feels 3D" alone is not that) | **Scene** (three.js), in glass | `recipes/glass-in-space/`, `recipes/glass-object/`, `templates/scene.html` |
+| **Interfaces, type and diagrams:** cards and UI (even "real glass" cards), heroes of type, scroll stories, logo reveals. Also the user's own photos and cutouts, and food | **Layers** (2.5D, CSS 3D) | `templates/layers.html` |
 | The user asks for a shader: gradients, fluid, bokeh, depth-map photo parallax | **Shader** (WebGL2) | `templates/shader.html` |
 | Realistic materials or a turning product scrubbed by scroll (sparingly) | **Frames** | `templates/frames.html` |
 
@@ -122,13 +132,13 @@ Otherwise, use the other engines only for what layers can't do, or when the user
 See `references/web.md`.
 
 **Videos:**
-* A 6 to 15 second 2.5D motion graphic with a slow camera move.
+* A 6 to 15 second motion graphic with a slow camera move.
 * The first 2 seconds hold the most striking image or line.
 * The middle shows one idea per scene, with items arriving one after another.
 * The last 2 to 3 seconds hold the logo or call to action still.
 * It must read with the sound off.
 * Vertical for Reels and TikTok, horizontal for YouTube and slides.
-* Plain HTML, CSS and JavaScript only, with no outside libraries, on one timeline at 60 fps. The one exception is a material object (above), which uses the Scene engine and the three.js file that ships in `vendor/`.
+* Plain HTML, CSS and JavaScript only, with no outside libraries, on one timeline at 60 fps. The one exception is a thing in glass (above), which uses the Scene engine and the three.js file that ships in `vendor/`.
 
 The rules and the process are in `references/video.md` under "The house style for video".
 
@@ -141,6 +151,7 @@ Engines layer: a Frames stage with DOM headlines and a grain overlay uses three.
 **Recipes** are tested patterns, each a working demo with a README. Read the README before you use one, and give its demo the brief's own colours (and for the layered ones, its fonts and the glass finish):
 * `recipes/strip-wipe/`: a change of scene in strips, either slats turning like blinds or colour bars rising. For video, or between the steps of a scroll story.
 * `recipes/object-in-sentence/`: a small object stands in for a word in a headline and rolls, drops or pops into its gap. One per page, as its memorable moment.
+* `recipes/glass-in-space/`: glass nerve cells firing in a seamless loop with no words, seen through one lens: a near cell sharp, others soft behind it, light inside the glass. On the Scene engine. Use it for anything grown or organic (cells, roots, coral, jellyfish, a molecule, a network), and change the subject with `S.blob` and `S.limb`.
 * `recipes/glass-object/`: a named thing made of real glass (the demo is a pretzel), leaning in a seamless loop with no words. On the Scene engine. Use it for any "a glass X", and swap the material for metal or chrome objects.
 
 **Open brief? Show concepts first.** When the user hasn't given a clear direction ("make it look amazing"), don't bet everything on one idea. At level 1, build 2 or 3 short concept pages that differ in look, layout or engine. Put them side by side with `node <skill>/scripts/sandpaper.mjs concepts a.html b.html c.html` and let the user pick. At level 2, describe 2 or 3 directions in a line each and ask. Skip this when the brief is already specific. See `references/flow.md`.
@@ -292,7 +303,7 @@ On the stage:
 
 **Other engines, used only when asked for or needed:**
 * **Shader:** `Sandpaper.shader(sp, { fragment, uniforms })`. You write `vec4 image(vec2 p, vec2 uv)`, with the look colours, time, viewer and scroll built in. `#include <noise>`, `<sdf>` and `<ray>` add helpers.
-* **Scene:** `const THREE = await Sandpaper.three(url)`, then `Sandpaper.scene(sp, THREE, { camera: 'window' })`. It gives studio materials (`S.material('glass' | 'chrome' | 'clay' | …)`), shapes (`S.roundedBox`, and `S.tube(points, { radius })` for anything bent from one strand), `S.text`, `S.contactShadow`, `S.haze` and a finish pass. `S.extrudeSVG` and depth of field aren't tested yet, so check them in stills before relying on them.
+* **Scene:** `const THREE = await Sandpaper.three(url)`, then `Sandpaper.scene(sp, THREE, { camera: 'window' })`. It gives studio materials (`S.material('glass' | 'chrome' | 'clay' | …)`), shapes (`S.roundedBox`; `S.tube(points, { radius })` for anything bent from one strand; `S.limb(points, { from, to, lumps })`, a tapering strand for anything grown; `S.blob(radius, { pulls })`, a lumpy ball), `S.text`, `S.contactShadow`, `S.haze` and a finish pass. `S.material('glass', { milk: 0.8 })` is glass that holds a little light, so it shows over a dark ground. Glass spreads anything solid inside a thin part across its width, so draw travelling light and glows as soft additive shapes marked `S.aboveGlass(mesh)`, which the glass doesn't bend. The option `dof: { aperture, blur }` is a lens blur. `S.extrudeSVG` isn't tested yet, so check it in stills before relying on it.
 * **Frames:** `Sandpaper.frames(sp, { manifest })` plays a scrub pack made by `scrub`, loading coarse to fine within a memory budget.
 
 **Render contract.** Every page exposes `window.SANDPAPER = { ready, duration, fps, size, drive, seek(t) }`, and the renderer drives that. Anything that moves must be a pure function of `t` (or of `sp.elapsed` for once-only entrances), so `seek` always draws the same frame. Scroll pages are really scrolled.
@@ -303,8 +314,9 @@ On the stage:
 |---|---|---|
 | `doctor` | Checks Node, ffmpeg and a browser | |
 | `new <layers\|shader\|scene\|frames> <folder>` | Starts a piece from a template | `--recipe <name>` starts from a recipe instead, `--force` |
-| `stills <page>` | Captures stills and a contact sheet, in `.review/` beside the page's folder | `--at 0,2.5,5` `--count` `--size 9:16` `--scale 2` `--reduced` (the reduced motion frame) `--stage` `--scroll-to` `--out` |
+| `stills <page>` | Captures stills and a contact sheet, in `.review/` beside the page's folder | `--at 0,2.5,5` `--count` `--size 9:16` `--scale 2` `--reduced` (the reduced motion frame) `--tier 2` (a phone's picture) `--stage` `--scroll-to` `--out` |
 | `check <page>` | Checks errors, weight, frame time, determinism and the lint | |
+| `poster <page>` | Writes frame 0 as a small JPEG beside the page, for the page to show while it loads | `--size phone` (writes `poster-tall.jpg`) `--at` `--quality` `--out` |
 | `flow <page>` | Checks motion frame by frame | `--loop` |
 | `concepts a b c` | Shows concepts side by side | |
 | `render <page>` | Renders video | `--size` `--fps` `--duration` `--format mp4\|gif\|png` `--supersample` `--motion-blur` `--crf` |

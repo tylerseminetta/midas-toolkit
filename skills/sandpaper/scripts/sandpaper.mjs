@@ -12,6 +12,7 @@
 //   node sandpaper.mjs render page.html                    render the timeline to MP4
 //   node sandpaper.mjs scrub page.html --frames 120        a frame set + manifest + scrubbable MP4 for the Frames engine
 //   node sandpaper.mjs scrub clip.mp4 --frames 120         the same from any video
+//   node sandpaper.mjs poster page.html                    the first frame as a small JPEG beside the page (--size phone for a tall one)
 //   node sandpaper.mjs check page.html                     errors, weight, frame times, reduced motion, determinism, lint
 //   node sandpaper.mjs flow page.html                      every frame read for stutters, flashes, jumps, hard landings, soft rests
 //   node sandpaper.mjs concepts a.html b.html c.html       the same moments of 2 to 6 concepts, one row each, in one sheet
@@ -20,8 +21,11 @@
 //   node sandpaper.mjs preview page.html                   serve the page to open in a browser
 //
 // Shared flags: --size 1920x1080 (or 16:9, 9:16, 1:1, 4:5, 4k, phone)  --out path
+//               --tier 2 (draw as that quality tier: 2 is the picture a phone gets, 1 a slow machine; stills and renders draw tier 3 otherwise)
 // stills: --at 0,1,2 | --count 6   --scale 2 (pixel density)   --reduced (the one still frame a reduced motion visitor sees)
 //         written to .review/<page>-stills beside the page's folder, so review files never ship with the page; --out to choose
+//         (--reduced writes to .review/<page>-reduced, and deletes nothing)
+// poster: --at 0  --quality 78  --out poster.jpg
 // render: --fps 60  --duration 8  --from 0 --to 8  --format mp4|hevc|prores|webm-alpha|gif|png
 //         --supersample 2 (draw at 2x, scale down)  --motion-blur 8 (sub-frames)  --shutter 180
 //         --stage "#id" (stills: scroll this stage into view first)   --scroll-to "footer" (stills: any part of the page, stage or not)
@@ -76,7 +80,7 @@ function reviewDir(html, kind) {
   return path.join(inside ? up : dir, '.review', (name === 'index' ? path.basename(dir) : path.basename(dir) + '-' + name) + sizeTag() + '-' + kind);
 }
 const FX = () => makeFlow({ openPage, peekSize, parseSize, pageArg, opt, num, has, log, rel, die, argv, ffmpegOk, SKILL, reviewDir });
-const COMMANDS = { doctor, new: newPage, stills, render, scrub, check, bundle, preview, flow: () => FX().flow(), concepts: () => FX().concepts() };
+const COMMANDS = { doctor, new: newPage, stills, poster, render, scrub, check, bundle, preview, flow: () => FX().flow(), concepts: () => FX().concepts() };
 if (!COMMANDS[cmd]) { log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n')); process.exit(cmd ? 1 : 0); }
 if (cmd !== 'doctor' && !nodeOk) die(`Node 22 or newer is needed (this is ${process.version}). Install: ${how('node')}`);
 
@@ -205,6 +209,9 @@ async function openBrowser(W, H, scale = 1, { reduced = false, transparent = fal
   on('Network.loadingFailed', (p) => { if (!p.canceled) problems.push('failed to load: ' + (requests.get(p.requestId)?.url || p.errorText)); });
   const setSize = (w, h, s = scale, mob = mobile) => page('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: s, mobile: mob });
   await setSize(W, H);
+  // a phone-sized page is opened as a phone: it has touch and a coarse pointer and no hover, so the page's own device
+  // logic (the quality tier, tilt in place of hover) runs as it would in someone's hand
+  if (mobile) { try { await page('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); } catch { /* an older browser: sized as a phone only */ } }
   if (reduced) await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   if (transparent) await page('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
   if (inject) await page('Page.addScriptToEvaluateOnNewDocument', { source: inject });
@@ -279,7 +286,9 @@ async function openPage(html, W, H, scale, o = {}) {
   const root = serveRoot(html);
   const server = await serve(root);
   const url = `http://127.0.0.1:${server.address().port}/${path.relative(root, html).split(path.sep).map(encodeURIComponent).join('/')}`;
-  const b = await openBrowser(W, H, scale, { ...o, inject: o.live ? null : INJECT({ scale }) });
+  // --tier 2: draw as that quality tier (2 is what a phone gets, 1 a slow machine), to look at its picture and not only its layout
+  const tier = opt('--tier', null) != null ? Math.max(0, Math.min(3, Math.round(Number(opt('--tier'))))) : null;
+  const b = await openBrowser(W, H, scale, { ...o, inject: o.live ? (tier != null ? `window.__SANDPAPER_TIER__ = ${tier};` : null) : INJECT(tier != null ? { scale, tier } : { scale }) });
   await b.page('Page.navigate', { url });
   const t0 = Date.now();
   for (;;) {
@@ -347,6 +356,23 @@ async function scrollToSel(b, sel) {
   const ok = await b.evaluate(`(() => { let n = null; try { n = document.querySelector(${JSON.stringify(sel)}); } catch (e) {} if (!n) return false; n.scrollIntoView({ block: 'start', behavior: 'instant' }); return true; })()`);
   if (!ok) { b.close(); die(`Nothing on the page matches ${sel}. Give a CSS selector, for example --scroll-to "footer" or --scroll-to "#pricing".`); }
 }
+// poster: the first frame as a small JPEG beside the page, for Sandpaper.create({ poster: 'poster.jpg' }). It shows while the
+// scene loads and is all a visitor without WebGL sees, so it is taken at t = 0: the live page then starts from the same picture.
+async function poster() {
+  const html = pageArg();
+  const [W, H] = parseSize(opt('--size', null), peekSize(html) || [1280, 720]);
+  const scale = num('--scale', W < 500 ? 2 : 1), at = num('--at', 0), q = num('--quality', 78);
+  const out = path.resolve(opt('--out', path.join(path.dirname(html), H > W ? 'poster-tall.jpg' : 'poster.jpg')));
+  const p = await openPage(html, W, H, scale, { mobile: W < 500 });
+  await p.seek(at);
+  fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, await p.b.shot('jpeg', q));
+  const kb = fs.statSync(out).size / 1024;
+  log(`poster: ${rel(out)}  (${W * scale}x${H * scale}, t = ${at}, ${kb.toFixed(0)} KB)`);
+  if (kb > 300) log('  note:  over 300 KB. A poster is on screen for a moment: try --quality 65 or a smaller --size.');
+  reportProblems(p.b);
+  p.done(); process.exit(0);
+}
+
 async function stills() {
   const html = pageArg();
   const [W, H] = parseSize(opt('--size', null), peekSize(html) || [1440, 900]);
@@ -361,8 +387,9 @@ async function stills() {
     if (opt('--eval', null)) await p.b.evaluate(opt('--eval', ''));
     if (opt('--stage', null) || to) await scrollToSel(p.b, to || opt('--stage', ''));
     await sleep(900);
-    fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
-    const f = path.join(dir, 'reduced.png'); fs.writeFileSync(f, await p.b.shot('png'));
+    // its own folder, and nothing in it is deleted: the timeline stills of the same page are a different kind and stay
+    const rdir = path.resolve(opt('--out', reviewDir(html, 'reduced'))); fs.mkdirSync(rdir, { recursive: true });
+    const f = path.join(rdir, 'reduced.png'); fs.writeFileSync(f, await p.b.shot('png'));
     log('still: ' + rel(f));
     log(`${W}x${H} at ${scale}x, as a reduced motion visitor sees it: one still frame${opt('--at', null) || opt('--count', null) ? ' (--at and --count are not used here)' : ''}`);
     reportProblems(p.b);
