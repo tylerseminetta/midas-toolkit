@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sandpaper: Layers template</title>
+<!-- The typeface is chosen for the piece, never left to the system. Swap it for the brief's own (see references/taste.md),
+     and for renders that must work offline keep the woff2 files beside the page instead of this link. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&display=swap">
+<style>
+  /* The house style: flat shapes on layers in real CSS 3D space, with a glass finish. Nothing here is a 3D model.
+     Depth comes from four things, all in this file: perspective on the stage, a translateZ for every
+     layer, stacked soft shadows, and a slight blur on the far wall. The gloss is three more: a bright top
+     edge, a darker foot, and one pre-made highlight that slides across each shape. Only transform and
+     opacity ever change over time. */
+  html, body { margin: 0; background: #e9ecdf; }
+  #stage { width: 100vw; height: 100vh; height: 100svh; perspective: var(--p, 1400px); perspective-origin: 50% 45%; }
+
+  /* far wall: big quiet shapes, blurred once so the eye reads them as far away */
+  .far { position: absolute; inset: -10%; filter: blur(3px); pointer-events: none; }
+  .far i { position: absolute; border-radius: 50%; background: color-mix(in srgb, var(--sp-accent2) 13%, var(--sp-bg)); }
+
+  /* the headline is pushed back, behind the shapes. It is sized in the script to span the stage */
+  h1 { position: absolute; left: 50%; top: 30%; margin: 0; white-space: nowrap; font: 700 100px/0.9 var(--sp-display); letter-spacing: -0.03em; color: var(--sp-fg); }
+
+  /* the world: one group that turns a few degrees. Each child sits at its own distance */
+  .world { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+  .world > * { position: absolute; left: 50%; top: 50%; }
+  .shape { width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); margin: calc(var(--h) * var(--u) / -2) 0 0 calc(var(--w) * var(--u) / -2);
+    border-radius: var(--r, 0); overflow: hidden;
+    background: radial-gradient(ellipse 70% 34% at 34% 4%, rgba(255, 255, 255, .32), rgba(255, 255, 255, 0)), linear-gradient(168deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, 0) 52%, rgba(0, 0, 0, .1) 100%), var(--c);      /* a soft highlight near the top edge, and a face a little lighter at the top */
+    /* a bright top edge, a thin rim and a darker foot make the gloss; then three stacked shadows, tight to wide
+       (one hard shadow looks pasted on; three read as light), and a fourth in the shape's own colour */
+    box-shadow: inset 0 calc(var(--u) * .01) 0 rgba(255, 255, 255, .7), inset 0 0 0 1px rgba(255, 255, 255, .3), inset 0 calc(var(--u) * -.014) calc(var(--u) * .02) rgba(0, 0, 0, .18),
+      0 calc(var(--u) * .012) calc(var(--u) * .024) rgba(23, 34, 29, .13), 0 calc(var(--u) * .05) calc(var(--u) * .1) rgba(23, 34, 29, .12), 0 calc(var(--u) * .14) calc(var(--u) * .26) rgba(23, 34, 29, .1),
+      0 calc(var(--u) * .09) calc(var(--u) * .2) color-mix(in srgb, var(--c) 36%, transparent); }
+  /* the highlight: drawn once, then only slid sideways by the script */
+  .shape b { position: absolute; top: -25%; left: -80%; width: 58%; height: 150%; will-change: transform;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .08) 30%, rgba(255, 255, 255, .38) 49%, rgba(255, 255, 255, .12) 58%, rgba(255, 255, 255, 0)); }
+  .arch { --w: 1; --h: 1.46; --c: var(--sp-accent); --r: 50% 50% 5% 5% / 34% 34% 4% 4%; }
+  .arch::after { content: ""; position: absolute; left: 30%; top: 16%; width: 40%; aspect-ratio: 1; border-radius: 50%; background: var(--sp-bg); }      /* a window cut in the paper */
+  .arch::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--sp-bg); opacity: .16; }                           /* air: the farthest shape is washed toward the page */
+  .sun { --w: .96; --h: .96; --c: var(--sp-accent3); --r: 50%; }
+  .sun::after { content: ""; position: absolute; inset: 17%; border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--u) * .05) var(--sp-fg); }
+  .slab { --w: 1.3; --h: .46; --c: var(--sp-accent2); --r: 999px; }
+  .slab::after { content: ""; position: absolute; left: 12%; top: 50%; width: calc(var(--u) * .12); aspect-ratio: 1; margin-top: calc(var(--u) * -.06); border-radius: 50%; background: var(--sp-bg);
+    box-shadow: calc(var(--u) * .2) 0 0 var(--sp-bg), calc(var(--u) * .4) 0 0 var(--sp-bg); }
+  /* small details, nearest the viewer */
+  .dot { width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); margin: calc(var(--s) * var(--u) / -2) 0 0 calc(var(--s) * var(--u) / -2); border-radius: var(--r, 50%);
+    background: radial-gradient(circle at 32% 27%, rgba(255, 255, 255, .95) 0 8%, rgba(255, 255, 255, 0) 30%), radial-gradient(circle at 64% 74%, rgba(255, 255, 255, .36), rgba(255, 255, 255, 0) 52%), var(--c, var(--sp-fg));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), inset 0 -2px 3px rgba(0, 0, 0, .2), 0 2px 5px rgba(23, 34, 29, .18); }      /* glass beads */
+
+  /* words and buttons are ordinary page elements in front: sharp, selectable, readable by everyone */
+  .ui { position: absolute; left: clamp(16px, 4vw, 64px); bottom: max(clamp(16px, 4vw, 56px), env(safe-area-inset-bottom)); max-width: 36ch; padding: 22px 24px 24px; border-radius: 28px;
+    /* a glass panel (references/glass.md): a tint from the look, one fixed backdrop blur that is never animated, a lit
+       top edge and three stacked soft shadows. It sits over the far shapes, so it has something to frost. */
+    overflow: hidden; isolation: isolate; background: color-mix(in oklab, var(--sp-bg) 62%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), inset 0 -1px 0 rgb(0 0 0 / .06), 0 1px 2px rgb(0 0 0 / .06), 0 10px 28px rgb(0 0 0 / .08), 0 28px 70px rgb(0 0 0 / .1); }
+  .ui::before { content: ""; position: absolute; inset: -50%; z-index: -1; pointer-events: none;      /* the sheen: it follows the viewer by transform, under the words */
+    background: radial-gradient(closest-side, rgb(255 255 255 / .28), transparent 70%); transform: translate(calc(var(--sp-vx, 0) * 18%), calc(var(--sp-vy, 0) * 18%)); }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ui { background: color-mix(in oklab, var(--sp-bg) 88%, transparent); } }
+  @media (prefers-reduced-transparency: reduce) { .ui { background: var(--sp-bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  [data-tier="0"] .ui, [data-tier="1"] .ui { background: color-mix(in oklab, var(--sp-bg) 92%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ui p { margin: 0 0 20px; font: 400 clamp(16px, 1.4vw, 20px)/1.5 var(--sp-text); color: var(--sp-fg); text-wrap: pretty; }
+  .ui a { display: inline-block; font: 600 17px/1 var(--sp-text); color: var(--sp-bg); padding: 15px 22px; border-radius: 999px; text-decoration: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--sp-fg) 72%, #fff) 0%, var(--sp-fg) 48%, color-mix(in srgb, var(--sp-fg) 86%, #000) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -2px 4px rgba(0, 0, 0, .35), 0 8px 18px -6px color-mix(in srgb, var(--sp-fg) 55%, transparent); }      /* glossy: lit from above, darker at the foot */
+  .ui a:focus-visible { outline: 2px solid var(--sp-accent); outline-offset: 3px; }
+  @media (max-aspect-ratio: 1/1) { h1 { top: 20%; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="far"><i style="left:6%;top:48%;width:34%;aspect-ratio:1"></i><i style="right:2%;top:4%;width:22%;aspect-ratio:1"></i></div>
+  <h1>Made of layers.</h1>
+
+  <!-- x, y and z are in units of --u (set in the script from the stage size). z is the distance: negative is farther away. r is a turn in degrees. -->
+  <div class="world">
+    <div class="shape arch" data-x="-0.62" data-y="0.02" data-z="-0.5" data-r="-7"><b></b></div>
+    <div class="shape sun" data-x="0.16" data-y="0.2" data-z="0" data-r="0"><b></b></div>
+    <div class="shape slab" data-x="0.72" data-y="0.62" data-z="0.5" data-r="9"><b></b></div>
+    <i class="dot" style="--s:.09;--c:var(--sp-accent)" data-x="1.5" data-y="-0.12" data-z="0.8"></i>
+    <i class="dot" style="--s:.05" data-x="1.05" data-y="-0.9" data-z="0.6"></i>
+    <i class="dot" style="--s:.12;--c:var(--sp-accent2);--r:22%" data-x="-1.55" data-y="-0.2" data-z="0.9"></i>
+    <i class="dot" style="--s:.06;--c:var(--sp-accent3)" data-x="1.75" data-y="0.5" data-z="1.1"></i>
+    <i class="dot" style="--s:.04" data-x="-1.78" data-y="0.42" data-z="0.7"></i>
+  </div>
+
+  <div class="ui">
+    <p>Flat shapes, each at its own distance, with the headline behind them. Move the pointer and the whole picture answers.</p>
+    <a href="#">Get started</a>
+  </div>
+</div>
+
+<script src="../runtime/sandpaper.js"></script>
+<script src="../runtime/type.js"></script>
+<script type="module">
+await Sandpaper.setFonts({ display: 'Fredoka', text: 'Fredoka' });        // loaded before anything is measured or drawn
+
+// One palette, named for the subject: cut paper on a workbench
+const sp = Sandpaper.create({
+  el: '#stage', duration: 8,
+  look: { name: 'cut paper', base: 'studio', palette: { bg: '#e9ecdf', ink: '#17221d', accent: '#f2542d', accent2: '#1c7c6c' }, accent3: '#f4c95d', muted: '#55635b' },
+});
+const { ease: E, clamp } = Sandpaper, TAU = Math.PI * 2, $ = (s) => [...document.querySelectorAll(s)];
+const world = $('.world')[0], head = $('h1')[0], far = $('.far')[0];
+const read = (el, i) => ({ el, gloss: el.querySelector('b'), x: +el.dataset.x, y: +el.dataset.y, z: +el.dataset.z, r: +el.dataset.r || 0, at: 0.25 + i * 0.11 });     // each arrival starts 110 ms after the one before, while that one is still moving
+const shapes = $('.shape').map(read), dots = $('.dot').map((el, i) => read(el, i + 6));
+
+// Everything is sized from one unit, so the composition holds at any stage size
+let u = 280, hw = 0, hh = 0;
+function size() {
+  u = Math.round(Math.min(sp.width * 0.17, sp.height * 0.3));
+  sp.el.style.setProperty('--u', u + 'px'); sp.el.style.setProperty('--p', u * 5 + 'px');
+  head.style.fontSize = '100px'; head.style.fontSize = ((100 * sp.width * 0.9) / (head.offsetWidth * (5 / 6.3))).toFixed(1) + 'px';      // pushed back 1.3 units, it still spans the stage
+  hw = head.offsetWidth / 2; hh = head.offsetHeight / 2;
+  sp.invalidate();
+}
+size(); sp.on('resize', size);
+
+// The headline arrives word by word. Like every move here it is transform and opacity only
+Sandpaper.type.reveal(sp, head, { kind: 'rise', by: 'words', at: 0.05 });
+
+// One timeline. Entrances play once (sp.elapsed); the slow drift is a whole cycle per loop of t, so a
+// rendered video loops with no seam. The same function draws the live page and every rendered frame.
+sp.update((t) => {
+  const e = sp.elapsed, a = (TAU * t) / sp.duration, v = sp.viewer, st = sp.steady;
+  // the camera: the group stays clearly turned, drifts a few degrees, and follows the viewer
+  const ry = -19 + 3 * Math.sin(a) + v.x * 8, rx = 7 - v.y * 5, wide = sp.aspect > 1;
+  far.style.transform = `translate3d(${(v.x * u * 0.04).toFixed(2)}px,${(v.y * u * 0.03).toFixed(2)}px,0)`;
+  // The headline is text to read, so it follows sp.steady (the pointer or tilt, without the idle drift) and is
+  // centred in whole pixels: left alone, it comes to a full stop and stays sharp. The shapes keep drifting.
+  const hx = -hw + st.x * u * 0.08, hy = -hh + st.y * u * 0.05;
+  head.style.transform = sp.steadySettled ? `translate3d(${Math.round(hx)}px,${Math.round(hy)}px,${Math.round(-1.3 * u)}px)` : `translate3d(${hx.toFixed(2)}px,${hy.toFixed(2)}px,${Math.round(-1.3 * u)}px)`;
+  world.style.transform = `translate3d(${Math.round(wide ? 0.4 * u : 0)}px,${Math.round(0.24 * u)}px,0) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
+  for (const s of shapes) {
+    const p = E.spring(clamp((e - s.at) / 1.0), 0.16), float = Math.sin(a + s.x * 3);      // a soft spring over a second, then each shape floats on its own beat, like something in liquid
+    const k = clamp((e - s.at - 0.5) / 0.3), sq = 0.03 * Math.sin(Math.PI * k) * (1 - k);    // it lands with a slight squash that relaxes over 0.3 s, and comes back to exactly its own shape
+    s.el.style.transform = `translate3d(${Math.round(s.x * u)}px,${(Math.round(s.y * u) + (1 - p) * 1.1 * u + float * 0.028 * u).toFixed(2)}px,${Math.round(s.z * u)}px) rotateZ(${(s.r - (1 - p) * 14 + float * 1.1).toFixed(3)}deg)` + (sq > 0.0005 ? ` scale(${(1 + sq).toFixed(4)},${(1 - sq).toFixed(4)})` : '');
+    s.el.style.opacity = clamp((e - s.at) / 0.25).toFixed(3);
+    // one sweep of light on arrival; then the highlight rests on the shape and follows the viewer
+    s.gloss.style.transform = `translateX(${(clamp((0.46 + 0.07 * Math.sin(a + s.x * 2) + v.x * 0.3) * E.soft(clamp((e - s.at - 0.3) / 1.1))) * 330).toFixed(1)}%) skewX(-14deg)`;
+  }
+  for (const d of dots) {
+    const p = E.spring(clamp((e - d.at) / 0.7), 0.35);
+    d.el.style.transform = `translate3d(${Math.round(d.x * u)}px,${(d.y * u + Math.sin(a + d.x * 2) * 0.03 * u).toFixed(2)}px,${Math.round(d.z * u)}px) scale(${Math.max(0.0001, p).toFixed(4)})`;
+  }
+});
+</script>
+</body>
+</html>

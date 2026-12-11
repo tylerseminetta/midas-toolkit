@@ -42,6 +42,7 @@ Read the `agent.md` in the skill's folder. The frontmatter has its name and desc
 * [midas-touch](skills/midas-touch/SKILL.md): Midas Touch, which finds routines the user repeats and suggests what to automate, ranked by easy wins and time saved. Suggests only, and builds after a yes.
 * [chamberlain](skills/chamberlain/SKILL.md): Chamberlain, a chief of staff across all the user's projects: daily and weekly briefs, top moves, session briefs and wrap ups, research. Advises only.
 * [herald](skills/herald/SKILL.md): Herald, an ad campaign manager for small budgets: plan, ads, tracking and weekly reviews. Advises only, and never spends money or touches ad accounts.
+* [sandpaper](skills/sandpaper/SKILL.md): Sandpaper, which makes visuals that feel 3D on a flat screen: layered website heroes, scroll stories, app screens and short motion graphics, finished in glass, with a renderer for 60 fps MP4s and checks for smoothness and speed.
 
 ## Agents
 

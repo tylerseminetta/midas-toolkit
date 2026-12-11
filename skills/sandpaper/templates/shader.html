@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sandpaper: Shader template</title>
+<!-- The typeface is chosen for the piece, never left to the system. Swap it for the brief's own (see references/taste.md),
+     and for renders that must work offline keep the woff2 files beside the page instead of this link. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@300..800&display=swap">
+<style>
+  html, body { margin: 0; background: #060714; }
+  #stage { width: 100vw; height: 100vh; height: 100svh; }
+  /* text is DOM over the canvas: always sharp, selectable and read by screen readers */
+  .copy { position: absolute; inset: 0; z-index: 2; display: grid; align-content: end; padding: clamp(24px, 6vw, 88px); pointer-events: none; }
+  .copy h1 { margin: 0; font: 700 clamp(40px, 7.4vw, 118px)/0.98 var(--sp-display); letter-spacing: -0.045em; text-wrap: balance; }
+  .copy p { margin: 18px 0 0; max-width: 34ch; font: 400 clamp(15px, 1.5vw, 20px)/1.45 var(--sp-text); color: var(--sp-muted); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="copy" data-depth="0.5">
+    <h1>Depth, drawn<br>by one shader.</h1>
+    <p>Move the pointer. The glass is the screen; everything else sits behind it.</p>
+  </div>
+</div>
+
+<script src="../runtime/sandpaper.js"></script>
+<script src="../runtime/shader.js"></script>
+<script type="module">
+await Sandpaper.setFonts({ display: 'Sora', text: 'Sora' });     // the look's type, loaded before anything is drawn
+const sp = Sandpaper.create({ el: '#stage', look: 'aurora', duration: 12, viewer: { tiltAt: 'top' } });      // the iPhone "Tilt to explore" chip goes at the top, clear of the copy at the bottom
+
+Sandpaper.shader(sp, {
+  tonemap: true,                       // image() returns linear light; the engine tone maps it
+  camera: [0.5, 0.32, 3.4],            // how far the eye travels in x and y, and its distance from the glass
+  fragment: `
+#include <noise>
+#include <sdf>
+// The scene: three soft shapes at different depths behind the glass, over a floor.
+float map(vec3 p){
+  float t = uTime * TAU / 12.;                                    // one full cycle per loop, so it loops cleanly
+  vec3 a = p - vec3(-.55 + .08 * sin(t), .10 + .10 * sin(t + 1.), -1.1);
+  vec3 b = p - vec3(.75, -.18 + .12 * sin(t + 2.5), -2.2);
+  vec3 c = p - vec3(.05 + .25 * cos(t), .55 + .06 * sin(t * 2.), -3.4);
+  float d = sdSphere(a, .62);
+  d = smin(d, sdSphere(a - vec3(.55 * cos(t), .35 * sin(t), .2), .34), .45);
+  b.xy *= rot(.5 + t * .5); b.yz *= rot(.7);
+  d = min(d, sdTorus(b, vec2(.55, .2)));
+  c.xz *= rot(t); c.xy *= rot(.6);
+  d = min(d, sdRoundBox(c, vec3(.42), .14));
+  return min(d, p.y + 1.05);                                      // the floor
+}
+#include <ray>
+vec3 sky(vec3 rd){                                                // what the shapes reflect: a soft studio made of the look's colours
+  vec3 col = mix(toLinear(uBg), toLinear(uBg2), sat(rd.y * .5 + .5));
+  col += toLinear(uAccent) * 2.2 * pow(sat(dot(rd, normalize(vec3(-.6, .7, .4)))), 6.);
+  col += toLinear(uAccent2) * 1.6 * pow(sat(dot(rd, normalize(vec3(.8, .25, .2)))), 10.);
+  col += toLinear(uAccent3) * 1.2 * pow(sat(dot(rd, normalize(vec3(.1, -.5, .9)))), 8.);
+  return col;
+}
+vec4 image(vec2 p, vec2 uv){
+  vec3 ro, rd; spCamera(p, ro, rd);
+  float far = 14., t = spMarch(ro, rd, far);
+  vec3 bg = sky(rd) * .55, col = bg;
+  if (t < far){
+    vec3 pos = ro + rd * t, n = spNormal(pos), l = normalize(vec3(-.5, .9, .6));
+    bool floor_ = pos.y < -1.04;
+    float sh = spShadow(pos + n * .01, l, 9.), ao = spAO(pos, n);
+    float fres = pow(1. - sat(dot(n, -rd)), 4.);
+    vec3 base = floor_ ? toLinear(uBg2) * .9 : mix(toLinear(uAccent), toLinear(uAccent3), sat(n.y * .5 + .5 + .25 * sin(pos.z)));
+    col = base * (.18 + .9 * sat(dot(n, l)) * sh) * ao;                       // diffuse with soft shadow and ambient occlusion
+    col += sky(reflect(rd, n)) * (floor_ ? .10 : .22 + .7 * fres) * ao;      // reflection, strongest at glancing angles
+    col += vec3(1.) * pow(sat(dot(reflect(rd, n), l)), 60.) * sh * (floor_ ? 0. : 1.2);   // a highlight that moves as you move
+    col = mix(col, bg, 1. - exp(-.012 * t * t));                              // haze: far things fade toward the air colour
+  }
+  return vec4(col, 1.);
+}`,
+});
+
+// the copy floats in front of the glass
+sp.layers({ strength: 18 });
+</script>
+</body>
+</html>

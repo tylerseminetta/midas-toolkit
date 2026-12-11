@@ -1,0 +1,8 @@
+{
+  "count": 36,
+  "width": 960,
+  "height": 540,
+  "duration": 10,
+  "pattern": "f_%04d.jpg",
+  "poster": "poster.jpg"
+}

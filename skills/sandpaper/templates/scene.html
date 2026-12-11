@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sandpaper: Scene template</title>
+<!-- The typeface is chosen for the piece, never left to the system. Swap it for the brief's own (see references/taste.md),
+     and for renders that must work offline keep the woff2 files beside the page instead of this link. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<style>
+  html, body { margin: 0; background: #f3f4f6; }
+  #stage { width: 100vw; height: 100vh; height: 100svh; }
+  /* UI sits in front of the 3D as real DOM: sharp at any zoom, selectable, read by screen readers */
+  .ui { display: grid; grid-template-rows: auto 1fr auto; padding: clamp(20px, 4vw, 56px); pointer-events: none; }
+  .ui > * { pointer-events: auto; }
+  .bar { display: flex; justify-content: space-between; align-items: center; font: 600 15px/1 var(--sp-text); letter-spacing: -0.01em; }
+  .bar span:last-child { color: var(--sp-muted); font-weight: 500; }
+  .foot { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
+  .foot p { margin: 0; max-width: 30ch; font: 400 clamp(15px, 1.35vw, 19px)/1.45 var(--sp-text); color: var(--sp-muted); }
+  .foot a { font: 600 15px/1 var(--sp-text); color: var(--sp-bg); background: var(--sp-fg); padding: 15px 20px; border-radius: 999px; text-decoration: none; white-space: nowrap; }      /* 45 px tall: a full touch target */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <h1 class="sr">Sandpaper</h1>            <!-- the visible headline is drawn inside the scene so the glass can bend it -->
+  <div class="ui sp-front">
+    <div class="bar" data-depth="0.6"><span>Sandpaper</span><span>Scene engine</span></div>
+    <div></div>
+    <div class="foot" data-depth="0.9">
+      <p>The headline sits behind the glass, the glass bends it, and this text floats in front. Three planes of depth.</p>
+      <a href="#">Get started</a>
+    </div>
+  </div>
+</div>
+
+<script src="../runtime/sandpaper.js"></script>
+<script src="../runtime/scene.js"></script>
+<script type="module">
+await Sandpaper.setFonts({ display: 'Archivo', text: 'Archivo' });     // the look's type, loaded before anything is drawn
+const sp = Sandpaper.create({ el: '#stage', look: 'studio', duration: 10, viewer: { tiltAt: 'top' } });      // the iPhone "Tilt to explore" chip goes at the top, clear of the copy at the bottom
+
+sp.scene(async (sp) => {
+  const THREE = await Sandpaper.three('../vendor/three.module.min.js');   // local copy first, CDN if it is missing
+  const S = Sandpaper.scene(sp, THREE, { frame: [7, 4], fov: 26, background: true });
+  const TAU = Math.PI * 2;
+
+  // back plane: the headline, 2.4 units behind the glass
+  const title = S.add(S.text('Sandpaper', { height: 1.55, weight: 800, backdrop: true }));
+  title.position.set(0, 0.25, -2.4);
+
+  // middle plane: the subject, on the glass
+  const hero = S.add(new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.42, 64, 160), S.material('glass')));
+  const ball = S.add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 64, 48), S.material('chrome')));
+  const pill = S.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.5, 16, 32), S.material('clay', { slot: 'accent3' })));
+
+  S.contactShadow({ y: -1.62, size: 8 });    // pins everything to an unseen floor
+  S.haze();                                  // far things take on the air colour
+
+  // everything below is a pure function of t, so it plays live and renders to video the same way
+  return (t) => {
+    const a = (t / sp.duration) * TAU;        // one turn per loop: the last frame meets the first
+    hero.rotation.set(0.5 + 0.2 * Math.sin(a), 0.6 * Math.sin(a), a * 0.5);
+    hero.position.y = 0.05 + 0.06 * Math.sin(a * 2);
+    ball.position.set(Math.cos(a) * 2.2, 0.55 + 0.25 * Math.sin(a * 2), Math.sin(a) * 1.5);     // orbits through all three planes
+    pill.position.set(Math.cos(a + 2.4) * 2.6, -0.75 + 0.15 * Math.sin(a + 1), Math.sin(a + 2.4) * 1.2 - 0.6);
+    pill.rotation.set(a, 0.5, 0.8 + a);
+  };
+});
+
+sp.layers({ strength: 14 });                  // the UI shifts against the eye, in front of the glass
+</script>
+</body>
+</html>
