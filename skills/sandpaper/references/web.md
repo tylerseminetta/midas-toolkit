@@ -36,7 +36,7 @@ Read this when the output is a website section, a landing page or a Claude.ai pa
 
 ## A live page, in glass and layers
 
-When the page has a subject that is a thing (an object, a creature, a cell) and the user hasn't given a photo of it, that subject is real glass in 3D space on the Scene engine, behind the page's type. A photo or cutout the user gives is used as it is, on layers, and food still wants a photo (SKILL.md, "What the subject is decides how it's built"). Everything else on a Sandpaper website is layered 2.5D. Flat, sharp SVG and CSS shapes and photo cutouts sit on layers in real CSS 3D space, and they move live in the page as people scroll or move the pointer. It's never a video file standing in for an animation.
+When the page has a subject that is a thing (an object, a creature, a cell) and the user hasn't given a photo of it, that subject is a real object in 3D space on the Scene engine, in the material that suits it, behind the page's type. A photo or cutout the user gives is used as it is, on layers, and food still wants a photo (SKILL.md, "What the subject is decides how it's built"). Everything else on a Sandpaper website is layered 2.5D. Flat, sharp SVG and CSS shapes and photo cutouts sit on layers in real CSS 3D space, and they move live in the page as people scroll or move the pointer. It's never a video file standing in for an animation.
 
 * **One memorable moment per page.** Pick the one thing people should remember: the product separating into its parts, the headline the product sits in front of. Make it the only big motion, and keep everything around it calm: no fade-up on every section, no hover lift on every card.
 * **The hero is the object sandwich.** A large headline behind, the product in the middle, small details in front (a price, a button, a caption). Each layer moves a different amount with the pointer and the scroll (`references/depth.md`).
@@ -81,7 +81,7 @@ Claude.ai pages can load scripts from cdnjs (three.js 0.187.0 is there, core onl
 * Inline the Sandpaper runtime files in `<script>` tags (or use the bundled single file). A page published as several files can also load its own files by relative path, which keeps big frame sets out of the HTML. `bundle page.html --folder out/` builds that folder: relative paths only, frame folders copied, and three.js from cdnjs unless you pass `--offline`.
 * Load three.js from cdnjs, not from an inlined blob: artifact pages may run scripts only inline or from the listed CDNs.
 * Use procedural shapes, or ask the user to upload images: remote images and fetches to other sites are blocked. Frames must be JPEG, PNG or WebP (not AVIF), or the page can't be shared outside the user's organization.
-* Saving a still goes through the downloads capability (see SKILL.md, "Only in Claude"), and the viewer confirms each save. In-page MP4 export isn't built yet; for a video file, work at level 1.
+* Saving goes through the export panel (`runtime/export.js`; SKILL.md, "Only in Claude"), which uses the downloads capability, and the viewer confirms each save. It saves a PNG or an MP4 of what is drawn on the canvas; a Layers page needs level 1 for a file.
 * Tilt is blocked inside the artifact frame on every device tested. Pointer, touch drag and a gentle drift take its place.
 
 ## Hosting

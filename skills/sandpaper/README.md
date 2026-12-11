@@ -54,13 +54,13 @@ flowchart LR
 
 | "Make me an short looped animation of neurons firing in a brain for a neurology website" | "Make a 6 second logo reveal for my design studio, Northlight. Dark and cinematic." | "I want the cards to feel like real glass objects that tilt when you move the phone or hover with the mouse." |
 |---|---|---|
-| ![Glass nerve cells firing in dark space](../../examples/sandpaper/gallery/test-neurons-laptop.jpg) | ![The Northlight logo reveal, end frame](../../examples/sandpaper/gallery/test-logo-wide.jpg) | ![Glass habit cards on a phone](../../examples/sandpaper/gallery/test-habit-phone.jpg) |
+| ![Translucent nerve cells firing in dark space](../../examples/sandpaper/gallery/test-neurons-laptop.jpg) | ![The Northlight logo reveal, end frame](../../examples/sandpaper/gallery/test-logo-wide.jpg) | ![Glass habit cards on a phone](../../examples/sandpaper/gallery/test-habit-phone.jpg) |
 
 **Four demos that ship inside the skill.** Each is a finished piece your AI can start from instead of a blank page. The businesses in them are made up.
 
-| Glass nerve cells firing, as a seamless loop | The same loop on a phone |
+| Nerve cells firing, as a seamless loop | The same loop on a phone |
 |:---:|:---:|
-| <a href="../../examples/sandpaper/glass-neurons.mp4"><img src="../../examples/sandpaper/gallery/glass-neurons.jpg" width="560" alt="Nerve cells made of clear glass in dark space, the near one sharp with warm light inside it, others soft behind it among soft discs of light"></a> | <img src="../../examples/sandpaper/gallery/glass-neurons-phone.jpg" width="160" alt="The same glass nerve cells standing upright on a phone screen"> |
+| <a href="../../examples/sandpaper/neurons.mp4"><img src="../../examples/sandpaper/gallery/neurons.jpg" width="560" alt="Translucent nerve cells in dark space, the near one sharp with warm light running along its fibres, others soft behind it among soft discs of light"></a> | <img src="../../examples/sandpaper/gallery/neurons-phone.jpg" width="160" alt="The same nerve cells standing upright on a phone screen"> |
 
 | A glass pretzel, as a seamless loop | A bike shop hero on a phone |
 |:---:|:---:|
@@ -75,8 +75,8 @@ Click a picture to watch the video. Everything, with what went in: [Sandpaper ex
 ## Options
 
 * **Six looks,** or your brand: `studio` (a clean product shot), `noir` (night and rim light), `aurora` (colored light and glow), `clay` (soft and matte), `chrome` (hard reflections) and `editorial` (warm paper, big serif, cutouts).
-* **Four engines.** A subject that is a thing (an object, a creature, a cell) is real glass in three.js, in real 3D space with a lens. Type, interfaces and diagrams are flat layers in real 3D space. It can also make shader backgrounds, and scroll films made of frames rendered ahead of time.
-* **Glass in space.** Ask for a thing, like "neurons firing" or "a glass pretzel", and you get it in real glass that bends what's behind it, in 3D space seen through a lens. Give it a photo and it uses your photo instead.
+* **Four engines.** A subject that is a thing (an object, a creature, a cell) is a real object in three.js, in real 3D space with a lens, in the material that suits it. Type, interfaces and diagrams are flat layers in real 3D space. It can also make shader backgrounds, and scroll films made of frames rendered ahead of time.
+* **Real things in space.** Ask for a thing, like "neurons firing" or "a glass pretzel", and you get it as a real object in 3D space seen through a lens, in the material that suits it: soft tissue for cells, real glass that bends what's behind it for a glass pretzel. Give it a photo and it uses your photo instead.
 * **Recipes:** a change of scene in turning slats or rising bars, a small object that rolls into a gap in a headline, and a glass object. Ask for one by name or describe it.
 * **Video sizes:** 16:9, 9:16, 1:1 and 4:5, at 30 or 60 fps. MP4, GIF or PNG frames, with sharper edges or motion blur if you ask.
 * **Concepts first.** For an open brief like "make it look amazing", it builds two or three short concepts side by side and lets you pick.
@@ -99,7 +99,7 @@ Click a picture to watch the video. Everything, with what went in: [Sandpaper ex
 | App | How well |
 |---|---|
 | Claude Code | Best. Builds the page, checks it at laptop and phone sizes, checks every frame of the motion and renders MP4s. |
-| Claude.ai | Good for pages. It builds the piece as a page in the chat that you can save stills from. Phone tilt is blocked inside Claude.ai, so a drag and a slow drift stand in. For an MP4 you need Claude Code. |
+| Claude.ai | Good for pages. It builds the piece as a page in the chat, and a 3D or shader piece gets a Save button for a picture or an MP4. A layered page saves no video there, so for that MP4 you need Claude Code. Phone tilt is blocked inside Claude.ai, so a drag and a slow drift stand in. Saving inside a real Claude.ai page is untested so far. |
 | ChatGPT | Not tested yet. It should build pages the same way as Claude.ai. |
 | Codex | Not tested yet. It should work like Claude Code once Node, ffmpeg and a browser are there. |
 
@@ -126,7 +126,7 @@ The first time, it asks about your look and the brief in one message. Then it sh
 | Your AI doesn't seem to know the skill | Start a new chat or session. In Claude.ai, check the skill's switch is on. In Claude Code, the folder should be `~/.claude/skills/sandpaper` with `SKILL.md` inside. |
 | It says Node, ffmpeg or a browser is missing | Run the install line it shows you, then ask again. Until then it can still build the page for you. |
 | Tilting the phone does nothing in Claude.ai | Claude.ai blocks the motion sensors inside its pages. Drag instead, or put the page on a real website, where tilt works. |
-| It says it can't make an MP4 in Claude.ai | Saving video from inside a page isn't built yet. Ask in Claude Code for the MP4. Stills save fine. |
+| It says it can't make an MP4 in Claude.ai | A page can save a video of what's drawn in 3D or with a shader, not of a layered page or of words set over it. Ask in Claude Code for that MP4. |
 | The page feels slow on an old phone | It lowers its own quality on slower devices. If it's still slow, ask for a lighter version. |
 
 ### Remove it

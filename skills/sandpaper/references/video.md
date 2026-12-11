@@ -4,7 +4,7 @@ Read this when the output is a video: a logo reveal, a product turntable, a soci
 
 ## The house style for video
 
-This is the default for every product, brand, logo and personal animation video. Use something else only when the user asks for it (a shader, lifelike 3D, or footage), or when the subject is a thing with no photo of it: an object, a creature, a cell. That subject is real glass in 3D space on the Scene engine (SKILL.md, "What the subject is decides how it's built"); the timing and pacing rules here still apply.
+This is the default for every product, brand, logo and personal animation video. Use something else only when the user asks for it (a shader, lifelike 3D, or footage), or when the subject is a thing with no photo of it: an object, a creature, a cell. That subject is a real object in 3D space on the Scene engine, in the material that suits it (SKILL.md, "What the subject is decides how it's built"); the timing and pacing rules here still apply.
 
 **The look for type, logos and diagrams: modern 2.5D, not lifelike.** Flat, sharp vector shapes (SVG and CSS) sit on layers in real CSS 3D space. Depth comes from the space, not from 3D models:
 * `perspective` on the stage, with each layer at its own `translateZ`
@@ -83,6 +83,7 @@ Compose on a safe area, then let the scene reframe:
 | Format | Use |
 |---|---|
 | MP4 (H.264, yuv420p, CRF 16 to 18, bt709, faststart) | Publishing anywhere. The default |
+| Web MP4 (`--web`: CRF 24, a lighter poster) | A video that ships inside a web page, like a background loop: a 12 s 1080p loop comes to about 4 MB at 30 fps. Write it with `--out` outside the page's folder, then copy in only the MP4, so the master and its poster don't ship with the page |
 | Master (yuv444, or ProRes 4444) | Editing, archiving, colour-critical text |
 | HEVC 10-bit | Smooth gradients at a small size, Apple devices |
 | ProRes 4444 or WebM with alpha | Overlays for an editor (a logo over other footage) |
@@ -113,7 +114,7 @@ DOM text is captured too, because the renderer screenshots the whole page. Still
 
 ## In Claude.ai (no renderer)
 
-In-page MP4 export isn't built yet. In Claude.ai, build the piece as a live page the user can watch and scrub, and save stills through the downloads capability. For the MP4, tell the user it needs the renderer (level 1: Claude Code with Node, ffmpeg and Chrome). Every browser tested, desktop and iPhone, can encode H.264 with WebCodecs faster than real time, so an export panel is planned.
+In Claude.ai, build the piece as a live page the user can watch and scrub, and add the export panel (`runtime/export.js`, `Sandpaper.exporter(sp, { name })`; SKILL.md, "Only in Claude"). It saves an MP4 or a PNG of the timeline at 16:9, 9:16 or 1:1, encoded in the browser with WebCodecs, through the page's downloads capability. It saves only what is drawn on the canvas, so a Scene or Shader piece can save itself; a Layers piece, or words set in HTML over the canvas, need the renderer (level 1: Claude Code with Node, ffmpeg and Chrome). The panel's MP4 is H.264 at 30 fps by default; the renderer's is sharper (2x supersampled, 60 fps), so use it for a final master when you can.
 
 ## Audio
 

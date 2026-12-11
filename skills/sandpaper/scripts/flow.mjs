@@ -217,6 +217,104 @@ const CROWD = `(() => {
 // time it is drawn, so clip at the current scroll to capture what is on screen.
 const onScreen = async (p, W, H, scale) => { const [x, y] = await p.b.evaluate('[scrollX, scrollY]'); return { x, y, width: W, height: H, scale }; };
 
+// SP114: a see-through layer laid over a subject, as a glow drawn across a fibre. Two halves.
+// In the page: a lone element (no words, no children), painted see-through (part opacity, a part-alpha
+// colour or gradient, a blend mode, a blur), over a picture (img, video, canvas, svg, a url() background) and above it in
+// the stacking order, covering at least a quarter of itself there. Glass (backdrop-filter) is the method and never counts;
+// nor do full-stage finishes, the runtime's glare, anything covering most of the screen, a sheen on the surface of a pane
+// that paints (its nearest painted ancestor, when that does not hold the picture), or a dark shadow at a thing's foot.
+const DOM_OVER = `(() => {
+  const VW = innerWidth, VH = innerHeight, out = [], SKIP = '.sp-glare,.sp-finish,.sp-poster,.sp-chip,.sp-tilt-shadow,.sp-ui';
+  const st = document.createElement('style'); st.textContent = '*{pointer-events:auto!important}'; document.head.appendChild(st);
+  try {
+    const area = (r) => Math.max(0, r.width) * Math.max(0, r.height);
+    const hidden = (e, cs) => cs.display === 'none' || cs.visibility === 'hidden';
+    const opac = (e) => { let o = 1; for (let x = e; x && x.nodeType === 1; x = x.parentElement) o *= +getComputedStyle(x).opacity; return o; };
+    const alphas = (s) => [...s.matchAll(/rgba?\\(([^)]+)\\)/g)].map((m) => { const p = m[1].split(/[\\s,\\/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) * (p[3].endsWith('%') ? 0.01 : 1) : 1; });
+    const isPic = (e, cs) => /^(IMG|VIDEO|CANVAS|PICTURE)$/.test(e.tagName) || (e.tagName.toLowerCase() === 'svg' && !e.parentElement.closest('svg')) || /url\\(/.test(cs.backgroundImage);
+    const pics = [], cands = [];
+    for (const e of document.querySelectorAll('body *')) {
+      if (e.closest('svg') && e.tagName.toLowerCase() !== 'svg') continue;
+      const cs = getComputedStyle(e); if (hidden(e, cs)) continue;
+      const r = e.getBoundingClientRect(); if (r.right < 0 || r.bottom < 0 || r.left > VW || r.top > VH || area(r) < 24 * 24) continue;
+      if (isPic(e, cs)) { if (area(r) >= 48 * 48 && opac(e) > 0.5) pics.push([e, r]); continue; }
+      if (e.closest(SKIP) || (e.textContent || '').trim() || e.children.length) continue;      // a lone shape: a pane with parts of its own is a surface
+      if ((cs.backdropFilter && cs.backdropFilter !== 'none') || (cs.webkitBackdropFilter && cs.webkitBackdropFilter !== 'none')) continue;
+      if (area(r) > 0.6 * VW * VH) continue;
+      const grad = /gradient/.test(cs.backgroundImage), bg = alphas(cs.backgroundColor)[0] || 0, shadow = cs.boxShadow !== 'none';
+      if (!(grad || bg > 0.02 || shadow)) continue;                                    // paints nothing of its own
+      const o = opac(e); if (o < 0.03) continue;
+      const part = o < 0.9 || (bg > 0.02 && bg < 0.9) || (grad && (/transparent/.test(cs.backgroundImage) || alphas(cs.backgroundImage).some((a) => a < 0.9)))
+        || cs.mixBlendMode !== 'normal' || /blur/.test(cs.filter) || (shadow && !grad && bg <= 0.02);
+      const why = o < 0.9 ? Math.round(o * 100) + '% opacity' : cs.mixBlendMode !== 'normal' ? cs.mixBlendMode + ' blend' : /blur/.test(cs.filter) ? 'blurred' : grad ? 'a fading gradient' : bg > 0.02 && bg < 0.9 ? 'a see-through colour' : 'a glow';
+      // dark all through (a shadow): only its centre matters, to tell a contact shadow at a thing's foot
+      const cols = [...(cs.backgroundColor + ' ' + cs.backgroundImage + ' ' + cs.boxShadow).matchAll(/rgba?\\(([^)]+)\\)/g)].map((m) => m[1].split(/[\\s,\\/]+/).filter(Boolean).map(parseFloat)).filter((c) => (c.length < 4 || c[3] > 0.02));
+      const dark = cols.length > 0 && cols.every((c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 50);
+      // the surface it belongs to: the nearest ancestor that paints. A sheen inside a glass pane is that pane's own
+      let host = null; for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const c = getComputedStyle(x); if ((alphas(c.backgroundColor)[0] || 0) > 0.02 || /gradient|url\\(/.test(c.backgroundImage)) { host = x; break; } }
+      if (part) cands.push([e, r, why, dark, host]);
+    }
+    const name = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : e.classList[0] ? '.' + e.classList[0] : '');
+    for (const [e, r, why, dark, host] of cands) for (const [s, q] of pics) {
+      if (s.contains(e) || e.contains(s) || (host && !host.contains(s))) continue;    // on its own surface, not over the picture
+      const qh = s.clientHeight || s.offsetHeight || q.height, foot = (q.top + q.bottom + qh) / 2;   // its own height: a turning picture's box grows
+      if (dark && (r.top + r.bottom) / 2 >= foot - 0.1 * qh) continue;                // a shadow at the thing's foot
+      const x0 = Math.max(r.left, q.left, 0), y0 = Math.max(r.top, q.top, 0), x1 = Math.min(r.right, q.right, VW), y1 = Math.min(r.bottom, q.bottom, VH);
+      const inter = Math.max(0, x1 - x0) * Math.max(0, y1 - y0); if (inter < Math.max(0.25 * area(r), 400)) continue;
+      const at = document.elementsFromPoint((x0 + x1) / 2, (y0 + y1) / 2), ie = at.findIndex((x) => e.contains(x)), is = at.findIndex((x) => s.contains(x));
+      if (ie < 0 || is < 0 || ie > is) continue;                                       // not above it where they meet
+      out.push([name(e), name(s), why]); break;
+    }
+  } finally { st.remove(); }
+  return out;
+})()`;
+// In a 3D scene (three.js, seen through its own devtools hook): a see-through light or sprite (unlit, transparent, not
+// the runtime's floor reflection) whose body sits on the surface of a solid lit thing. A light that is one thing's own
+// (S.innerLight) is part of its material and never counts; dust drifting through space touches a surface only now and then.
+const THREE_HOOK = `(() => { if (window.__THREE_DEVTOOLS__) return; const t = new EventTarget(), seen = []; t.addEventListener('observe', (e) => seen.push(e.detail)); window.__THREE_DEVTOOLS__ = t; window.__spThreeSeen = seen; })();`;
+const THREE_WATCH = `(() => { const seen = window.__spThreeSeen || []; window.__spThreePairs = window.__spThreePairs || new Map(); let n = 0;
+  for (const r of seen) if (r && r.domElement && typeof r.render === 'function') { n++; if (r.__spWatched) continue; const f = r.render; r.render = function (s, c) { if (s && s.isScene && c && c.isPerspectiveCamera) window.__spThreePairs.set(s, c); return f.call(this, s, c); }; r.__spWatched = 1; }
+  return n; })()`;
+const SCENE_OVER = `(() => {
+  const pairs = window.__spThreePairs; if (!pairs || !pairs.size) return [];
+  const count = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const [scene, camera] = [...pairs].sort((a, b) => count(b[0]) - count(a[0]))[0];
+  scene.updateMatrixWorld(); camera.updateMatrixWorld();
+  const V3 = scene.position.constructor, M4 = scene.matrixWorld.constructor;
+  const lit = (m) => m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial);
+  const mats = (o) => (Array.isArray(o.material) ? o.material : [o.material]).filter(Boolean);
+  const shown = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
+  const sphere = (g) => { if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere; };
+  const subs = [], ovs = [];
+  scene.traverse((o) => {
+    if (!(o.isMesh || o.isSprite) || !shown(o) || !o.geometry) return;
+    const ms = mats(o);
+    if (o.isMesh && !o.isInstancedMesh && ms.some(lit) && o.geometry.attributes.position) {
+      const bs = sphere(o.geometry), c = bs.center.clone().applyMatrix4(o.matrixWorld), k = o.matrixWorld.getMaxScaleOnAxis();
+      subs.push({ o, c, r: bs.radius * k, k, inv: new M4().copy(o.matrixWorld).invert(), pos: o.geometry.attributes.position, kind: (ms.find(lit).userData.sp || {}).kind || ms.find(lit).type });
+    } else if (ms.length && ms.every((m) => !lit(m) && m.transparent && !(m.map && m.map.isRenderTargetTexture))) ovs.push(o);
+  });
+  const out = [], M = new M4(), P = new V3(), L = new V3(), ndc = new V3();
+  for (const o of ovs) {
+    const bs = sphere(o.geometry), n = o.isInstancedMesh ? o.count : 1, m0 = mats(o)[0]; let vis = 0, on = 0; const kinds = new Set();
+    if (!o.isInstancedMesh && (m0.opacity < 0.02 || (m0.color && m0.color.r + m0.color.g + m0.color.b < 0.003 && m0.blending === 2))) continue;
+    for (let i = 0; i < n; i++) {
+      if (o.isInstancedMesh) { o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); if (o.instanceColor) { const ca = o.instanceColor.array; if (ca[i * 3] + ca[i * 3 + 1] + ca[i * 3 + 2] < 0.003) continue; } } else M.copy(o.matrixWorld);
+      const r = bs.radius * M.getMaxScaleOnAxis(); if (!(r > 1e-4)) continue;
+      P.copy(bs.center).applyMatrix4(M); ndc.copy(P).project(camera); if (Math.abs(ndc.x) > 1.05 || Math.abs(ndc.y) > 1.05 || ndc.z > 1 || ndc.z < -1) continue;
+      vis++;
+      for (const s of subs) {
+        if (P.distanceTo(s.c) > s.r + r) continue;
+        L.copy(P).applyMatrix4(s.inv); const rl = r / s.k, rl2 = rl * rl, a = s.pos.array, st = s.pos.itemSize, step = Math.max(1, Math.floor(s.pos.count / 6000)) * st;
+        let hit = false; for (let j = 0; j < a.length; j += step) { const dx = a[j] - L.x, dy = a[j + 1] - L.y, dz = a[j + 2] - L.z; if (dx * dx + dy * dy + dz * dz < rl2) { hit = true; break; } }
+        if (hit) { on++; kinds.add(s.kind); break; }
+      }
+    }
+    if (vis) out.push([o.uuid, (o.name ? o.name + ' ' : '') + (o.isInstancedMesh ? 'a set of ' + o.count : o.isSprite ? 'a sprite' : 'a mesh') + (m0.blending === 2 ? ' (additive light)' : ' (see-through)'), vis, on, [...kinds]]);
+  }
+  return out;
+})()`;
+
 export function makeFlow(ctx) {
   const { openPage, peekSize, parseSize, pageArg, opt, num, has, log, rel, die, argv, ffmpegOk, SKILL, reviewDir } = ctx;
   const fmtT = (i, fps, from = 0) => (from + i / fps).toFixed(2) + 's';
@@ -736,7 +834,7 @@ export function makeFlow(ctx) {
     const [W, H] = peekSize(html) || [1440, 900];
     const p = await openPage(html, W, H, 1);
     const d = p.info.duration || 0, seen = new Map(), sizes = new Map(), glows = new Map(); let lookFonts = '';
-    const faint = new Map();
+    const faint = new Map(), over = new Map(), lights = new Map();
     for (const f of d ? [0, 0.15, 0.3, 0.5, 0.95] : [0]) {
       await p.seek(d * f);
       for (const g of await p.b.evaluate(GLOW)) if (!glows.has(g[0])) glows.set(g[0], g);
@@ -744,6 +842,10 @@ export function makeFlow(ctx) {
       const f1 = await p.b.evaluate(FAINT);
       if (f1.length && d) { await p.seek(Math.min(d, d * f + 1 / 3)); const f2 = new Map(await p.b.evaluate(FAINT)); for (const [k, cr] of f1) if (f2.has(k) && !faint.has(k)) faint.set(k, Math.max(cr, f2.get(k))); await p.seek(d * f); }
       else for (const [k, cr] of f1) if (!faint.has(k)) faint.set(k, cr);
+      // a see-through layer over a picture counts only at rest: there now, and still there a third of a second later
+      const o1 = await p.b.evaluate(DOM_OVER);
+      if (o1.length) { const o2 = d ? (await p.seek(Math.min(d, d * f + 1 / 3)), await p.b.evaluate(DOM_OVER)) : o1; if (d) await p.seek(d * f);
+        for (const a of o1) { const k = a[0] + ' over ' + a[1]; if (!over.has(k) && o2.some((b) => b[0] === a[0] && b[1] === a[1])) over.set(k, a); } }
       if (f < 0.5) continue;
       const r = await p.b.evaluate(`(async () => {
         await document.fonts.ready;
@@ -772,6 +874,22 @@ export function makeFlow(ctx) {
       lookFonts += r.look;
       keepLargest(sizes, await p.b.evaluate(SIZES(false)));
       for (const x of r.out) { const k = x.first + '|' + x.used + '|' + x.faux; if (!seen.has(k)) seen.set(k, x); }
+    }
+    // SP114 in a 3D scene: open the page again with three.js's devtools hook, so the scene can be read
+    if (await p.b.evaluate('!!(window.Sandpaper && Sandpaper.scene && document.querySelector("canvas"))')) {
+      try {
+        await p.b.page('Page.addScriptToEvaluateOnNewDocument', { source: THREE_HOOK });
+        await p.b.page('Page.reload', {});
+        for (let t0 = Date.now(); Date.now() - t0 < 60000; await new Promise((r) => setTimeout(r, 100))) if (await p.b.evaluate('!!(window.SANDPAPER && window.SANDPAPER.ready === true)').catch(() => false)) break;
+        await p.b.evaluate('window.__spFreeze && window.__spFreeze()');
+        if (await p.b.evaluate(THREE_WATCH)) for (const f of d ? [0.1, 0.3, 0.5, 0.7, 0.9] : [0]) {
+          await p.seek(d * f + (d ? 0.01 : 0)); if (d) await p.seek(d * f);
+          for (const [id, what, vis, on, kinds] of await p.b.evaluate(SCENE_OVER)) {
+            const l = lights.get(id) || { what, vis: 0, on: 0, times: [], kinds: new Set() };
+            l.vis += vis; l.on += on; if (on) l.times.push(d * f); kinds.forEach((k) => l.kinds.add(k)); lights.set(id, l);
+          }
+        }
+      } catch { /* the scene could not be read: the page half still runs */ }
     }
     p.done();
     // SP112 at phone size: two probes a third of a second apart, and a pair counts only if it overlaps in both with
@@ -821,6 +939,18 @@ export function makeFlow(ctx) {
     // SP113: touch targets under 44 px tall at phone size
     const tg = [...targets].filter(([, h]) => h < 43.5).sort((a, b) => a[1] - b[1]);
     rec(tg.length ? null : true, `lint SP113: ${tg.length ? 'small touch targets: ' + tg.slice(0, 4).map(([k, h]) => `${k} at ${Math.round(h)} px tall`).join(', ') + (tg.length > 4 ? ` and ${tg.length - 4} more` : '') : 'every touch target is at least 44 px tall'}`, tg.length ? 'at 390 x 844, under 44 px is hard to hit with a thumb. Make the box at least 44 px tall (padding, or a min-height), even when the text stays small' : '');
+    // SP114: a see-through layer laid over a subject
+    // in a scene, a set of lights counts when it sits on a surface at two or more of the five times, and for 30% or more
+    // of the times one of its lights was in view (dust through the whole depth touches a surface now and then, a glow laid
+    // on a fibre all the time)
+    const on3 = [...lights.values()].filter((l) => l.times.length >= (d ? 2 : 1) && l.on >= 0.3 * l.vis);
+    const ov = [...over.values()].map((a) => `${a[0]} (${a[2]}) over ${a[1]}`);
+    if (on3.length) {
+      const sum = (k) => on3.reduce((n, l) => n + l[k], 0), kinds = [...new Set(on3.flatMap((l) => [...l.kinds]))], times = [...new Set(on3.flatMap((l) => l.times))].sort((a, b) => a - b);
+      const add = on3.every((l) => /additive/.test(l.what));
+      ov.unshift(`in the 3D scene, ${on3.length > 1 ? on3.length + ' sets of ' : ''}${add ? 'added lights' : 'see-through shapes'} sit on the surface of ${kinds.map((k) => /^[aeiou]/.test(k) ? 'an ' + k : 'a ' + k).join(' or ')} thing (${sum('on')} of the ${sum('vis')} seen at ${times.map((t) => t.toFixed(1) + 's').join(', ')})`);
+    }
+    rec(ov.length ? null : true, `lint SP114: ${ov.length ? 'see-through layer over a subject: ' + ov.slice(0, 3).join('; ') + (ov.length > 3 ? ` and ${ov.length - 3} more` : '') : 'nothing see-through laid over a subject'}`, ov.length ? 'a glow or faded shape on top of a thing reads as pasted on. Make the light part of the thing\'s own surface: S.innerLight on its material in a 3D scene; in the page, the element\'s own background, gradient or mask, not a layer above it' : '');
   }
 
   return { flow, concepts, lint };

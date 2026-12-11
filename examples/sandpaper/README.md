@@ -4,15 +4,15 @@ Real output of [Sandpaper](../../skills/sandpaper/README.md). The businesses in 
 
 ## Five test requests
 
-Each picture below is a real run: a fresh AI with the skill installed, given the request word for word, with nobody to answer its questions. The bakery, habit app and neuron requests were run a second time after their first runs showed faults. The skill and its checks were fixed, and these are the second runs.
+Each picture below is a real run: a fresh AI with the skill installed, given the request word for word, with nobody to answer its questions. The bakery and habit app requests were run a second time after their first runs showed faults, and the neuron request four times as Tyler's direction for the look changed. The skill and its checks were fixed each time, and these are the latest runs.
 
-**Neurons firing, as glass in space.** "Make me an short looped animation of neurons firing in a brain for a neurology website"
+**Neurons firing, as real things in space.** "Make me an short looped animation of neurons firing in a brain for a neurology website"
 
-The first run drew a flat outline of a brain with glowing lines. The skill now builds any subject that is a thing as real glass in 3D space, and the second run made glass nerve cells: one sharp near the lens, others soft behind it, light gathering inside each cell and running down its fibre to the next. On an upright phone it stands the chain on end. It's a seamless 12 second loop.
+The first run drew a flat outline of a brain with glowing lines. The skill now builds any subject that is a thing as a real object in 3D space, in the material that suits it. This run (the fourth) made nerve cells of soft, see-through tissue in a dense tangle of fibres, one sharp near the lens and others soft behind it. It chose a calcium green for the firing, the colour neurons flash under a microscope, and each signal is the fibre's own light, not a glow laid over it. On an upright phone it stands the chain on end. It's a seamless 12 second loop.
 
 | Laptop | Phone |
 |---|---|
-| ![Glass nerve cells firing in dark space](gallery/test-neurons-laptop.jpg) | ![The same cells standing upright on a phone](gallery/test-neurons-phone.jpg) |
+| ![Translucent nerve cells firing green in a tangle of fibres](gallery/test-neurons-laptop.jpg) | ![The same cells standing upright on a phone](gallery/test-neurons-phone.jpg) |
 
 **A logo reveal in two shapes.** "Make a 6 second logo reveal for my design studio, Northlight. Dark and cinematic. I need it as a horizontal 16:9 video for YouTube and a vertical 9:16 one for Reels. MP4s please."
 
@@ -50,10 +50,10 @@ Each habit's symbol stands just behind its card, sharp where it sticks out and f
 
 Each one is a finished piece in the skill's `recipes/` folder, so your AI can start from it instead of a blank page.
 
-**Glass nerve cells.** A 12 second loop with no words: glass nerve cells firing in dark space, seen through one lens. Light gathers in the near cell until it flares, then runs down its fibre to the next cell. Far cells and specks of light open into soft discs. On an upright screen the chain stands on end, and phones get a lighter version of the same lens blur.
+**Nerve cells firing.** A 12 second loop with no words: nerve cells of soft, see-through tissue in dark space, seen through one lens. Light gathers in the near cell until it flares, then runs down its fibre to the next cell as the fibre's own glow, with nothing laid over it. Far cells and specks of light open into soft discs. On an upright screen the chain stands on end, and phones get a lighter version of the same lens blur. A Save button lets the page save a picture or an MP4 of itself.
 
-* `glass-neurons.mp4`: the loop.
-* `gallery/glass-neurons.jpg` and `gallery/glass-neurons-phone.jpg`: one frame, wide and on a phone.
+* `neurons.mp4`: the loop.
+* `gallery/neurons.jpg` and `gallery/neurons-phone.jpg`: one frame, wide and on a phone.
 
 **A glass pretzel.** A 12 second loop with no words, where the last frame meets the first. The pretzel is real glass in three.js, bending a dark bar and a mustard disc behind it. It leans in a slow circle so it never turns edge on.
 

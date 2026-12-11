@@ -45,8 +45,48 @@
   // set just above page white, so white type and a white background never streak, only lamps and glints do.
   const STREAK_FS = 'uniform sampler2D tMap; uniform vec2 uTexel; uniform float uHot; varying vec2 vUv; void main(){ vec3 s = vec3(0.); float w = 0.; for (int i = -14; i <= 14; i++){ float f = float(i), k = exp(-f * f / 90.); vec3 c = texture2D(tMap, vUv + vec2(f * uTexel.x * 2.6, 0.)).rgb; float l = dot(c, vec3(.2126, .7152, .0722)); s += c * (max(l - uHot, 0.) / max(l, 1e-4)) * k; w += k; } gl_FragColor = vec4(s / w, 1.); }';
   const BLUR_FS = 'uniform sampler2D tMap; uniform vec2 uDir; varying vec2 vUv; void main(){ vec4 s = texture2D(tMap, vUv) * .227; s += (texture2D(tMap, vUv + uDir * 1.385) + texture2D(tMap, vUv - uDir * 1.385)) * .316; s += (texture2D(tMap, vUv + uDir * 3.231) + texture2D(tMap, vUv - uDir * 3.231)) * .0703; gl_FragColor = s; }';
+  // The lens blur for phones, drawn at half the picture's size. Each pixel takes 16 samples on a disc, and each pixel of
+  // a 4 by 4 block turns and spreads its 16 differently, in a set order (no random turn). The finish pass then averages
+  // whole 4 by 4 blocks, so every disc is built from 256 samples and a bright point opens into a smooth soft disc, with
+  // no grain and no petals.
+  // A sample counts only when its own blur reaches this pixel, so sharp things stay out of the soft ground behind them.
+  // rgb: the blurred picture. a: how far a soft thing in front spills over this pixel.
+  const LENS_FS = () => `
+uniform sampler2D tBlurA, tNear, tDepth; uniform vec2 uRes, uTexel; uniform float uFocus, uAperture, uNear, uFar, uDofR;
+varying vec2 vUv;
+${SP.glsl.common}
+float spDepth(vec2 q){ float d = texture2D(tDepth, q).x; return uNear * uFar / (uFar - d * (uFar - uNear)); }
+float spCoc(float z){ return sat(abs(z - uFocus) / uFocus * uAperture); }
+float spM(vec2 v){ return 2. * v.x + 3. * v.y - 4. * v.x * v.y; }
+void main(){
+  vec2 uv = vUv, asp = vec2(uRes.y / uRes.x, 1.);
+  vec2 ph = mod(floor(gl_FragCoord.xy), 4.); float turn = (4. * spM(mod(ph, 2.)) + spM(floor(ph * .5)) + .5) / 16., spread = (4. * spM(floor(ph * .5)) + spM(mod(ph, 2.)) + .5) / 16.;     // this pixel's place in its 4 by 4 block, two orders
+  float z = spDepth(uv), own = spCoc(z), wide = own, spill = 0., round = 0.;
+  for (int i = 0; i < 4; i++){                                  // on a sharp thing, hold the blur of the ground beside it: the sharp thing itself is drawn from the full picture, and this keeps its colour out of the soft ground at its edge
+    float th = float(i) * 1.5708 + .7854; round = max(round, spCoc(spDepth(uv + vec2(cos(th), sin(th)) * uTexel * 2.)));
+  }
+  wide = max(wide, round * (1. - sat(own * 12.)));
+  for (int i = 0; i < 8; i++){                                  // soft things in front spill over what is behind them
+    float th = float(i) * .7854 + .3927; vec2 q = uv + vec2(cos(th), sin(th)) * asp * uDofR * .55;
+    float zq = spDepth(q); if (zq < z) spill = max(spill, spCoc(zq) * .85);
+  }
+  wide = max(wide, spill);
+  vec3 acc = texture2D(tBlurA, uv).rgb * .02; float ws = .02;
+  // Which copy to read: with a block's samples together about a ninth of the disc's radius apart, the half-size copy
+  // does until the disc is wide, then the quarter-size one. A thin bright line then spreads evenly, with no ghost lines.
+  float ka = sat(log2(max(wide * uDofR * uRes.y * .1, 1.)));
+  for (int i = 0; i < 16; i++){
+    float r = sqrt((float(i) + spread) / 16.), th = float(i) * 2.39996 + turn * 6.2832;
+    vec2 q = uv + vec2(cos(th), sin(th)) * asp * r * wide * uDofR;
+    vec3 c = ka >= 1. ? texture2D(tNear, q).rgb : ka > 0. ? mix(texture2D(tBlurA, q).rgb, texture2D(tNear, q).rgb, ka) : texture2D(tBlurA, q).rgb;
+    float cq = spCoc(spDepth(q));
+    float w = sat((cq - r * wide) * 14. + 1.) * (1. + min(luma(c), 4.) * .3);
+    acc += c * w; ws += w;
+  }
+  gl_FragColor = vec4(acc / ws, spill);
+}`;
   const FINISH_FS = () => `
-uniform sampler2D tScene, tBloom, tNear, tStreak, tDepth, tBlurA, tBlurB;
+uniform sampler2D tScene, tBloom, tNear, tStreak, tDepth, tBlurA, tBlurB, tLens;
 uniform vec2 uRes; uniform vec3 uLeakTint;
 uniform float uTime, uBloom, uHalation, uStreak, uVignette, uGrain, uCA, uLeak, uExposure, uLevels, uFocus, uAperture, uNear, uFar, uOpaque, uHot, uDofR;
 varying vec2 vUv;
@@ -59,7 +99,16 @@ void main(){
   if (uCA > 0.){ float k = uCA * .012 * dot(d, d); s.r = texture2D(tScene, uv + d * k).r; s.b = texture2D(tScene, uv - d * k).b; }   // lens fringing, growing toward the corners
 #ifdef SP_DOF
   float z = spDepth(uv), coc = spCoc(z);                                                      // how far out of focus this pixel is
- #ifdef SP_DOF_TAPS
+ #ifdef SP_DOF_LOW
+  // A phone: the lens blur was made beforehand at half the size (see LENS_FS), where many samples are cheap, and
+  // is laid in here. Its alpha says how far a soft thing in front spills over this pixel.
+  // the average of the 4 by 4 block of lens pixels round the nearest corner: four reads, each halfway between four pixels
+  vec2 lr = vec2(textureSize(tLens, 0)), lc = floor(uv * lr + .5);
+  vec4 lens = (texture2D(tLens, (lc + vec2(1., 1.)) / lr) + texture2D(tLens, (lc + vec2(-1., 1.)) / lr) + texture2D(tLens, (lc + vec2(1., -1.)) / lr) + texture2D(tLens, (lc - vec2(1., 1.)) / lr)) * .25;
+  float wide = max(coc, lens.a);
+  s.rgb = mix(s.rgb, texture2D(tBlurA, uv).rgb, sat(wide * 10.) * (1. - sat((wide - .08) * 7.)));     // barely soft: the half-size copy
+  s.rgb = mix(s.rgb, lens.rgb, sat((wide - .08) * 7.));
+ #elif defined(SP_DOF_TAPS)
   // A lens blur: gather from a disc as wide as this pixel is out of focus. A sample counts only when its own blur
   // reaches this pixel, so a sharp thing never smears into the soft things behind it. Bright points open into discs.
   float rot = hash21(gl_FragCoord.xy) * 6.2832, wide = coc;
@@ -148,7 +197,7 @@ void main(){
     S.haze = (amount = sp.look.haze) => { hazeAmount = amount; scene.fog = amount > 0 ? new T.FogExp2(exact(sp.look.bg), amount * 0.09) : null; return S; };
 
     // ---------------------------------------------------------------- materials that follow the look
-    // glass · metal · chrome · clay · matte · glow. Pass { color } to override the look's accent.
+    // glass · tissue · metal · chrome · clay · matte · glow. Pass { color } to override the look's accent.
     const lookMats = [];
     function tune(m) {
       const k = m.userData.sp, look = sp.look, c = new T.Color(k.color || (k.kind === 'chrome' ? '#ffffff' : look[k.slot || 'accent']));
@@ -157,6 +206,9 @@ void main(){
         // milk (0 to 1): glass that holds a little light, like a living membrane, a jellyfish or frosted ice: a soft sheen at glancing
         // angles and a faint glow of its own tint. In a dark scene clear glass is nearly black; this is what makes it read as a pale body.
         if (k.milk) { m.sheen = Math.min(1, k.milk); m.sheenRoughness = 0.45; m.sheenColor.copy(c); m.emissive.copy(c).multiplyScalar(0.035 * k.milk); m.envMapIntensity = 1.2 + 0.4 * k.milk; } }
+      // tissue: soft, translucent and alive. Light passes through it and comes out blurred, it has a wet sheen and not a
+      // mirror shine, and it holds its own colour. For cells, petals, jellyfish, fruit, skin, wax, frosted or sea glass.
+      else if (k.kind === 'tissue') { const lite = sp.tier <= 1; Object.assign(m, { transmission: lite ? 0 : 0.9, transparent: lite, opacity: lite ? 0.7 : 1, thickness: k.thickness || 0.4, ior: 1.33, roughness: k.roughness != null ? k.roughness : 0.3, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.28, attenuationDistance: k.clear != null ? k.clear : 1.6, sheen: 0.55, sheenRoughness: 0.5, envMapIntensity: 1.05 }); m.color.copy(c); m.attenuationColor.copy(c); m.sheenColor.copy(c); m.emissive.copy(c).multiplyScalar(0.022); }
       else if (k.kind === 'metal') { Object.assign(m, { metalness: 1, roughness: k.roughness != null ? k.roughness : 0.24, envMapIntensity: 1.1 }); m.color.copy(c); }
       else if (k.kind === 'chrome') { Object.assign(m, { metalness: 1, roughness: k.roughness != null ? k.roughness : 0.03, envMapIntensity: 1.3 }); m.color.copy(c); }
       else if (k.kind === 'clay') { Object.assign(m, { metalness: 0, roughness: 0.82, sheen: 0.6, sheenRoughness: 0.5, envMapIntensity: 0.7 }); m.color.copy(c); m.sheenColor.set('#ffffff'); }
@@ -164,7 +216,7 @@ void main(){
       else if (k.kind === 'glow') { m.color.copy(c).multiplyScalar(k.power || 4); }
       m.needsUpdate = true;
       // glass draws everything behind it a second time: ask the stage for fewer pixels while any is in the scene
-      const glassy = sp.tier > 1 && lookMats.concat(m).some((x) => x.userData.sp.kind === 'glass'), scale = glassy ? (sp.tier >= 3 ? 0.46 : 0.6) : 0.75;   // glass: about 1.6 and 1.2 megapixels. Any other 3D scene: 2.6 and 1.5
+      const glassy = sp.tier > 1 && lookMats.concat(m).some((x) => x.userData.sp.kind === 'glass' || x.userData.sp.kind === 'tissue'), scale = glassy ? (sp.tier >= 3 ? 0.46 : 0.6) : 0.75;   // glass: about 1.6 and 1.2 megapixels. Any other 3D scene: 2.6 and 1.5
       if (sp.pixelScale !== scale) { sp.pixelScale = scale; if (sp.remeasure) sp.remeasure(); }
     }
     S.material = function (kind, opts = {}) {
@@ -206,6 +258,23 @@ void main(){
       }
       pos.needsUpdate = nor.needsUpdate = true; g.computeBoundingSphere(); return g;
     };
+    // innerLight(material): the thing itself lights up, along its length. For a signal in a nerve, sap in a stem, current
+    // in a wire, a charge in a tube. Set material.userData.light.color (bright values glow), .at (0 to 1 along the limb
+    // or tube) and .width (in the same measure; a large width lights the whole thing, as for a body). The light is part of
+    // the surface's own shading, brightest where the surface faces you, so it sits in the object and never over it.
+    // .root (a colour) and .rootWidth light the start of a limb as well, for a limb that leaves a lit body: the two then
+    // share one glow across the join while a signal travels further along.
+    S.innerLight = function (m) {
+      const u = { uSpGlow: { value: new T.Color(0, 0, 0) }, uSpAt: { value: new T.Vector2(0.5, 1e3) }, uSpRoot: { value: new T.Color(0, 0, 0) }, uSpRootW: { value: 0.1 } };
+      m.userData.light = { color: u.uSpGlow.value, set at(v) { u.uSpAt.value.x = v; }, get at() { return u.uSpAt.value.x; }, set width(v) { u.uSpAt.value.y = Math.max(v, 1e-4); }, get width() { return u.uSpAt.value.y; }, root: u.uSpRoot.value, set rootWidth(v) { u.uSpRootW.value = Math.max(v, 1e-4); }, get rootWidth() { return u.uSpRootW.value; } };
+      m.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, u);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vSpU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpU = uv.x;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSpU; uniform vec3 uSpGlow, uSpRoot; uniform vec2 uSpAt; uniform float uSpRootW;')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float spD = (vSpU - uSpAt.x) / uSpAt.y, spF = max(dot(normal, normalize(vViewPosition)), 0.); float spR = vSpU / uSpRootW; totalEmissiveRadiance += (uSpGlow * exp(-spD * spD) + uSpRoot * exp(-spR * spR)) * (.2 + .8 * spF * spF); }');
+      };
+      m.customProgramCacheKey = () => 'sp-inner-light-2'; m.needsUpdate = true; return m;
+    };
     // aboveGlass(mesh): draw this mesh only in the finished picture, never in the copy of the scene that glass looks
     // through. For a glow or a light that sits inside or beside glass: left in that copy, a lens-shaped piece of glass
     // spreads it across its whole width, with hard ends. three.js builds that copy in a target that makes mipmaps.
@@ -222,22 +291,31 @@ void main(){
       const curve = new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(p[0], p[1], p[2] || 0)), false, 'centripetal');
       const len = curve.getLength(), n = e.segments || Math.max(24, Math.min(160, Math.ceil((len / r0) * 3))), g = new T.TubeGeometry(curve, n, 1, sides, false);
       const pos = g.attributes.position, P = new T.Vector3(), v = new T.Vector3(), cap = Math.min(0.2, (r1 * 1.5) / len), lumps = e.lumps || 0, seed = e.seed || 1;
-      const rad = (u) => (r1 + (r0 - r1) * Math.pow(1 - u, pow)) * (1 + lumps * SP.noise(u * len * 2.6, seed * 7.31) * Math.min(1, u * 6));
+      const root = e.root || 0, rootLen = e.rootLength || r0 * 2;        // root: the limb swells where it starts (1 doubles it), easing off over rootLength, so it grows out of a body and does not sit on it
+      const rad = (u) => (r1 + (r0 - r1) * Math.pow(1 - u, pow)) * (1 + lumps * SP.noise(u * len * 2.6, seed * 7.31) * Math.min(1, u * 6)) * (1 + root * Math.exp(-Math.pow((u * len) / rootLen, 2)));
       for (let i = 0; i <= n; i++) {
         const u = i / n; curve.getPointAt(u, P);
         let r = rad(u);
         if (u > 1 - cap) r *= Math.sqrt(Math.max(0.0004, 1 - Math.pow((u - (1 - cap)) / cap, 2)));       // the tip closes into a rounded end
         for (let j = 0; j <= sides; j++) { const q = i * (sides + 1) + j; v.fromBufferAttribute(pos, q).sub(P).multiplyScalar(r).add(P); pos.setXYZ(q, v.x, v.y, v.z); }
       }
-      pos.needsUpdate = true; g.computeBoundingSphere(); g.userData.curve = curve; g.userData.radius = rad; return g;
+      pos.needsUpdate = true;
+      // true normals, so swells, lumps and the taper catch the light as shapes. The tube has a seam (its first and last
+      // column are the same points), so those two share one normal.
+      g.computeVertexNormals(); const nor = g.attributes.normal;
+      for (let i = 0; i <= n; i++) { const q0 = i * (sides + 1), q1 = q0 + sides; v.set(nor.getX(q0) + nor.getX(q1), nor.getY(q0) + nor.getY(q1), nor.getZ(q0) + nor.getZ(q1)).normalize(); nor.setXYZ(q0, v.x, v.y, v.z); nor.setXYZ(q1, v.x, v.y, v.z); }
+      g.computeBoundingSphere(); g.userData.curve = curve; g.userData.radius = rad; return g;
     };
     // blob(radius, { pulls }): a soft, lumpy ball, for anything alive or liquid: a cell body, a drop, a pebble, a bud.
     // Each pull is [x, y, z, amount, width]: the surface swells toward that direction by `amount` radii (default 0.6),
     // over `width` radians (default 0.4). Start a limb inside each swell and the two read as one grown shape.
+    // apart (default 1): swells that sit close together add up into one ridge. From 2 to 4 each keeps its own shape,
+    // with a valley between, which is what necks reaching out along separate limbs need.
     S.blob = function (r = 1, e = {}) {
       const g = new T.SphereGeometry(1, e.segments || 72, e.rings || 48), base = e.base != null ? e.base : 1;
       const pulls = (e.pulls || []).map((p) => ({ d: new T.Vector3(p[0], p[1], p[2] || 0).normalize(), k: p[3] != null ? p[3] : 0.6, w: p[4] || 0.4 }));
-      const f = (d) => { let s = base; for (const p of pulls) { const th = Math.acos(Math.max(-1, Math.min(1, d.dot(p.d)))); s += p.k * Math.exp(-(th * th) / (p.w * p.w)); } return r * s; };
+      const apart = e.apart || 1;
+      const f = (d) => { let s = 0; for (const p of pulls) { const th = Math.acos(Math.max(-1, Math.min(1, d.dot(p.d)))); s += Math.pow(Math.abs(p.k) * Math.exp(-(th * th) / (p.w * p.w)), apart) * Math.sign(p.k); } return r * (base + Math.sign(s) * Math.pow(Math.abs(s), 1 / apart)); };
       const pos = g.attributes.position, nor = g.attributes.normal, d = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), p0 = new T.Vector3(), pa = new T.Vector3(), pb = new T.Vector3(), up = new T.Vector3(0, 1, 0), side = new T.Vector3(1, 0, 0), eps = 0.01;
       for (let i = 0; i < pos.count; i++) {
         d.fromBufferAttribute(pos, i).normalize();
@@ -326,16 +404,16 @@ void main(){
     const downMat = mat(DOWN_FS, { tMap: { value: null }, uTexel: { value: new T.Vector2() } });
     const upMat = mat(UP_FS, { tMap: { value: null }, tAdd: { value: null }, uTexel: { value: new T.Vector2() } });
     const streakMat = mat(STREAK_FS, { tMap: { value: null }, uTexel: { value: new T.Vector2() }, uHot: { value: 1.1 } });
-    const fu = {}; for (const n of ['tScene', 'tBloom', 'tNear', 'tStreak', 'tDepth', 'tBlurA', 'tBlurB']) fu[n] = { value: null };
+    const fu = {}; for (const n of ['tScene', 'tBloom', 'tNear', 'tStreak', 'tDepth', 'tBlurA', 'tBlurB', 'tLens']) fu[n] = { value: null };
     for (const n of ['uTime', 'uBloom', 'uHalation', 'uStreak', 'uVignette', 'uGrain', 'uCA', 'uLeak', 'uExposure', 'uLevels', 'uFocus', 'uAperture', 'uNear', 'uFar', 'uOpaque', 'uHot', 'uDofR']) fu[n] = { value: 0 };
     fu.uRes = { value: new T.Vector2() }; fu.uLeakTint = { value: new T.Color() };
-    let finishMat = null, rtScene = null, down = [], up = [], rtStreak = null, builtKey = '';
+    let finishMat = null, lensMat = null, rtLens = null, rtScene = null, down = [], up = [], rtStreak = null, builtKey = '';
     const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(quad, quadCam); };
     function buildTargets(w, h) {
       const usePost = o.post !== false && sp.tier >= 2;
       const keyNow = [w, h, sp.tier, usePost, !!S.dof].join();
       if (keyNow === builtKey) return usePost; builtKey = keyNow;
-      [rtScene, rtStreak, ...down, ...up].forEach((r) => r && r.dispose()); down = []; up = []; rtScene = rtStreak = null;
+      [rtScene, rtStreak, rtLens, ...down, ...up].forEach((r) => r && r.dispose()); down = []; up = []; rtScene = rtStreak = rtLens = null;
       renderer.setSize(w, h, false);
       if (!usePost) return false;
       const opt = { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false };
@@ -346,9 +424,14 @@ void main(){
       rtStreak = new T.WebGLRenderTarget(down[1].width, down[1].height, opt);
       if (finishMat) finishMat.dispose();
       const defs = {}; defs.SP_STREAK = 1;
-      // The lens blur. Tier 3: 28 samples of the half-size picture (48 in a render) and 8 for the spill. Tier 2 (phones): 12 samples of
-      // the quarter-size picture and 4 for the spill, under half the work for each pixel, on fewer pixels. Tier 1: a two-level blur.
-      if (S.dof) { defs.SP_DOF = 1; if (sp.tier >= 2) { const hi = sp.tier >= 3; defs.SP_DOF_TAPS = hi ? (sp.rendering ? 48 : 28) : 12; defs.SP_DOF_SPILL = hi ? 8 : 4; defs.SP_DOF_SRC = hi ? 'tBlurA' : 'tNear'; } }
+      // The lens blur. Tier 3: 28 samples of the half-size picture (48 in a render) and 8 for the spill, for every pixel. Tier 2
+      // (phones): made once at half the size, 16 samples a pixel in a set 4 by 4 order that the finish averages into 256, then laid into the picture: far less work, and
+      // smooth, where a few random samples for every pixel showed as grain. Tier 1: a two-level blur.
+      if (S.dof) {
+        defs.SP_DOF = 1;
+        if (sp.tier >= 3) { defs.SP_DOF_TAPS = sp.rendering ? 48 : 28; defs.SP_DOF_SPILL = 8; defs.SP_DOF_SRC = 'tBlurA'; }
+        else if (sp.tier === 2) { defs.SP_DOF_LOW = 1; rtLens = new T.WebGLRenderTarget(down[0].width, down[0].height, opt); if (!lensMat) lensMat = mat(LENS_FS(), { tBlurA: fu.tBlurA, tNear: fu.tNear, tDepth: fu.tDepth, uRes: fu.uRes, uTexel: { value: new T.Vector2() }, uFocus: fu.uFocus, uAperture: fu.uAperture, uNear: fu.uNear, uFar: fu.uFar, uDofR: fu.uDofR }); }
+      }
       finishMat = mat(FINISH_FS(), fu, defs);
       return true;
     }
@@ -394,12 +477,12 @@ void main(){
       streakMat.uniforms.uHot.value = fu.uHot.value = hot;
       if (p.streak > 0) { streakMat.uniforms.tMap.value = down[1].texture; streakMat.uniforms.uTexel.value.set(1 / down[1].width, 1 / down[1].height); pass(streakMat, rtStreak); }
       fu.tScene.value = rtScene.texture; fu.tBloom.value = acc.texture; fu.tNear.value = down[1].texture; fu.tStreak.value = rtStreak.texture;
-      fu.tBlurA.value = down[0].texture; fu.tBlurB.value = down[2].texture; fu.tDepth.value = rtScene.depthTexture || null;
+      fu.tBlurA.value = down[0].texture; fu.tBlurB.value = down[2].texture; fu.tDepth.value = rtScene.depthTexture || null; fu.tLens.value = rtLens ? rtLens.texture : null;
       fu.uRes.value.set(w, h); fu.uTime.value = t; fu.uLevels.value = down.length;
       fu.uBloom.value = p.bloom; fu.uHalation.value = p.halation; fu.uStreak.value = p.streak > 0 ? p.streak : 0; fu.uVignette.value = p.vignette; fu.uGrain.value = p.grain; fu.uCA.value = p.ca; fu.uLeak.value = p.leak; fu.uExposure.value = p.exposure;
       fu.uLeakTint.value.set(sp.look.accent).lerp(new T.Color(1, 0.62, 0.28), 0.7);
       fu.uOpaque.value = scene.background ? 1 : 0; fu.uNear.value = camera.near; fu.uFar.value = camera.far;
-      if (S.dof) { fu.uFocus.value = S.dof.focus != null ? S.dof.focus : cam.dist; fu.uAperture.value = S.dof.aperture != null ? S.dof.aperture : 1.2; fu.uDofR.value = S.dof.blur != null ? S.dof.blur : 0.02; }   // blur: the widest disc, as a share of the frame's height
+      if (S.dof) { fu.uFocus.value = S.dof.focus != null ? S.dof.focus : cam.dist; fu.uAperture.value = S.dof.aperture != null ? S.dof.aperture : 1.2; fu.uDofR.value = S.dof.blur != null ? S.dof.blur : 0.02; if (rtLens) { lensMat.uniforms.uTexel.value.set(1 / rtLens.width, 1 / rtLens.height); pass(lensMat, rtLens); } }   // blur: the widest disc, as a share of the frame's height
       renderer.setRenderTarget(null); renderer.clear(); pass(finishMat, null);
     };
     sp._draw((t) => S.render(t));

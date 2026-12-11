@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sandpaper recipe · Glass in space</title>
+<title>Sandpaper recipe · Organic in space</title>
 <style>
   html, body { margin: 0; background: #03060c; }
   #stage { width: 100vw; height: 100vh; height: 100svh; }
@@ -13,33 +13,35 @@
 </head>
 <body>
 <!-- No words: the brief was "a looped animation of neurons firing", so the picture is the whole piece. -->
-<div id="stage" role="img" aria-label="Nerve cells made of clear glass, floating in dark space. Warm light gathers in the nearest cell, flares, and runs down a fibre to the next one"></div>
+<div id="stage" role="img" aria-label="Nerve cells of soft, translucent tissue, floating in dark space. Warm light gathers in the nearest cell, flares, and runs down a fibre to the next one"></div>
 
 <script src="../../runtime/sandpaper.js"></script>
 <script src="../../runtime/scene.js"></script>
+<script src="../../runtime/export.js"></script>
 <script type="module">
-// A living subject made of glass, in real space: a near one in focus, others far off and soft, light inside them.
+// A living subject made of soft tissue, in real space: a near one in focus, others far off and soft, light inside them.
 // Everything is placed in three dimensions and seen through one lens, so depth is real: things overlap, the far
 // ones blur and fade, and the eye moves through them. Everything repeats a whole number of times in DUR seconds.
 const DUR = 12, TAU = Math.PI * 2;
-const look = { base: 'noir', name: 'glass-neurons',
+const look = { base: 'noir', name: 'tissue-neurons',
   bg: '#03060c', bg2: '#0c2038',            // deep space, and the far glow in it
   fg: '#eaf3ff',
-  accent: '#bcd9ff',                        // the tint of the glass
+  accent: '#bcd9ff',                        // the tint of the tissue
   accent2: '#ff9a2a',                       // the signal: amber
   accent3: '#62c8ff',                       // cold dust
-  // the room the glass reflects. It is brighter and bluer than the dark you see: glass in a black room is black
+  // the room the tissue reflects. It is brighter and bluer than the dark you see: anything light passes through is black in a black room
   env: { sky: '#2c4f80', key: '#eef6ff', rim: '#9cc6ff', fill: '#31507f', floor: '#0b1626', power: 1.5 },
   post: { exposure: 1.05, bloom: 0.26, halation: 0.45, vignette: 0.42, grain: 0.035, ca: 0.2, streak: 0, leak: 0 } };
 
 const sp = Sandpaper.create({ el: '#stage', look, duration: DUR, still: 6.2, poster: 'poster.jpg',     // the poster is frame 0: `sandpaper.mjs poster`
   // the eye swings slowly round the near cell and leans in and out: whole cycles, so the loop closes
   viewer: { path: (t) => { const a = TAU * t / DUR; return { x: 0.6 * Math.sin(a), y: 0.32 * Math.sin(2 * a + 0.9), z: 0.4 * Math.sin(a - 0.8) }; } } });
+if (window.claude) Sandpaper.exporter(sp, { name: 'neurons' });     // inside Claude.ai, a Save button: a picture or the whole loop as a video, made in the page. A website gets none
 
 sp.scene(async (sp) => {
   const THREE = await Sandpaper.three('../../vendor/three.module.min.js');
   const S = Sandpaper.scene(sp, THREE, { frame: [6.4, 3.6], fov: 30, background: true, camera: 'orbit', travel: [1.1, 0.7], dolly: 0.3,
-    dof: { aperture: 1.7 } });            // one lens: sharp at the glass plane (z = 0), soft in front of it and behind
+    dof: { aperture: 1.7 } });            // one lens: sharp at the plane of the screen (z = 0), soft in front of it and behind
   const HAZE = 0.5; S.haze(HAZE);
   // Everything sits in one group, so an upright screen can turn the whole cast a quarter turn and fill its height.
   const world = new THREE.Group(); S.add(world);
@@ -58,17 +60,18 @@ sp.scene(async (sp) => {
     const wall = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); wall.position.z = -16; world.add(wall);
   }
 
-  // ---- the glass. Two thicknesses, because `thickness` is how far the glass throws what is behind it:
-  // a fat body bends like a lens, a thin fibre barely at all. Match it to the real size of the part.
-  const glassBody = S.material('glass', { thickness: 0.5, roughness: 0.05, clear: 2.6, milk: 0.8 });
-  const glassFibre = S.material('glass', { thickness: 0.22, roughness: 0.07, clear: 2.6, milk: 0.8 });   // milk: glass that holds a little light, so it reads pale against the dark
+  // ---- what the cells are made of: tissue, not window glass. It is lit and shaped the same way (light passes through
+  // it and bends), but it is soft and holds its colour. `thickness` is how far it throws what is behind it: match it to
+  // the real size of the part, fat for a body and thin for a fibre.
+  const body = () => S.innerLight(S.material('tissue', { thickness: 0.5, roughness: 0.26 }));
+  const strand = () => S.material('tissue', { thickness: 0.2, roughness: 0.3 });
 
   // one fibre: out from `from` along `dir`, wandering more the further it goes. With `end` it arrives there.
   function fibre(rnd, from, dir, len, end) {
     const side = V().crossVectors(dir, Math.abs(dir.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0)).normalize(), up = V().crossVectors(dir, side);
     const a1 = rnd.range(-1, 1), a2 = rnd.range(-1, 1), ph = rnd.range(0, TAU), pts = [];
     for (let k = 0; k <= 8; k++) {
-      const s = k / 8, w = end ? Math.sin(Math.PI * s) * 0.6 : Math.pow(s, 1.3);
+      const s = k / 8, w = end ? Math.pow(Math.sin(Math.PI * s), 2) * 0.7 : Math.pow(s, 1.3);      // either way a fibre leaves its body straight, and bends further out
       const p = end ? from.clone().lerp(end, s) : from.clone().addScaledVector(dir, s * len);
       p.addScaledVector(side, (a1 * 0.2 + 0.13 * Math.sin(s * 6 + ph)) * w * len).addScaledVector(up, (a2 * 0.16 + 0.1 * Math.cos(s * 5 + ph)) * w * len);
       pts.push([p.x, p.y, p.z]);
@@ -76,13 +79,11 @@ sp.scene(async (sp) => {
     return pts;
   }
 
-  // ---- one cell: a lumpy glass body that swells toward each fibre, fibres that taper away, and light inside.
+  // ---- one cell: a lumpy body that swells toward each fibre, fibres that taper away, and light inside.
   // `axon` and `reach` are points in the scene that its first and second fibres grow to (so two cells can meet).
   const cells = [];
-  // A soft light with no edge: a ball that is brightest face on and fades to nothing at its rim, added over the picture.
-  // Pulses are drawn with it and not as solid beads inside the fibre, because a fibre is a lens: anything solid inside
-  // it is spread across the whole width and reads as a flat-ended sleeve, and a dim one as a dark ring. So the light
-  // is kept out of what the glass sees through itself (S.aboveGlass) and drawn a little toward the eye, over its fibre.
+  // A soft round light with no edge, added over the picture: the dust. (The signals are not drawn this way: a light laid
+  // over a fibre reads as a faded patch on top of it. They are the fibre's own light, S.innerLight.)
   const softLight = (pull) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uPull: { value: pull }, uHaze: { value: 0 } },
     vertexShader: `uniform float uPull; varying vec3 vN, vP, vC;
       void main(){
@@ -94,7 +95,7 @@ sp.scene(async (sp) => {
       }`,
     fragmentShader: `uniform float uHaze; varying vec3 vN, vP, vC;
       void main(){ float f = max(dot(normalize(vN), normalize(-vP)), 0.); gl_FragColor = vec4(vC * f * f * f * exp(-uHaze * uHaze * dot(vP, vP)), 1.); }` });   // it fades with distance as the haze does
-  const glowMat = softLight(0.35), dustMat = softLight(0);
+  const dustMat = softLight(0);
   const glowGeo = new THREE.SphereGeometry(1, 20, 14);
   function cell(seed, o) {
     const rnd = Sandpaper.rand(seed), g = new THREE.Group(), R = 0.44, k = o.scale || 1, far = !!o.far;
@@ -108,20 +109,30 @@ sp.scene(async (sp) => {
     if (o.axon) { const e = local(o.axon); arms[0] = { dir: e.clone().normalize(), len: e.length(), end: e, axon: true }; }
     if (o.reach) { const e = local(o.reach); arms[1] = { dir: e.clone().normalize(), len: e.length(), end: e, lead: 0, time: 1.5 }; }
 
-    g.add(new THREE.Mesh(S.blob(R, { pulls: arms.map((a) => [a.dir.x, a.dir.y, a.dir.z, 0.5, 0.36]), segments: far ? 40 : 72, rings: far ? 26 : 48 }), glassBody));
-    const fibres = [];
+    const bodyMat = body(), fibres = [], necks = [], twigs = [];
     arms.forEach((a, i) => {
-      const geo = S.limb(fibre(rnd, a.dir.clone().multiplyScalar(R * 0.5), a.dir, a.len, a.end), { from: 0.19, to: a.axon ? 0.045 : 0.026, ease: a.axon ? 1.8 : 2.5, lumps: 0.18, seed: seed + i, sides: far ? 10 : 20 });
-      g.add(new THREE.Mesh(geo, glassFibre));
-      fibres.push({ curve: geo.userData.curve, radius: geo.userData.radius, axon: !!a.axon, lead: a.lead != null ? a.lead : rnd.range(0, 0.4), time: a.time || rnd.range(1.3, 1.9) });
+      const geo = S.limb(fibre(rnd, a.dir.clone().multiplyScalar(R * 0.5), a.dir, a.len, a.end), { from: 0.19, to: a.axon ? 0.045 : 0.026, ease: a.axon ? 1.8 : 2.5, lumps: 0.18, seed: seed + i, sides: far ? 10 : 20, root: 0.2, rootLength: 0.6 });
+      necks.push(geo.userData.curve.getPointAt(Math.min(1, 0.45 / geo.userData.curve.getLength())).normalize());     // where this fibre is as it leaves the body
+      const mat = S.innerLight(strand()); g.add(new THREE.Mesh(geo, mat));
+      fibres.push({ light: mat.userData.light, len: geo.userData.curve.getLength(), curve: geo.userData.curve, radius: geo.userData.radius, axon: !!a.axon, lead: a.lead != null ? a.lead : rnd.range(0, 0.4), time: a.time || rnd.range(1.3, 1.9) });
       for (let b = 0; b < (a.end ? 0 : 2); b++) {                      // side branches, leaving partway along
         const ub = b ? rnd.range(0.5, 0.7) : rnd.range(0.22, 0.4), from = geo.userData.curve.getPointAt(ub), tan = geo.userData.curve.getTangentAt(ub);
-        const dir = tan.add(V(rnd.range(-1, 1), rnd.range(-1, 1), rnd.range(-0.6, 0.6)).multiplyScalar(0.85)).normalize();
-        g.add(new THREE.Mesh(S.limb(fibre(rnd, from, dir, a.len * rnd.range(0.35, 0.55)), { from: geo.userData.radius(ub) * 0.9, to: 0.02, lumps: 0.16, seed: seed + i * 3 + b + 40, sides: far ? 8 : 16 }), glassFibre));
+        // A branch leaves at about 50 degrees and thinner than its parent. One that left almost along the parent would
+        // run just under its surface and break through further on as a dark sleeve.
+        const side = V(rnd.range(-1, 1), rnd.range(-1, 1), rnd.range(-0.6, 0.6)); side.addScaledVector(tan, -side.dot(tan)).normalize();
+        const lean = rnd.range(0.75, 1.0), dir = tan.multiplyScalar(Math.cos(lean)).addScaledVector(side, Math.sin(lean)).normalize();
+        // It leaves through a collar: half the parent's width, swelling toward the join, as a twig leaves a bough. And its
+        // root takes the parent's light at that spot (see the draw), so the two are one colour where they meet.
+        const rp = geo.userData.radius(ub), tg = S.limb(fibre(rnd, from, dir, a.len * rnd.range(0.35, 0.55)), { from: rp * 0.5, to: 0.02, root: 0.6, rootLength: rp * 2.2, lumps: 0.16, seed: seed + i * 3 + b + 40, sides: far ? 8 : 16 });
+        const tm = S.innerLight(strand()); g.add(new THREE.Mesh(tg, tm)); twigs.push({ light: tm.userData.light, of: fibres.length - 1, at: ub, len: tg.userData.curve.getLength() });
       }
     });
 
-    // the light inside. These are solid and bright, and the glass round them bends them: that is the whole effect.
+    // The body reaches out along each fibre in a narrowing neck, and the fibre leaves through the tip of it. The two
+    // surfaces meet at a shallow angle there, so the fibre grows out of the body and does not sit on it as a lip.
+    g.add(new THREE.Mesh(S.blob(R, { pulls: necks.map((d) => [d.x, d.y, d.z, 1.0, 0.3]), apart: 3, segments: far ? 48 : 128, rings: far ? 30 : 80 }), bodyMat));
+
+    // the light inside the body. These are solid and bright, and the tissue round them softens them into a glow.
     const coreMat = new THREE.MeshBasicMaterial();
     const core = new THREE.Mesh(S.blob(0.1, { pulls: arms.map((a) => [a.dir.x, a.dir.y, a.dir.z, 0.55, 0.3]), segments: 32, rings: 20 }), coreMat); g.add(core);
     const dot = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -130,10 +141,8 @@ sp.scene(async (sp) => {
       const a = arms[i % arms.length], d = a.dir.clone().multiplyScalar(rnd.range(0.04, 0.5)).add(V(rnd.range(-1, 1), rnd.range(-1, 1), rnd.range(-1, 1)).multiplyScalar(0.15));
       sparkAt.push({ p: d, r: rnd.range(0.004, 0.012), k: rnd.int(1, 4), ph: rnd.range(0, TAU), warm: rnd() });
     }
-    const glow = new THREE.InstancedMesh(glowGeo, glowMat, fibres.length * 2 + 1);       // two per fibre (a long soft one, a short hot one) and one for the body
-    for (let i = 0; i < glow.count; i++) glow.setColorAt(i, new THREE.Color(0, 0, 0));
-    sparks.frustumCulled = glow.frustumCulled = false; S.aboveGlass(glow); g.add(sparks, glow);
-    const c = { g, fibres, core, coreMat, sparks, sparkAt, glow, phase: o.phase || 0, period: o.period || 6, sway: rnd.range(0, TAU), swing: o.swing != null ? o.swing : 0.05, gain: o.gain || 1 };
+    sparks.frustumCulled = false; g.add(sparks);
+    const c = { g, fibres, twigs, core, coreMat, sparks, sparkAt, bodyLight: bodyMat.userData.light, phase: o.phase || 0, period: o.period || 6, sway: rnd.range(0, TAU), swing: o.swing != null ? o.swing : 0.05, gain: o.gain || 1 };
     cells.push(c); world.add(g); return c;
   }
 
@@ -148,12 +157,12 @@ sp.scene(async (sp) => {
   A.swing = 0.03;
 
   // ---- dust: small lights through the whole depth, drawn as the same soft round lights, so a speck is a soft disc on
-  // every machine and never a hard square of a few pixels. Kept out of what the glass refracts: a speck behind a fibre
+  // every machine and never a hard square of a few pixels. Kept out of what the tissue refracts: a speck behind a fibre
   // would be smeared into a band across it.
   const rnd = Sandpaper.rand(5), dustN = 150, dust = S.aboveGlass(new THREE.InstancedMesh(glowGeo, dustMat, dustN)), motes = [];
   for (let i = 0; i < dustN; i++) {
     const warm = rnd() < 0.22;
-    motes.push({ p: V(rnd.range(-10, 10), rnd.range(-5.5, 5.5), rnd.range(-12, 3.6)), r: rnd.range(0.03, 0.1), kx: rnd.int(1, 2), ky: rnd.int(1, 2), ph: rnd.range(0, TAU), ax: rnd.range(0.1, 0.4), ay: rnd.range(0.08, 0.3),
+    motes.push({ p: V(rnd.range(-10, 10), rnd.range(-5.5, 5.5), rnd.range(-12, -0.9)), r: rnd.range(0.03, 0.1), kx: rnd.int(1, 2), ky: rnd.int(1, 2), ph: rnd.range(0, TAU), ax: rnd.range(0.1, 0.4), ay: rnd.range(0.08, 0.3),
       c: (warm ? amber : cold).clone().multiplyScalar(warm ? rnd.range(3, 8) : rnd.range(1.2, 4)) });
   }
   motes.forEach((m, i) => dust.setColorAt(i, m.c));                 // colours are set here, once: the first frame drawn may be any time (a reduced motion visitor starts at the still)
@@ -169,8 +178,8 @@ sp.scene(async (sp) => {
     // an upright screen (a phone in the hand): the same scene turned a quarter turn, so the chain of cells rises up the screen
     const tall = sp.height > sp.width * 1.05;
     world.rotation.z = tall ? Math.PI / 2 : 0; S.frame = tall ? [3.6, 6.4] : [6.4, 3.6];
-    // the soft lights fade with distance as everything else does in the haze (the same measure S.haze uses: 0.78 of the amount at the glass)
-    glowMat.uniforms.uHaze.value = dustMat.uniforms.uHaze.value = HAZE * 0.78 / (Math.max(S.frame[1] / 2, S.frame[0] / 2 / (sp.width / sp.height)) / Math.tan((30 * Math.PI) / 360));
+    // the soft lights fade with distance as everything else does in the haze (the same measure S.haze uses: 0.78 of the amount at the plane of the screen)
+    dustMat.uniforms.uHaze.value = HAZE * 0.78 / (Math.max(S.frame[1] / 2, S.frame[0] / 2 / (sp.width / sp.height)) / Math.tan((30 * Math.PI) / 360));
     for (const c of cells) {
       const since = ((((t - c.phase) % c.period) + c.period) % c.period), until = c.period - since;       // seconds since it last fired, and until it fires again
       const flare = Math.exp(-since * 1.5) + 0.4 * Math.exp(-until * 2.4);                                    // it flares when it fires, and glows as the signals arrive
@@ -180,20 +189,22 @@ sp.scene(async (sp) => {
         const tw = 0.5 + 0.5 * Math.sin(a * s.k + s.ph);
         put(c.sparks, i, s.p, s.r * (0.7 + 0.5 * tw)); c.sparks.setColorAt(i, C.copy(s.warm < 0.75 ? amber : hot).multiplyScalar((1.5 + 6 * tw * tw + 9 * flare) * c.gain));
       });
+      const glowB = (0.06 + 1.0 * flare) * c.gain;                    // the body's own light swells as it fires
       c.fibres.forEach((f, fi) => {
         // a signal runs in along every fibre and lands as the cell fires; then one runs out along the long fibre
         const x = f.axon ? since - 0.05 : until - f.lead, T = f.axon ? 2.0 : f.time, on = x >= 0 && x <= T, u = on ? x / T : 0;
         const fade = on ? (f.axon ? 1 - sm(0.82, 1, u) : sm(0, 0.16, 1 - u)) : 0;
-        // the pulse: a long soft spindle of light with a short hot one inside it, lying along the fibre. Arriving and
-        // leaving, it shrinks and dims together.
-        const R = f.radius(u), at = f.curve.getPointAt(u, P), along = f.curve.getTangentAt(u, T3);
-        put(c.glow, fi * 2, at, fade ? Math.max(R * 1.5, 0.06) : 0, along, 0.44 / Math.max(R * 1.5, 0.06)); c.glow.setColorAt(fi * 2, C.copy(amber).multiplyScalar(2.6 * fade * c.gain));
-        put(c.glow, fi * 2 + 1, at, fade ? Math.max(R * 0.8, 0.035) : 0, along, 0.15 / Math.max(R * 0.8, 0.035)); c.glow.setColorAt(fi * 2 + 1, C.copy(hot).multiplyScalar(3.6 * fade * c.gain));
+        // the pulse is the fibre's own light: a soft-ended stretch of it glows, about 0.3 long, and moves along it
+        if (on) { f.light.at = u; f.light.width = 0.3 / f.len; f.light.color.copy(amber).lerp(hot, 0.35).multiplyScalar(6 * fade * c.gain); } else f.light.color.setScalar(0);
+        // the root of every fibre shares the body's light the whole time, pulse or no pulse, so body and fibre glow as one piece with no seam
+        f.light.root.copy(amber).multiplyScalar(glowB); f.light.rootWidth = 1.0 / f.len;
       });
-      // the body's own halo: what makes the light inside read as a glow and not as bright chips
-      put(c.glow, c.fibres.length * 2, P.set(0, 0, 0), 0.5 + 0.25 * flare); c.glow.setColorAt(c.fibres.length * 2, C.copy(amber).multiplyScalar((0.35 + 1.6 * flare) * c.gain));
-      c.sparks.instanceMatrix.needsUpdate = c.glow.instanceMatrix.needsUpdate = true;
-      c.sparks.instanceColor.needsUpdate = c.glow.instanceColor.needsUpdate = true;
+      for (const w of c.twigs) {                                      // a side branch is lit at its root by whatever light its parent has there
+        const L = c.fibres[w.of].light, d = (w.at - L.at) / L.width, r = w.at / L.rootWidth;
+        w.light.root.copy(L.color).multiplyScalar(Math.exp(-d * d)).add(C.copy(L.root).multiplyScalar(Math.exp(-r * r))); w.light.rootWidth = 0.35 / w.len;
+      }
+      c.bodyLight.color.copy(amber).multiplyScalar(glowB);
+      c.sparks.instanceMatrix.needsUpdate = c.sparks.instanceColor.needsUpdate = true;
     }
     motes.forEach((m, i) => { put(dust, i, P.set(m.p.x + m.ax * Math.sin(a * m.kx + m.ph), m.p.y + m.ay * Math.sin(a * m.ky + m.ph * 1.7), m.p.z), m.r); });
     dust.instanceMatrix.needsUpdate = true;

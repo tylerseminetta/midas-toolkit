@@ -1,6 +1,6 @@
 ---
 name: sandpaper
-description: Makes visuals that feel 3D and immersive on a flat laptop or phone screen, for websites, app screens, videos and slide-deck clips. A subject that is a thing (an object, a creature, a cell) it builds as real glass in real 3D space; interfaces, type and diagrams as sharp glassy layers in CSS 3D space, with liquid motion. On websites they respond to scroll and the pointer, as heroes and scroll stories. For video it makes 6 to 15 second motion graphics like logo reveals and product animations. It also builds shader backgrounds, extruded 3D logos, tilt cards and scroll-scrubbed frame films. It renders sharp 60 fps MP4s and stills with free tools. Use it whenever someone wants something to look 3D, glassy, immersive, premium, cinematic or "like an Apple page", or asks for a hero section, landing page animation, scroll animation, parallax, a three.js scene, a 3D product shot, a logo reveal, motion graphics, tilt or glass effects, an animated app screen, or a clip for a deck, even if they never say "3D".
+description: Makes visuals that feel 3D and immersive on a flat laptop or phone screen, for websites, app screens, videos and slide-deck clips. A thing (an object, a creature, a cell) it builds as a real object in 3D space, in a material that suits it; interfaces, type and diagrams as sharp glassy layers in CSS 3D space, with liquid motion. On websites they respond to scroll and the pointer, as heroes and scroll stories. For video it makes 6 to 15 second motion graphics. It also builds shader backgrounds, extruded 3D logos, tilt cards and scroll-scrubbed frame films. It renders sharp 60 fps MP4s and stills with free tools. Use it whenever someone wants something to look 3D, glassy, immersive, premium, cinematic or "like an Apple page", or asks for a hero section, landing page animation, scroll animation, parallax, a three.js scene, a 3D product shot, a logo reveal, motion graphics, tilt or glass effects, an animated app screen, or a clip for a deck, even if they never say "3D".
 ---
 
 # Sandpaper
@@ -9,9 +9,9 @@ Sandpaper makes a flat screen feel like a window into a real space. It gives you
 
 What the user gets, depending on the job:
 
-* **A website section or page:** a live animation in the page itself, not a video file: its subject in glass in 3D space if it has one, its type and interface on layers. It responds to scroll or the pointer, with one memorable moment and everything around it calm. It has a poster and a reduced-motion still.
+* **A website section or page:** a live animation in the page itself, not a video file: its subject as a real object in 3D space if it has one, its type and interface on layers. It responds to scroll or the pointer, with one memorable moment and everything around it calm. It has a poster and a reduced-motion still.
 * **An app screen:** tilt cards, a floating device, a shader background, as plain HTML or a React component.
-* **A video:** a 6 to 15 second motion graphic with a slow camera move: its subject in glass in 3D space, or flat vector layers in CSS 3D space for type, logos and diagrams. It's rendered frame by frame at 60 fps to MP4 (plus a master if wanted) in 16:9, 9:16, 1:1 or 4:5, with no dropped frames.
+* **A video:** a 6 to 15 second motion graphic with a slow camera move: its subject as a real object in 3D space, or flat vector layers in CSS 3D space for type, logos and diagrams. It's rendered frame by frame at 60 fps to MP4 (plus a master if wanted) in 16:9, 9:16, 1:1 or 4:5, with no dropped frames.
 * **A scroll film (sparingly):** frames rendered offline and scrubbed live, only where realistic materials or a turning product need it.
 * **Deck material:** a short looping clip and a 2x still.
 
@@ -37,7 +37,7 @@ Check this first and tell the user which applies:
 
    It looks for Node 22+, ffmpeg and a Chrome-style browser, and prints the install command for anything missing on Mac, Windows or Linux. Show that line and ask before installing anything. Until it passes, work at level 2. At level 1 you can make stills, check pages, render video and build frame sets.
 
-2. **Page (you can make files but not run commands, like Claude.ai).** Build a single self-contained HTML page. Inline the runtime files you use (or use a bundled file), and load three.js from cdnjs only if the user asked for 3D. To let the user save a still, use the page's downloads capability (see "Only in Claude"). In-page MP4 export isn't built yet, so for a video file, say it needs level 1. Inside Claude.ai, phone tilt is blocked, so touch drag and a gentle drift take its place. Remote images don't load there either, so use procedural visuals or files the user uploads.
+2. **Page (you can make files but not run commands, like Claude.ai).** Build a single self-contained HTML page. Inline the runtime files you use (or use a bundled file), and load three.js from cdnjs only if the user asked for 3D. To let the user save a picture or an MP4, add the export panel (see "Only in Claude"). It saves only what is drawn on the canvas (Scene, Shader), so for a file of a Layers page, or of words set in HTML over the canvas, say it needs level 1. Inside Claude.ai, phone tilt is blocked, so touch drag and a gentle drift take its place. Remote images don't load there either, so use procedural visuals or files the user uploads.
 
 3. **Code only.** Deliver the page as code blocks, with a note on where each runtime file goes.
 
@@ -96,15 +96,18 @@ Use at least four depth cues (`references/depth.md`).
 
 **What the subject is decides how it's built.**
 
-**A thing is real glass in real 3D space.** When the piece has a subject that is a thing (an object, a creature, a cell, a plant, a molecule, a network of anything) and the user hasn't given a photo of it, build it on the Scene engine as glass in space, even if the user never says "3D" or "glass". Flat shapes with gradients, glows and parallax come out as a diagram, however many layers they sit on. What makes it real:
+**A thing is a real object in real 3D space.** When the piece has a subject that is a thing (an object, a creature, a cell, a plant, a molecule, a network of anything) and the user hasn't given a photo of it, build it on the Scene engine as a real object in space, even if the user never says "3D". Flat shapes with gradients, glows and parallax come out as a diagram, however many layers they sit on.
+
+**Liquid glass is the method, not the material.** The method is real depth, one lens, light passing through things and liquid motion. The material follows the subject, and most subjects aren't glass: `tissue` for cells, petals, jellyfish, fruit, wax and sea glass; `metal`, `chrome` or `clay` for made things; `glass` only when the subject is glass or crystal. What makes it real:
 * **Things at several depths:** one sharp near the lens and off centre, one or two behind it, a few far off, and one close to the lens, half out of frame.
 * **One lens:** depth of field keeps the near one sharp, and far points of light open into soft discs.
-* **Light inside the glass:** solid bright shapes that the glass bends and breaks up.
+* **Light inside the thing:** its own surface lights up (`S.innerLight`), with solid bright shapes inside that its body softens.
+* **No faded overlays on a subject.** Light, glow and any effect that belongs to a thing is part of its own surface and shading. Never draw a glow, sprite or faded shape across it: it reads as pasted on. `check` notes one it finds (SP114).
 * **An eye that travels:** a slow orbit or lean, never a locked camera.
 * **Upright screens:** keep the cast in one group and turn it a quarter turn when the stage is taller than wide, so it fills a phone.
 * **Look at the phone's picture, not only its layout.** Phones draw a cheaper tier: take `stills --size phone --tier 2` as well as the laptop stills.
 
-Start from `recipes/glass-in-space/` for anything grown or organic, and from `recipes/glass-object/` for one made object ("a glass pretzel", "a chrome logo"; swap the material for metal or chrome). Food and products sold on their look still want a photo (see Assets), and a photo or cutout the user gives is used as it is, never redrawn.
+Start from `recipes/organic-in-space/` for anything grown or organic, and from `recipes/glass-object/` for one made object ("a glass pretzel", "a chrome logo"; swap the material to suit it). Food and products sold on their look still want a photo (see Assets), and a photo or cutout the user gives is used as it is, never redrawn.
 
 **Interfaces, type and diagrams are layered 2.5D,** finished in glass and gloss and moved with liquid motion. Use the Layers engine: flat, sharp SVG and CSS shapes (and photo cutouts) on layers in real CSS 3D space. Depth comes from perspective, translateZ, gentle rotations, soft layered shadows and slight blur on far layers.
 * **Glass:** a few translucent panels in front of real content, with a backdrop blur, a lit top edge and a highlight that follows the viewer.
@@ -114,11 +117,11 @@ Start from `recipes/glass-in-space/` for anything grown or organic, and from `re
 
 How to build each, with the CSS, the budgets and the Safari limits, is in `references/glass.md`.
 
-A page or video can hold both: the subject in glass in a Scene behind, its headline and interface on layers in front. Cards, panels, buttons and other UI that should feel like glass are interface, even when the user says "real glass": they get the glass finish on layers.
+A page or video can hold both: the subject in a Scene behind, its headline and interface on layers in front. Cards, panels, buttons and other UI that should feel like glass are interface, even when the user says "real glass": they get the glass finish on layers.
 
 | The piece needs | Engine | Template |
 |---|---|---|
-| **A thing with no photo of it:** an object, a creature, a cell, a plant, a molecule, a network. Or the user asks for real 3D models or an extruded logo ("feels 3D" alone is not that) | **Scene** (three.js), in glass | `recipes/glass-in-space/`, `recipes/glass-object/`, `templates/scene.html` |
+| **A thing with no photo of it:** an object, a creature, a cell, a plant, a molecule, a network. Or the user asks for real 3D models or an extruded logo ("feels 3D" alone is not that) | **Scene** (three.js), in the subject's material | `recipes/organic-in-space/`, `recipes/glass-object/`, `templates/scene.html` |
 | **Interfaces, type and diagrams:** cards and UI (even "real glass" cards), heroes of type, scroll stories, logo reveals. Also the user's own photos and cutouts, and food | **Layers** (2.5D, CSS 3D) | `templates/layers.html` |
 | The user asks for a shader: gradients, fluid, bokeh, depth-map photo parallax | **Shader** (WebGL2) | `templates/shader.html` |
 | Realistic materials or a turning product scrubbed by scroll (sparingly) | **Frames** | `templates/frames.html` |
@@ -138,7 +141,7 @@ See `references/web.md`.
 * The last 2 to 3 seconds hold the logo or call to action still.
 * It must read with the sound off.
 * Vertical for Reels and TikTok, horizontal for YouTube and slides.
-* Plain HTML, CSS and JavaScript only, with no outside libraries, on one timeline at 60 fps. The one exception is a thing in glass (above), which uses the Scene engine and the three.js file that ships in `vendor/`.
+* Plain HTML, CSS and JavaScript only, with no outside libraries, on one timeline at 60 fps. The one exception is a thing in a Scene (above), which uses the Scene engine and the three.js file that ships in `vendor/`.
 
 The rules and the process are in `references/video.md` under "The house style for video".
 
@@ -151,7 +154,7 @@ Engines layer: a Frames stage with DOM headlines and a grain overlay uses three.
 **Recipes** are tested patterns, each a working demo with a README. Read the README before you use one, and give its demo the brief's own colours (and for the layered ones, its fonts and the glass finish):
 * `recipes/strip-wipe/`: a change of scene in strips, either slats turning like blinds or colour bars rising. For video, or between the steps of a scroll story.
 * `recipes/object-in-sentence/`: a small object stands in for a word in a headline and rolls, drops or pops into its gap. One per page, as its memorable moment.
-* `recipes/glass-in-space/`: glass nerve cells firing in a seamless loop with no words, seen through one lens: a near cell sharp, others soft behind it, light inside the glass. On the Scene engine. Use it for anything grown or organic (cells, roots, coral, jellyfish, a molecule, a network), and change the subject with `S.blob` and `S.limb`.
+* `recipes/organic-in-space/`: nerve cells of soft translucent tissue firing in a seamless loop with no words, seen through one lens: a near cell sharp, others soft behind it, each signal a stretch of the fibre's own light. On the Scene engine. Use it for anything grown or organic (cells, roots, coral, jellyfish, a molecule, a network), and change the subject with `S.blob` and `S.limb`.
 * `recipes/glass-object/`: a named thing made of real glass (the demo is a pretzel), leaning in a seamless loop with no words. On the Scene engine. Use it for any "a glass X", and swap the material for metal or chrome objects.
 
 **Open brief? Show concepts first.** When the user hasn't given a clear direction ("make it look amazing"), don't bet everything on one idea. At level 1, build 2 or 3 short concept pages that differ in look, layout or engine. Put them side by side with `node <skill>/scripts/sandpaper.mjs concepts a.html b.html c.html` and let the user pick. At level 2, describe 2 or 3 directions in a line each and ask. Skip this when the brief is already specific. See `references/flow.md`.
@@ -252,7 +255,7 @@ Details and font suggestions are in `references/taste.md`. `check` flags default
 
 ## The runtime
 
-Plain script files in `runtime/`, with no build step and nothing from npm. Load `sandpaper.js` first, then only the kits you use: `type.js`, `finish.js`, and `shader.js`, `scene.js` or `frames.js` when the piece needs that engine. The templates show each one working.
+Plain script files in `runtime/`, with no build step and nothing from npm. Load `sandpaper.js` first, then only the kits you use: `type.js`, `finish.js`, and `shader.js`, `scene.js` or `frames.js` when the piece needs that engine, and `export.js` for a page that saves itself (below). The templates show each one working.
 
 A 2.5D Layers stage, the default:
 
@@ -303,7 +306,7 @@ On the stage:
 
 **Other engines, used only when asked for or needed:**
 * **Shader:** `Sandpaper.shader(sp, { fragment, uniforms })`. You write `vec4 image(vec2 p, vec2 uv)`, with the look colours, time, viewer and scroll built in. `#include <noise>`, `<sdf>` and `<ray>` add helpers.
-* **Scene:** `const THREE = await Sandpaper.three(url)`, then `Sandpaper.scene(sp, THREE, { camera: 'window' })`. It gives studio materials (`S.material('glass' | 'chrome' | 'clay' | …)`), shapes (`S.roundedBox`; `S.tube(points, { radius })` for anything bent from one strand; `S.limb(points, { from, to, lumps })`, a tapering strand for anything grown; `S.blob(radius, { pulls })`, a lumpy ball), `S.text`, `S.contactShadow`, `S.haze` and a finish pass. `S.material('glass', { milk: 0.8 })` is glass that holds a little light, so it shows over a dark ground. Glass spreads anything solid inside a thin part across its width, so draw travelling light and glows as soft additive shapes marked `S.aboveGlass(mesh)`, which the glass doesn't bend. The option `dof: { aperture, blur }` is a lens blur. `S.extrudeSVG` isn't tested yet, so check it in stills before relying on it.
+* **Scene:** `const THREE = await Sandpaper.three(url)`, then `Sandpaper.scene(sp, THREE, { camera: 'window' })`. It gives studio materials (`S.material('glass' | 'chrome' | 'clay' | …)`), shapes (`S.roundedBox`; `S.tube(points, { radius })` for anything bent from one strand; `S.limb(points, { from, to, lumps })`, a tapering strand for anything grown; `S.blob(radius, { pulls })`, a lumpy ball), `S.text`, `S.contactShadow`, `S.haze` and a finish pass. Materials include `'tissue'` (soft, translucent, a wet sheen) and `S.material('glass', { milk: 0.8 })`, glass that holds a little light so it shows over a dark ground. Light that belongs to a thing goes in its own shading with `S.innerLight(material)`, never as a glow drawn over it. `S.aboveGlass(mesh)` keeps loose light that's on no subject (specks of dust) out of what glass bends. The option `dof: { aperture, blur }` is a lens blur. `S.extrudeSVG` isn't tested yet, so check it in stills before relying on it.
 * **Frames:** `Sandpaper.frames(sp, { manifest })` plays a scrub pack made by `scrub`, loading coarse to fine within a memory budget.
 
 **Render contract.** Every page exposes `window.SANDPAPER = { ready, duration, fps, size, drive, seek(t) }`, and the renderer drives that. Anything that moves must be a pure function of `t` (or of `sp.elapsed` for once-only entrances), so `seek` always draws the same frame. Scroll pages are really scrolled.
@@ -319,13 +322,13 @@ On the stage:
 | `poster <page>` | Writes frame 0 as a small JPEG beside the page, for the page to show while it loads | `--size phone` (writes `poster-tall.jpg`) `--at` `--quality` `--out` |
 | `flow <page>` | Checks motion frame by frame | `--loop` |
 | `concepts a b c` | Shows concepts side by side | |
-| `render <page>` | Renders video | `--size` `--fps` `--duration` `--format mp4\|gif\|png` `--supersample` `--motion-blur` `--crf` |
+| `render <page>` | Renders video | `--size` `--fps` `--duration` `--format mp4\|gif\|png` `--supersample` `--motion-blur` `--crf` `--web` (a light MP4 for a page: about a tenth of the size) `--out` (write it outside the page's folder) |
 | `scrub <page\|clip>` | Makes a frame set for scroll | `--frames 96` `--width` `--mobile-width` `--hide ".ui"` |
 | `bundle <page>` | Builds one self-contained file, or with `--folder` a folder that stands on its own (relative paths, three.js from cdnjs), to publish as a multi-file page | `--folder out/` `--offline` `--inline-frames` `--out` |
 | `preview <page>` | Serves the page locally | |
 
 Not built or not tested yet, so don't promise them:
-* in-page MP4 export (the export panel), the transition kit and a web component
+* the transition kit and a web component
 * `hevc`, `prores`, `webm-alpha` and `--master` outputs, which are untested; use `mp4` and say so if the user needs another format
 
 ## References
@@ -351,15 +354,13 @@ Read the one you need, when you need it:
 
 ## Only in Claude
 
-* **Claude.ai:** work at level 2. One HTML page with the runtime inlined, and three.js from cdnjs only for 3D. The artifact frame refuses downloads the page starts itself, so saving goes through the downloads capability, and the viewer confirms each save:
+* **Claude.ai:** work at level 2. One HTML page with the runtime inlined, and three.js from cdnjs only for 3D. To let the user save the piece, load `runtime/export.js` after `sandpaper.js` and add the export panel. It puts a Save button on the stage that saves a PNG or an MP4 at the size picked (wide, tall or square), stepping the timeline frame by frame like the renderer and encoding H.264 in the browser. The artifact frame refuses downloads the page starts itself, so the panel saves through the downloads capability: declare it when publishing, and the viewer confirms each save. The button stays hidden until the capability answers.
 
   ```js
-  const d = await claude.use('downloads');           // declare the capability when publishing
-  canvas.toBlob(async (blob) => {
-    const r = await d.save({ filename: 'hero.png', data: blob }).catch((e) => e);
-    // r can come back late, or as a code: declined, rate_limited, too_large…
-  });
+  Sandpaper.exporter(sp, { name: 'neurons' });       // after create(); the renderer never captures it
   ```
+
+  It saves what is drawn on the stage's canvas (Scene, Shader). A Layers page, and words or shapes in HTML over the canvas, are not in the file: the panel says so, and the user needs level 1 for that file. A phone saves at its own quality tier. Keep the button off a page that ships to a website: guard it with `if (window.claude)`, as `recipes/organic-in-space/` does. Safari, a real phone and a live Claude.ai page are untested.
 
   Tilt is blocked there, so the page falls back to touch drag and a gentle drift. Remote images don't load; use procedural shapes or files the user uploads.
 * **Claude Code:** work at level 1. The renderer runs locally, and `visuals/` stays in the user's repo.

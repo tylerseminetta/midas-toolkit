@@ -448,7 +448,15 @@
       if (sp.drive === 'time' && sp.playing && !sp.reduced) { sp.elapsed += dt * sp.speed; sp.t += dt * sp.speed; if (sp.duration) sp.t = sp.loop ? sp.t % sp.duration : Math.min(sp.t, sp.duration); }
       frame(dt, false);
     }
-    function start() { if (!raf && !RENDER && sp.ready && sp.visible && !doc.hidden) { prev = 0; raf = root.requestAnimationFrame(tick); } }
+    function start() { if (!raf && !held && !RENDER && sp.ready && sp.visible && !doc.hidden) { prev = 0; raf = root.requestAnimationFrame(tick); } }
+    // hold(true): something else drives the stage frame by frame with seek() (the export panel). The live loop and the
+    // governor stop, and the stage draws at the best quality this device started with, since speed no longer matters.
+    // hold(false) puts the quality back as it was and picks the loop up again.
+    let held = null;
+    sp.hold = function (on) {
+      if (on && !held) { held = { tier: sp.tier }; stop(); if (sp.tier > 0 && sp.tier < maxTier) sp.setTier(maxTier); }
+      else if (!on && held) { const was = held.tier; held = null; if (sp.tier > 0) sp.setTier(was); gov.slow = gov.fast = 0; gov.ema = gov.refresh; start(); }
+    };
     function stop() { if (raf) { root.cancelAnimationFrame(raf); raf = 0; } }
     sp.play = () => { sp.playing = true; }; sp.pause = () => { sp.playing = false; };
     if (!RENDER) {

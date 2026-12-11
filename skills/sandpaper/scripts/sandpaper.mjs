@@ -30,6 +30,7 @@
 //         --supersample 2 (draw at 2x, scale down)  --motion-blur 8 (sub-frames)  --shutter 180
 //         --stage "#id" (stills: scroll this stage into view first)   --scroll-to "footer" (stills: any part of the page, stage or not)
 //         --crf 16  --master (also write a ProRes 4444 master)  --lossless (PNG frames)  --fast (a quick draft)
+//         --web (a small MP4 to ship in a page: crf 24 and a lighter poster, about a tenth of the size)
 // scrub:  --frames 120  --width 1600  --image webp|avif|jpg  --quality 82
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -440,7 +441,7 @@ function encoderArgs(format, W, H, fps, alpha) {
   const scaleF = `scale=${W}:${H}:flags=lanczos+accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv${tag709}:range=tv`;
   switch (format) {
     case 'mp4': {
-      const enc = hasEnc('libx264') ? ['-c:v', 'libx264', '-preset', 'slow', '-crf', crf || '16', '-profile:v', 'high'] : hasEnc('h264_videotoolbox') ? ['-c:v', 'h264_videotoolbox', '-b:v', '16M'] : ['-c:v', 'mpeg4', '-q:v', '3'];
+      const enc = hasEnc('libx264') ? ['-c:v', 'libx264', '-preset', 'slow', '-crf', crf || (has('--web') ? '24' : '16'), '-profile:v', 'high'] : hasEnc('h264_videotoolbox') ? ['-c:v', 'h264_videotoolbox', '-b:v', '16M'] : ['-c:v', 'mpeg4', '-q:v', '3'];
       return { ext: '.mp4', vf: scaleF, args: [...enc, '-pix_fmt', 'yuv420p', ...bt709, '-movflags', '+faststart'] };
     }
     case 'hevc': {
@@ -523,7 +524,7 @@ async function render() {
 
   // a poster frame and a strip of the whole thing to look over in one image
   const poster = out.replace(/\.[^.]+$/, '.poster.jpg');
-  await p.seek(from + (to - from) * 0.6); fs.writeFileSync(poster, await p.b.shot('jpeg', 92));
+  await p.seek(from + (to - from) * 0.6); fs.writeFileSync(poster, await p.b.shot('jpeg', has('--web') ? 78 : 92));
   const strip = out.replace(/\.[^.]+$/, '.strip.jpg');
   if (format !== 'gif') {
     const tiles = Math.min(24, Math.max(4, Math.ceil((to - from) * 2))), cols = W >= H ? 4 : 8, rows = Math.ceil(tiles / cols);
